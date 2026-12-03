@@ -58,7 +58,7 @@ ManyAges Operations"), from `base.html`'s `title` block; the admin's is "<page> 
 
 ## The pages
 
-The sidebar has eight items and nothing else; Review carries a count badge (the items waiting for the owner,
+The sidebar has nine items and nothing else; Review carries a count badge (the items waiting for the owner,
 `review.count()`, read on every page by `views._render`). The pages they lead to link on to the rest: a job, a run, a task, a
 Revision, a release, an action and the action log, and, under Work, the agent rounds and a round
 ([ADR 0035](../adr/0035-automated-daily-rounds.md)).
@@ -488,6 +488,23 @@ stay disabled, and a decision is refused. Without the script, **Take it** asks f
 nobody holds takes the lease itself in its transaction. The leases are not OpsActions: the task's `claimed_by`
 records them.
 
+## Completeness
+
+`/ops/completeness/` (`views.completeness`, `opsconsole/completeness.py`, `completeness.html`) shows the newest full
+grading of the live release ([Completeness](completeness.md), [ADR 0051](../adr/0051-completeness-quizzes-and-grades.md)):
+the site-wide letter and score with the release and rules versions it was graded on; how many branches are graded and
+how many have no quiz (no mapped Wikidata item), with the letter distribution as bars linking to `?letter=`; the corpus
+topics by status (missing, mentioned, split, merged, present), all and major. Below, the branches weakest first (letter,
+score, change since the previous full run, items, outcomes), and the corpus mapping, missing majors first, filtered by
+`?status=` and `?major=1` (at most 200 rows). An operator gets **Grade now…**, the usual `run_job` action for
+`completeness_score`.
+
+`/ops/completeness/<slug>/` (`views.completeness_branch`, `completeness_branch.html`) is a branch's page: its grade
+and history (the last 12 full runs), the corpus topics mapped to it, and its quiz, every question with its answer
+(linking to Wikipedia and Wikidata, opened in a new tab), kind, weight, outcome, how it matched and the entry it
+matched (or, for residue, the candidates). Both pages read only the `completeness` app's rows, in a fixed number of
+queries.
+
 ## Template helpers
 
 `opsconsole/templatetags/ops.py` holds the tags and filters the templates use: `badge` (a state badge), `task_state`
@@ -503,7 +520,7 @@ ages (`span`, `ago`), shares (`pct`), `masked` (secrets out of text shown), `wor
 `tests/test_opsconsole.py` holds the line:
 
 - anonymous and non-staff users are redirected, a POST to a page is refused, staff get `noindex` and `no-store` on
-  every page, another host gets a 404 when `OPS_HOSTS` is set, the sidebar has exactly the eight items, the admin
+  every page, another host gets a 404 when `OPS_HOSTS` is set, the sidebar has exactly the nine items, the admin
   links to the console, the old addresses redirect, and tabs are titled "<page> · <name> Operations" (the admin's
   "<page> · <name> administration") with the brand's icons;
 - every page and detail page renders against `seed()` (runs over the last day with their logs, most with the time
@@ -635,7 +652,7 @@ it on a development database only.
 | Something new on a run card | A column in `RUN_CARDS_SQL` (never a second query per run), its key in `run_cards` (left out when empty), its line in `_run_cards.html`'s `render`, a test in `test_opsconsole_cards.py`; [ADR 0032](../adr/0032-run-cards-and-what-started-a-run.md) if it changes what is recorded |
 | A new figure | A function in `opsconsole/queries.py` that aggregates in SQL, its place on a page (a card, not a table, unless it is a list), a line in `test_opsconsole.py`'s page tests, and the query-count test still equal; this chapter |
 | A new step, state or tab on New events | `opsconsole/newevents.py`: the column in `ITEMS_CTE` (never a query per item), the state in `STATES` and its `CASE`, the tab in `TABS` and `_in_tab`; a test in `test_opsconsole_new_events.py` through the real paths; this chapter and [ADR 0033](../adr/0033-a-new-events-page-derived-from-existing-rows.md) if it reads a new row |
-| A new page | Think twice: the sidebar is eight items on purpose. A detail page linked from one of them, its test, the query-count test |
+| A new page | Think twice: the sidebar is nine items on purpose (Completeness, the ninth, was asked for by the owner: ADR 0051). A detail page linked from one of them, its test, the query-count test |
 | A new problem on the Dashboard | `views.problems()`: one sentence, a level (`bad` or `warn`) and where to look; a test |
 | A table the console reads changes shape | Its query here and the test; the chapter that owns the table |
 | An index for a slow page | A migration in the app that owns the table, and a note in [ADR 0031](../adr/0031-a-simpler-console-and-run-logs.md) |
