@@ -172,6 +172,8 @@ that Feed's `next_run_at` has come; each run sets `next_run_at` to now plus the 
 | `facts_sweep` | `DAY` | plain |
 | `branches_review` | `WEEK` | plain |
 | `second_source` | `DAY` | plain |
+| `completeness_corpus` | `WEEK` | plain |
+| `completeness_quiz` | `DAY` | plain |
 | `gap_waves` | `DAY` | plain |
 | `gap_pointers` | 60 | plain |
 | `prefetch_sources` | 15 | plain |

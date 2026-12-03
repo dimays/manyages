@@ -44,6 +44,7 @@ Table and field names are as they appear in the code.
 | **Connection** | A sourced link from one entry to another, with a short note. | [Content model](content-model.md) |
 | **Content wave** | A stretch of history cut into equal windows (W1 1925 to this year in 5-year windows … W6 3500–1000 BCE in 250-year ones; four times wider for faith and culture branches). The `gap_waves` job measures every branch window by window, newest wave first, and queues its gaps; the active wave moves back in time when it is nearly done. | [Content waves](content-waves.md) |
 | **Contested** | A claim status: conflicting sources weigh enough against it. A contested claim is published only if the entry says the sources differ. | [Evidence and fact-checking](evidence-and-fact-checking.md) |
+| **Corpus topic** | A topic a history of the world is expected to hold: a Wikidata state, faith, culture, war or movement above a sitelinks floor, or one of Wikipedia's Vital articles in history (`CorpusTopic`, the `completeness_corpus` job). | [Completeness](completeness.md) |
 | **Corroborated** | A claim status: at least two independent witnesses fully support it. All of Wikipedia counts as one. | [Evidence and fact-checking](evidence-and-fact-checking.md) |
 | **Covers** | A chapter's list of the files it explains, in its front matter. A change to one of them asks for the chapter to be read again. | [This guide](this-guide.md) |
 | **Cutover** | November 2026, when the legacy content files stopped being imported and Postgres became the only source of truth: the files are frozen in `archive/site-data/`, and the page is built only from releases (ADR 0021). | [Publishing](publishing.md#the-loader-and-the-archive) |
@@ -106,6 +107,7 @@ Table and field names are as they appear in the code.
 | **Publisher** | A cited site, by domain, with a reliability tier, a license, a fetch policy and access notes. Canonical. | [Sources and terms](sources-and-terms.md) |
 | **Publishing rule** | What an entry needs before it may be published: no contested claim unless its text says sources differ, and for an event, a non-Wikipedia source after the grace period. | [Evidence and fact-checking](evidence-and-fact-checking.md) |
 | **QID** | A Wikidata item's id, such as Q1490. | [Ingestion](ingestion.md) |
+| **Quiz** | A branch's questions with their answers: its heads of state and government, founders, wars, treaties and other events, ideas and best-known people, from its mapped Wikidata items (`QuizItem`, the `completeness_quiz` job). | [Completeness](completeness.md) |
 | **Receipt** | `var/gate-receipt.json`: the commit and file tree the gate last passed on. `gh pr create` is held unless the committed code is that tree. | [How this guide stays true](this-guide.md) |
 | **Record claim** | A claim the page publishes from: an entry's as-written claim, and its why and origin claims where they exist. | [Evidence and fact-checking](evidence-and-fact-checking.md) |
 | **Region** | A group of lanes on the page (cosmos, life, humans, europe, …), with its order. | [Content model](content-model.md) |
