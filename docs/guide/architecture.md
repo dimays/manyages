@@ -40,7 +40,7 @@ flowchart LR
 | 3. Transform | Turn items into candidates: route to branches, find duplicates, cluster, score | `ingest/routing.py`, `ingest/process.py` | [Ingestion](ingestion.md) |
 | 4. Work queue | Tasks with everything an agent needs, leased one agent at a time | `work/` | [Work queue and agents](work-queue-and-agents.md) |
 | 5. Agents | Claude sessions drain the queue through the agent API, which writes through the service layer | `.claude/skills/`, `agentapi/` | [Work queue and agents](work-queue-and-agents.md) |
-| 6. Canonical Postgres and validation | The content, its evidence and its audit log; the daily and weekly checks that feed work back | `timeline/`, `evidence/`, `revisions/`, `governance/` | [Content model](content-model.md), [Revisions](revisions.md), [Evidence and fact-checking](evidence-and-fact-checking.md), [Branch governance](branch-governance.md) |
+| 6. Canonical Postgres and validation | The content, its evidence and its audit log; the daily and weekly checks that feed work back | `timeline/`, `evidence/`, `revisions/`, `governance/`, `completeness/` | [Content model](content-model.md), [Revisions](revisions.md), [Evidence and fact-checking](evidence-and-fact-checking.md), [Branch governance](branch-governance.md), [Completeness](completeness.md) |
 | 7. Publish | Release gates, then a versioned, immutable release in object storage, and the page built from it | `publish/`, `infra/storage.py`, `site/build.mjs` | [Publishing](publishing.md) |
 
 How to run, schedule and repair all of this is in [Operations](operations.md) (and, as numbered procedures with
@@ -191,7 +191,7 @@ owner publishes reaches readers with the next release, and nothing imports over 
 The `timeline` and `evidence` tables are canonical: what the page says and the evidence for it. They accept
 writes only inside `revisions.revising(actor, reason, task)`. A Postgres trigger refuses any other write (ORM,
 bulk update, raw SQL) and records every changed row, before and after, as a **Revision** with its actor and task.
-The working tables in `ingest`, `work`, `governance` and `publish` are not audited. See
+The working tables in `ingest`, `work`, `governance`, `completeness` and `publish` are not audited. See
 [Revisions](revisions.md) and [ADR 0006](../adr/0006-every-canonical-change-leaves-a-revision.md).
 
 Four scheduled checks read the canonical tables and feed work back into the queue. This is the self-healing loop.

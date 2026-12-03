@@ -1,0 +1,90 @@
+"""Completeness (ADR 0051): the quiz's parsing and choice, and the corpus's parsing. Pure functions: no network, no
+database."""
+
+from django.test import SimpleTestCase
+
+from completeness import corpus, quiz, rules
+
+
+def b(v):
+    return {"value": v}
+
+
+def row(qid, label, sl, **kw):
+    r = {"item": b(f"http://www.wikidata.org/entity/{qid}"), "label": b(label), "sl": b(str(sl))}
+    for k, v in kw.items():
+        r[k] = b(v)
+    return r
+
+
+class Dates(SimpleTestCase):
+    def test_year_of(self):
+        self.assertEqual(quiz.year_of("1944-06-06T00:00:00Z"), round(1944 + 5 / 12, 3))
+        self.assertEqual(quiz.year_of("-0490-01-01T00:00:00Z"), -490)
+        self.assertIsNone(quiz.year_of(None))
+        self.assertIsNone(quiz.year_of("garbage"))
+
+    def test_tolerance_widens_with_age(self):
+        self.assertLess(rules.tolerance(1950), rules.tolerance(1600))
+        self.assertLess(rules.tolerance(1600), rules.tolerance(800))
+        self.assertLess(rules.tolerance(-500), rules.tolerance(-3000))
+
+
+class Choosing(SimpleTestCase):
+    def test_parse_label_and_choose(self):
+        rows = [row("Q2042", "", 200, start="1959-01-08T00:00:00Z", end="1969-04-28T00:00:00Z", office="http://www.wikidata.org/entity/Q191954"),
+                row("Q2042", "", 200, start="1944-06-03T00:00:00Z", end="1946-01-20T00:00:00Z", office="http://www.wikidata.org/entity/Q191954"),
+                row("Q999", "", 5)]
+        cands = quiz.parse("leader", rows, "Q142")
+        self.assertEqual(len(cands), 3)
+        pre = quiz.choose(cands, 987, 2026.9, slack=2)
+        self.assertEqual(len(pre), 2)  # Q2042 once, its terms merged
+        labels = [row("Q2042", "Charles de Gaulle", 0, art="https://en.wikipedia.org/wiki/Charles_de_Gaulle"),
+                  row("Q191954", "President of France", 0)]
+        chosen = quiz.apply_labels(pre, labels)
+        self.assertEqual([c.qid for c in chosen], ["Q2042"])  # Q999 has no English label: dropped
+        self.assertEqual(chosen[0].start, round(1944 + 5 / 12, 3))  # first term to last
+        self.assertEqual(chosen[0].enwiki, "Charles de Gaulle")
+        self.assertIn("President of France", quiz.question(chosen[0], "France"))
+
+    def test_span_and_caps(self):
+        events = [row(f"Q{i}", "", 100 - i, date=f"{1500 + i}-01-01T00:00:00Z", cls="http://www.wikidata.org/entity/Q178561") for i in range(1, 30)]
+        events.append(row("Q500", "", 999, date="0100-01-01T00:00:00Z", cls="http://www.wikidata.org/entity/Q198"))
+        events.append(row("Q501", "", 999, date="1600-01-01T00:00:00Z", cls="http://www.wikidata.org/entity/Q5"))  # not an event class
+        chosen = quiz.choose(quiz.parse("event_country", events, "Q1"), 1400, 1700)
+        self.assertEqual(len(chosen), rules.KINDS["event"][0])
+        self.assertNotIn("Q500", [c.qid for c in chosen])  # outside the span
+        self.assertNotIn("Q501", [c.qid for c in chosen])
+        self.assertEqual(chosen[0].qid, "Q1")  # most sitelinks first
+
+    def test_kind_order_dedupes_and_anchor_excluded(self):
+        cands = quiz.parse("founder", [row("Q7", "", 50, born="1200-01-01T00:00:00Z")], "Q1")
+        cands += quiz.parse("person_citizen", [row("Q7", "", 50, born="1200-01-01T00:00:00Z")], "Q1")
+        cands += quiz.parse("leader_state", [row("Q1", "", 50)], "Q1")
+        chosen = quiz.choose(cands, 1150, 1400, exclude={"Q1"})
+        self.assertEqual([(c.qid, c.kind) for c in chosen], [("Q7", "founder")])
+
+    def test_weight(self):
+        self.assertEqual(rules.weight("event", 0), 1.0)
+        self.assertAlmostEqual(rules.weight("person", 999), 1.2, places=3)
+
+    def test_queries_have_limits(self):
+        for name, q in quiz.queries("Q142", 987, 2026).items():
+            self.assertIn("LIMIT", q, name)
+            self.assertIn("wd:Q142", q, name)
+
+
+class Corpus(SimpleTestCase):
+    def test_vital_titles_sections(self):
+        text = "intro [[Ignored]]\n== History ==\n[[Roman Empire]] [[Mali Empire|Mali]] [[File:x.jpg]]\n== Arts ==\n[[Painting]]\n"
+        self.assertEqual(corpus.vital_titles(text, ("History",)), ["Roman Empire", "Mali Empire"])
+        self.assertEqual(corpus.vital_titles(text), ["Ignored", "Roman Empire", "Mali Empire", "Painting"])
+
+    def test_merge_rows(self):
+        topics = {}
+        corpus.merge_rows([row("Q2277", "Roman Empire", 300, inc="-0027-01-16T00:00:00Z", part="http://www.wikidata.org/entity/Q42834")],
+                          "polity", "wikidata:Q3024240", topics)
+        t = topics["Q2277"]
+        self.assertTrue(t.major)
+        self.assertEqual(t.parts, ["Q42834"])
+        self.assertEqual(corpus.cap(topics)[0].qid, "Q2277")

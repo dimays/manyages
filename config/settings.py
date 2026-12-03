@@ -39,6 +39,7 @@ INSTALLED_APPS = [
     "evidence",
     "ingest",
     "governance",
+    "completeness",
     "work",
     "publish",
     "guide",  # the technical guide's tools (manage.py guide): no models
