@@ -13,6 +13,8 @@ Revision linked to the task, and the database trigger still has the last word. W
 - map_branch_entities: routing rows (BranchEntity, not canonical).
 - fill_gap: 1–3 events on the task's branch inside its window, created as for write_event (in review); or "nothing
   notable", kept only as the task's result, which keeps the gap_waves job off that window for a while.
+- judge_quiz: a verdict per completeness quiz item (covered by one of its candidate entries, or not), stored as a
+  completeness Judgment (ADR 0051); nothing canonical is written.
 
 Each applier returns a summary that is stored in the task's result under "applied".
 """
@@ -185,8 +187,19 @@ def fill_gap(task: AgentTask, result: dict, actor: str) -> dict:
     return {"entries": slugs, "status": "review"}
 
 
+def judge_quiz(task: AgentTask, result: dict, actor: str) -> dict:
+    """Completeness verdicts (ADR 0051): evaluation data, never a fact on the site."""
+    from completeness import judge
+
+    try:
+        return judge.apply(task, result, actor)
+    except ValueError as exc:
+        raise ApplyError(str(exc)) from exc
+
+
 APPLIERS = {"write_event": write_event, "audit": audit, "verify_claim": verify_claim,
-            "review_branch_proposal": review_branch_proposal, "map_branch_entities": map_branch_entities, "fill_gap": fill_gap}
+            "review_branch_proposal": review_branch_proposal, "map_branch_entities": map_branch_entities, "fill_gap": fill_gap,
+            "judge_quiz": judge_quiz}
 
 
 def apply(task: AgentTask, result: dict, actor: str) -> dict:

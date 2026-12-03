@@ -21,6 +21,7 @@ class AgentTask(models.Model):
         RECHECK_CITATION = "recheck_citation", "re-read a citation whose page changed or broke"
         MAP_BRANCH_ENTITIES = "map_branch_entities", "find a branch's Wikidata items (routing)"
         FILL_GAP = "fill_gap", "fill a branch's gap in a content wave's window"
+        JUDGE_QUIZ = "judge_quiz", "judge whether entries answer completeness quiz items"
 
     class Status(models.TextChoices):
         QUEUED = "queued"

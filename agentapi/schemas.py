@@ -106,6 +106,19 @@ RESULTS = {
              "then": {"required": ["note"], "properties": {"note": {"minLength": 20}}, "not": {"required": ["events"]}}},
         ],
     },
+    "judge_quiz": {
+        "type": "object", "additionalProperties": False, "required": ["verdicts"],
+        "properties": {
+            "verdicts": {"type": "array", "minItems": 1, "maxItems": 50, "items": {
+                "type": "object", "additionalProperties": False, "required": ["item", "verdict"],
+                "properties": {
+                    "item": {"type": "integer", "description": "The payload item's `item` id."},
+                    "verdict": {"enum": ["covered", "not_covered"]},
+                    "entry": {**SLUG, "description": "covered: the candidate entry that answers it (one of the item's candidates)."},
+                    "note": {"type": "string", "maxLength": 500},
+                }}},
+        },
+    },
     "map_branch_entities": {
         "type": "object", "additionalProperties": False, "required": ["branch", "entities"],
         "properties": {

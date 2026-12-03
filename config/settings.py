@@ -171,6 +171,8 @@ WRITE_EVENT_TASKS_PER_DAY = int(os.getenv("WRITE_EVENT_TASKS_PER_DAY", "20"))
 FILL_GAP_TASKS_PER_DAY = int(os.getenv("FILL_GAP_TASKS_PER_DAY", "40"))
 # Completeness (ADR 0051): new fill_gap tasks a day for covered windows that still miss quiz items (completeness_rewrites).
 COMPLETENESS_TASKS_PER_DAY = int(os.getenv("COMPLETENESS_TASKS_PER_DAY", "3"))
+# … and new judge_quiz tasks a day for the residue a deterministic match can't settle (completeness_score).
+COMPLETENESS_JUDGE_TASKS_PER_DAY = int(os.getenv("COMPLETENESS_JUDGE_TASKS_PER_DAY", "2"))
 # Overrides for governance/waves.py GAP_RULES. Two open fill_gap tasks per branch (was one): round 3 showed gap
 # tasks are the highest-value work and ran out mid-round (docs/adr/0027-caps-after-round-3.md).
 GAP_RULES = {"max_open_per_branch": int(os.getenv("FILL_GAP_MAX_OPEN_PER_BRANCH", "2"))}
