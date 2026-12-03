@@ -191,6 +191,17 @@ def completeness_quiz(ctx):
     quiz.run(ctx, now=now, today=timezone.localtime(now).date())
 
 
+@job("completeness_score", interval=DAY, tags="completeness")
+def completeness_score(ctx):
+    """Grades the live release against every branch's quiz and maps the corpus's topics onto branches (completeness/runner.py, ADR 0051); runs before gap_waves, which reads the grades."""
+    from completeness import runner
+
+    branches = ctx.opt("branches")
+    r = runner.run(fetcher=ctx.fetcher, branches=branches.split(",") if isinstance(branches, str) else branches, counts=ctx.counts)
+    if r is None:
+        ctx.counts["no_release"] += 1
+
+
 @job("gap_waves", interval=DAY, tags="waves")
 def gap_waves(ctx):
     """Finds the gaps in each branch's windows for the content waves (governance/waves.py), queues fill_gap tasks and advances the active wave."""

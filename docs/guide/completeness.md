@@ -5,7 +5,9 @@ order: 77
 covers:
   - completeness/*.py
   - "!completeness/migrations/*"
+  - completeness/management/commands/completeness.py
   - tests/test_completeness_quiz.py
+  - tests/test_completeness_score.py
 ---
 
 The content waves ([Content waves](content-waves.md)) find windows where a branch is silent. They can't say whether
@@ -28,7 +30,11 @@ comes from them, so they carry no Revision trigger ([Revisions](revisions.md)).
 |---|---|
 | `QuizItem` | One question of a branch's quiz and its answer: kind (`leader`, `founder`, `event`, `idea`, `person`), the QID, English label, Wikipedia title, dates on the timeline's scale, sitelinks, weight, the rendered question, and the query it came from. Unique by (branch, QID). |
 | `CorpusTopic` | One topic of the site-wide corpus: QID, label, group (`polity`, `faith`, `culture`, `war`, `movement`, `vital`), major or minor, sitelinks, dates, its parts (P527, P150) and, for a "History of X" article, its subjects (P1269, P921), and the sources that listed it. |
-| `EvalRun`, `BranchGrade`, `ItemResult`, `Judgment`, `TopicMapping` | A grading of the live release and what it found (the scoring's own section, once it lands). |
+| `EvalRun` | One grading of the live release: scope (`full`, or `branch:<slugs>`), the release version, the quiz and scoring versions, counts, and a summary (letters, the site-wide score, branches without a quiz). |
+| `BranchGrade` | A branch's grade in a run: score (null when ungraded), letter, items, outcomes counted, and the previous full run's score. Kept for every run. |
+| `ItemResult` | One item's answer in a run: outcome, its score, how it matched (`qid`, `label`, `title_date`, `judged`), the matched entry, and for residue up to 3 candidates. Kept for the newest `KEEP_RESULT_RUNS` (8) runs. |
+| `Judgment` | An LLM judge's verdict on a residue item, keyed by the item and a hash of the candidates as the judge saw them (task kind `judge_quiz`, once it lands). |
+| `TopicMapping` | A corpus topic's status in a run (`present`, `split`, `merged`, `mentioned`, `missing`), the branches that hold it and the rule that decided. |
 
 Every number is in `completeness/rules.py`, with `QUIZ_VERSION`, `SCORING_VERSION` and `CORPUS_VERSION`: changing a
 number bumps its version, so a row always says which rules made it.
@@ -89,10 +95,68 @@ before.
 The corpus is capped at `MAX_TOPICS` (5,000), major first, then by sitelinks; `save()` replaces it. About 70
 requests a week.
 
+## Grading the live release
+
+`completeness/score.py` (pure) and `completeness/runner.py` (the rows), the daily `completeness_score` job, which runs
+before `gap_waves`. It reads the **live release's snapshot** (`publish.release.live_release()`: what readers see),
+never drafts. `title_qids()` maps every Wikipedia title the snapshot links or cites to its QID from the `WikiTitle`
+cache, and resolves up to `TITLES_PER_RUN` (2,000) unknown ones through the MediaWiki API (50 a request). `index()`
+then holds each entry (branches and events) with its QIDs, its normalized title and text, its title words and dates,
+an index of words to entries, and each branch's children (`parents`).
+
+`answer()` settles each quiz item of a branch, in order:
+
+| Outcome | Score | When |
+|---|---|---|
+| `hit` | 1.0 | An entry of the branch or a branch below it links or cites the item's QID, or names its label (a phrase, at least 4 characters, a trailing "(…)" dropped). For an `event`, only events count and the date must fall inside the tolerance; for a leader, founder, idea or person, the branch's own text counts too and dates don't. |
+| `elsewhere` | 0.5 | The same match on another branch: the fact is on the site, this branch doesn't show it. |
+| `partial` | 0.5 | An event of the branch inside the tolerance whose title words overlap the label's by a Jaccard of at least 0.5, without the QID or the label. |
+| `residue` | 0 until judged | Weaker candidates (Jaccard 0.25–0.5 inside the tolerance, or, for an event, the label named outside it): up to 3 kept for the judge. A stored `Judgment` for the same candidates (same hash) settles it: covered 1.0, not covered 0. |
+| `miss` | 0 | Nothing. |
+
+`grade()` gives 100 × Σ weight × score / Σ weight, banded A ≥ 85, B ≥ 70, C ≥ 55, D ≥ 40, F below; a quiz under
+`MIN_ITEMS` (8) is ungraded (`—`, score null, kept out of priority). The run stores every item's result and every
+branch's grade with the previous full run's score, and keeps item results for the newest 8 runs.
+
+**The corpus.** `map_topic()` decides each topic against the branches' mapped items (`BranchEntity`, best weight
+first) and the snapshot:
+
+| Status | When |
+|---|---|
+| `present` | One branch's main item is the topic (or, for a "History of X" article, X). |
+| `split` | Several branches' main item is the topic; or the main items of two or more branches are its parts (its `P527`/`P150`) or say they are part of it (`P361`, from `Entity.relations`). |
+| `merged` | A branch maps it as a secondary item; or at least `MERGED_MIN_EVENTS` (3) events of one branch link it or name it in their titles; or one branch's main item is one of its parts. |
+| `mentioned` | One or two events link or name it. |
+| `missing` | None of these. |
+
+The site-wide score counts present, split and merged as 1, mentioned as 0.5 and missing as 0, major topics twice, and
+is banded like a branch. A mapping is a finding, never a change: branch structure changes only through the branch
+rules' proposals ([Branch governance](branch-governance.md), AGENTS.md rule 12).
+
+A run scoped to some branches (`completeness run --branch france,japan`, or the job's `branches` option) grades only
+those and skips the corpus; priority reads only full runs.
+
+## The command
+
+`manage.py completeness`:
+
+- `report [--branch <slug>] [--json]`: the newest run (the site score, letters, the weakest branches), or one
+  branch's items and outcomes;
+- `quiz --branch <slug> [--rebuild]`: a branch's quiz, rebuilt from Wikidata first with `--rebuild`;
+- `run [--branch …]`: grade now (the job, once);
+- `dryrun --snapshot content.json --branch slug=QID … [--corpus] [--out report.json]`: **no database**. Quizzes from
+  Wikidata for the named branches and anchors, graded on a snapshot file; with `--corpus`, the corpus built and mapped
+  too, each branch's main item taken from its first Wikipedia citation (there are no `BranchEntity` rows without a
+  database, so split and merged are undercounted). The Fetcher decides from the publishers' defaults in
+  `evidence/publishers.py`; titles are cached in a JSON file (`--titles-cache`).
+
+The page that shows the grades is in [The operations console](operations-console.md#completeness).
+
 ## Changing it
 
 | To change | Change | Then |
 |---|---|---|
 | A cap, a weight, a sitelinks floor, a class | `completeness/rules.py`, and `QUIZ_VERSION` or `CORPUS_VERSION` | `make test`; the next runs rebuild (`run_job completeness_quiz --opt branches=france` for one branch now) |
 | A template | `quiz.queries()` and `quiz.parse()`, keeping one property a query and a `LIMIT` | time it against the largest branches (France, China, the United States) before merging |
+| A scoring rule, a band, a tolerance | `rules.py` (`OUTCOME_SCORE`, `BANDS`, `tolerance`, the Jaccard floors) and `SCORING_VERSION`; `score.py` for a new outcome | `tests/test_completeness_score.py`; ADR 0051 amended for a band or a formula |
 | A corpus source | `rules.CORPUS_CLASSES` or `VITAL_PAGES`; a source that isn't Wikimedia needs its terms read and rated first ([Sources and terms](sources-and-terms.md)) | an ADR if the source is new |
