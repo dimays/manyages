@@ -176,6 +176,7 @@ that Feed's `next_run_at` has come; each run sets `next_run_at` to now plus the 
 | `completeness_quiz` | `DAY` | plain |
 | `completeness_score` | `DAY` | plain |
 | `gap_waves` | `DAY` | plain |
+| `completeness_rewrites` | `DAY` | plain |
 | `gap_pointers` | 60 | plain |
 | `prefetch_sources` | 15 | plain |
 

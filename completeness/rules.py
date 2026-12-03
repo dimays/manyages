@@ -55,6 +55,11 @@ TITLES_PER_RUN = 2000      # Wikipedia titles resolved to QIDs a scoring run (50
 KEEP_RESULT_RUNS = 8       # item results are kept for the newest N runs; grades for every run
 GRADE_FRESH_DAYS = 14      # a grade older than this doesn't enter priority
 
+# ── targeted rewrites ──
+
+REWRITE_MIN_WEIGHT = 2.0   # a covered window's missed items must weigh this much together to queue a rewrite
+REWRITE_MAX_ITEMS = 10     # missed items a rewrite's payload names, heaviest first
+
 
 def tolerance(year: float | None) -> float:
     """How far an entry's date may be from the item's and still match: wider as the date gets older."""
