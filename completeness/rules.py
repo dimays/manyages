@@ -60,6 +60,11 @@ GRADE_FRESH_DAYS = 14      # a grade older than this doesn't enter priority
 REWRITE_MIN_WEIGHT = 2.0   # a covered window's missed items must weigh this much together to queue a rewrite
 REWRITE_MAX_ITEMS = 10     # missed items a rewrite's payload names, heaviest first
 
+# ── the LLM judge (task kind judge_quiz) ──
+
+JUDGE_ITEMS_PER_TASK = 25
+JUDGE_TEXT_CHARS = 400     # each candidate's text, cut to this, in the payload
+
 
 def tolerance(year: float | None) -> float:
     """How far an entry's date may be from the item's and still match: wider as the date gets older."""
