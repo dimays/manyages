@@ -94,9 +94,17 @@ still watched after W2 starts. The best come first (`order()`):
    branches, of its published event count, its link degree (event links in
    and out, plus parents, `into` and children) and, where ingestion has it,
    its Wikipedia pageviews (the best of its `BranchEntity` items'
-   `pageviews_30d`);
-3. the length of its run;
-4. the most recent window, then the slug.
+   `pageviews_30d`) and, for a branch with a graded completeness quiz, its
+   **need**, 1 − score/100, from the newest full completeness run younger than
+   14 days (`completeness_need()`; `GAP_RULES["completeness_need"]`, on by
+   default, turns it off: [Completeness](completeness.md),
+   [ADR 0051](../adr/0051-completeness-quizzes-and-grades.md)). A famous branch
+   that answers its quiz poorly comes before an equally famous one that answers
+   it well; the wave bands are unchanged, so the waves still go recent first;
+3. the weight of the quiz items it misses dated in the window (`quiz_misses()`:
+   outcome `miss`, or residue judged not covered);
+4. the length of its run;
+5. the most recent window, then the slug.
 
 A gap is skipped when:
 
@@ -116,6 +124,16 @@ branch, **priority** 10–69 (`priority()`): a band of ten per wave (W1 60–69,
 W2 50–59 … W6 10–19) plus ⌊10 × importance⌋, at most 9. Tasks with the same
 priority are claimed oldest first, and the job creates them in `order()`, so
 the tie-break follows the same ranking.
+
+**Tasks from completeness.** `completeness_rewrites` (after `gap_waves`) also
+queues `fill_gap` tasks, for windows that are *not* gaps but where the branch's
+quiz still misses items weighing 2.0 or more together
+([Completeness](completeness.md#targeted-rewrites)). They carry `gap.kind`
+`quiz`, a `quiz` key with the missed items, `created_by`
+`job:completeness_rewrites` and the key `quiz:<branch>:<from>:<to>`. They
+count toward `max_open_per_branch` (the count above is of every open
+`fill_gap`), but not toward `FILL_GAP_TASKS_PER_DAY`, and `gap_waves` never
+cancels them: it cancels only its own.
 
 ## Moving to the next wave
 
@@ -144,7 +162,8 @@ Built by `payload()`:
 | `branch` | `id`, `name`, `text`, `start`, `end`, `start_when`, `end_when`, `region`, `parents`, `into`, `children`, `links_out` / `links_in` (event links, up to 8), `events`, `id_prefixes` (the prefixes its ids use, most common first: `ga10`, or `n92-sn` where a two-letter code follows), `wikipedia` (articles its record claim cites), `qids` (its `BranchEntity` items, up to 5, members left out), `article` (its Wikipedia article title). |
 | `before`, `after` | Up to three published events just before and just after the window: `id`, `title`, `when`, `y`, `end`. |
 | `in_window` | What is already there (a sparse gap), up to 10. |
-| `priority_parts` | The wave, its band, the importance parts, the run length. |
+| `priority_parts` | The wave, its band, the importance parts (with `need`), the run length. |
+| `quiz_misses` | Only when the branch's quiz misses items dated in the window: up to 8, heaviest first (`question`, `label`, `qid`, `kind`, `start`, `end`, `enwiki`). Leads, never sources. |
 | `instructions` | A pointer to the skill. |
 | `pointers` | Added later by `gap_pointers` (below). |
 | `evidence_pack`, `unreadable`, `evidence_ready`, … | Added later by `prefetch_sources`: the pointers' pages and the branch's Wikipedia article, read and stored, with passages ranked by the window's years and the branch's names ([evidence packs](work-queue-and-agents.md#evidence-packs)). The `fill-gaps` skill reads them first. |

@@ -8,6 +8,7 @@ covers:
   - completeness/management/commands/completeness.py
   - tests/test_completeness_quiz.py
   - tests/test_completeness_score.py
+  - tests/test_completeness_rewrites.py
 ---
 
 The content waves ([Content waves](content-waves.md)) find windows where a branch is silent. They can't say whether
@@ -136,6 +137,43 @@ rules' proposals ([Branch governance](branch-governance.md), AGENTS.md rule 12).
 A run scoped to some branches (`completeness run --branch france,japan`, or the job's `branches` option) grades only
 those and skips the corpus; priority reads only full runs.
 
+## Grades in the order of work
+
+Grades reach the agents' work in two ways, both deterministic.
+
+**Gap priority** ([Content waves](content-waves.md#which-gaps-become-tasks)). `governance.waves.importance()` takes a
+fourth part for a branch with a graded quiz: its **need**, 1 − score/100, from the newest full run younger than
+`GRADE_FRESH_DAYS` (14); an ungraded branch keeps the mean of the other parts. The wave bands don't change, so the
+waves still go recent first; inside a band a poorly answered branch rises. Gap order then prefers a window with more
+missed quiz weight, and a gap's payload names those items (`quiz_misses`). `runner.missed_items()` is what both read:
+outcome `miss`, or residue judged not covered; an unjudged residue isn't a miss yet, and `elsewhere` and `partial`
+never are (the fact is on the site).
+
+## Targeted rewrites
+
+`completeness/rewrites.py`, the daily `completeness_rewrites` job, after `gap_waves`. For every window of the active
+wave and the waves before it (the same windows `gap_waves` uses) where a graded branch is alive and **not** in a
+gap, it sums the weight of the missed items dated there; at `REWRITE_MIN_WEIGHT` (2.0) or more the window becomes a
+**`fill_gap` task** (`created_by` `job:completeness_rewrites`, key `quiz:<branch>:<from>:<to>`, priority from the
+same bands). Its payload is a gap payload with `gap.kind` `quiz` and a `quiz` key: the run, up to
+`REWRITE_MAX_ITEMS` (10) missed items (question, label, QID, kind, dates, Wikipedia title), and the note that they
+are leads, never sources.
+
+`fill_gap` is reused on purpose: its schema, evidence packs (`prefetch_sources` picks the task up), independent
+review, edit files, and the Review page's `needs: browser` path (a missed item whose only readable support is
+`browser_only` waits for the owner: ADR 0046) all apply unchanged. A rewrite reaches the site only as a reviewed,
+cited draft. The `fill-gaps` skill's "Quiz leads" section tells the agent what to do with one.
+
+Caps: `COMPLETENESS_TASKS_PER_DAY` (3, env), counted on its own beside `FILL_GAP_TASKS_PER_DAY`; one open
+`fill_gap` per branch, shared with `gap_waves`; ADR 0026's retry rules by key (180 days after `nothing_notable`, 60
+after a write, 30 after a failure). A queued rewrite whose window no longer misses enough is cancelled. Without a
+fresh full run the job does nothing.
+
+**Branch governance.** Completeness never changes branch structure: a split, merged or missing topic is a finding on
+the console. Splits, merges and new branches still come only from the branch rules' proposals and an agent's or the
+owner's decision ([Branch governance](branch-governance.md), ADR 0011). After a structure change is applied, the
+next `completeness_quiz` run rebuilds the affected quizzes (a removed branch's items go with it).
+
 ## The command
 
 `manage.py completeness`:
@@ -158,5 +196,6 @@ The page that shows the grades is in [The operations console](operations-console
 |---|---|---|
 | A cap, a weight, a sitelinks floor, a class | `completeness/rules.py`, and `QUIZ_VERSION` or `CORPUS_VERSION` | `make test`; the next runs rebuild (`run_job completeness_quiz --opt branches=france` for one branch now) |
 | A template | `quiz.queries()` and `quiz.parse()`, keeping one property a query and a `LIMIT` | time it against the largest branches (France, China, the United States) before merging |
+| How grades enter priority, a rewrite's floor or cap | `waves.completeness_need()` / `GAP_RULES["completeness_need"]`; `rules.REWRITE_MIN_WEIGHT`, `REWRITE_MAX_ITEMS`; `COMPLETENESS_TASKS_PER_DAY` | `tests/test_completeness_rewrites.py`; ADR 0051 amended |
 | A scoring rule, a band, a tolerance | `rules.py` (`OUTCOME_SCORE`, `BANDS`, `tolerance`, the Jaccard floors) and `SCORING_VERSION`; `score.py` for a new outcome | `tests/test_completeness_score.py`; ADR 0051 amended for a band or a formula |
 | A corpus source | `rules.CORPUS_CLASSES` or `VITAL_PAGES`; a source that isn't Wikimedia needs its terms read and rated first ([Sources and terms](sources-and-terms.md)) | an ADR if the source is new |
