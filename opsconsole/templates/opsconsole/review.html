@@ -85,6 +85,16 @@
         <dt>Hold note</dt><dd>{% if d.hold %}{{ d.hold.text }} <span class="muted">({{ d.hold.by }}, {{ d.hold.at|date:"M j, H:i" }})</span>{% else %}<span class="muted">None recorded: the reviewer held it without an edit. The round's summary names held drafts.</span>{% endif %}</dd>
       </dl>
       <h3>The draft</h3><div class="quote"><b>{{ d.entry_title }}</b><br>{{ d.entry_text }}</div>
+    {% elif item.kind == 'rewrite' %}
+      <dl class="kv">
+        <dt>Event</dt><dd><span class="mono">{{ d.entry.slug }}</span> · {{ d.entry_title }}{% if d.entry_when %} · {{ d.entry_when }}{% endif %} <span class="muted">({{ d.entry.status }})</span></dd>
+        <dt>Why</dt><dd>{{ d.rw.reason|default:"–" }} <span class="muted">(proposed by {{ d.rw.proposed_by }}; accepted by the independent reviewer {{ d.rw.reviewed_by }}, {{ d.rw.reviewed_at|date:"M j, H:i" }})</span></dd>
+        <dt>Rule</dt><dd class="small">It changes or removes existing text, so it waits for you (ADR 0051). Approve applies it with an edit file as you; the next release carries it.</dd>
+      </dl>
+      <h3>The change</h3>
+      <div class="scroll"><table><thead><tr><th>Field</th><th>Now</th><th>Proposed</th></tr></thead><tbody>
+      {% for c in d.changes %}<tr><td class="small mono">{{ c.field }}</td><td class="small">{{ c.before|default:"–" }}</td><td class="small">{{ c.after }}</td></tr>
+      {% empty %}<tr><td colspan="3" class="small muted">No field changes: it only adds sources.</td></tr>{% endfor %}</tbody></table></div>
     {% elif item.kind == 'image' or item.kind == 'flag' %}
       <dl class="kv">
         <dt>Entry</dt><dd><span class="mono">{{ d.entry.slug }}</span> · {{ d.entry_title }}{% if d.entry_when %} · {{ d.entry_when }}{% endif %} <span class="muted">({{ d.entry.status }}{% if d.branch %}, {{ d.branch }}{% endif %})</span>{% if public_site %} · <a href="{{ public_site }}/#{{ d.entry.slug }}" target="_blank" rel="noopener">on the page ↗</a>{% endif %}</dd>
@@ -153,6 +163,7 @@
           <button class="btn" name="decision" value="defer"{% if item.kind == 'agent' and item.holder and item.holder != me %} disabled{% endif %}>Defer</button>
           <span class="small muted" id="rv-help">{% if item.kind == 'claim' or item.kind == 'agent' %}Approve records your read as evidence and completes the task. Deny records that the page doesn't support it.
             {% elif item.kind == 'draft' %}Approve publishes it with the next release (the publishing rule still applies). Deny retracts it.
+            {% elif item.kind == 'rewrite' %}Approve applies the change and its new sources to the event. Deny declines it: the event stays as it is.
             {% elif item.kind == 'image' %}Approve attaches the picture (the next release carries it), blurred if Sensitive is ticked. Deny refuses it for good{% if d.alternates %}: the next runner-up takes its place{% endif %}.
             {% elif item.kind == 'flag' %}Approve keeps the picture blurred if Sensitive is ticked, and clears the flag if not. Deny clears the flag.
             {% else %}Approve hands the task back to the agents with your page or summary. Deny cancels it.{% endif %} Defer moves it to the backlog.</span>

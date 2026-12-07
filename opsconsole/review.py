@@ -63,7 +63,8 @@ NOTE_MAX = 500
 EXCERPT_WORDS = 25
 DECISIONS = ("approve", "deny", "defer", "restore", "flag")
 URL_RE = re.compile(r"https?://[^\s<>\"'()\[\]]+[^\s<>\"'()\[\].,;:!?]")
-KIND_LABEL = {"claim": "Claim", "draft": "Draft", "task": "Task", "agent": "Agents can do", "image": "Image", "flag": "Image flag"}
+KIND_LABEL = {"claim": "Claim", "draft": "Draft", "task": "Task", "agent": "Agents can do", "image": "Image", "flag": "Image flag",
+              "rewrite": "Rewrite edit"}
 TRUE = ("1", "on", "true", True)
 
 
@@ -124,13 +125,21 @@ def image_qs(*, backlog: bool = False):
     return qs.exclude(backlog={}) if backlog else qs.filter(backlog={})
 
 
+def rewrite_qs(*, backlog: bool = False):
+    """Rewrite edits that change existing text, accepted by a round's reviewer and held for the owner (ADR 0051)."""
+    from completeness.models import RewriteEdit
+
+    qs = RewriteEdit.objects.filter(status=RewriteEdit.Status.REVIEWED)
+    return qs.exclude(backlog={}) if backlog else qs.filter(backlog={})
+
+
 def count(*, backlog: bool = False) -> int:
     """The To review tab's count and the sidebar's badge: the reads waiting for the owner, claims, drafts and tasks
     (never the backlog, never the items agents can still do, never pictures: they have their own tab, ADR 0048).
     With `backlog`, every deferred item, pictures included (one backlog). One query: the sidebar reads it on every
     console page."""
     tasks = person_tasks(backlog=backlog).order_by().values_list("pk")
-    parts = [_draft_qs(backlog=backlog).order_by().values_list("pk")]
+    parts = [_draft_qs(backlog=backlog).order_by().values_list("pk"), rewrite_qs(backlog=backlog).order_by().values_list("pk")]
     if backlog:
         parts.append(image_qs(backlog=True).order_by().values_list("pk"))
     return tasks.union(*parts, all=True).order_by().count()
@@ -152,6 +161,7 @@ class Item:
     holder: str = ""                # a live lease's holder (agent-workable items)
     backlog: dict = field(default_factory=dict)
     image: ImageCandidate | None = None  # a picture or a flag (ADR 0048)
+    rewrite: object | None = None   # a completeness RewriteEdit held for the owner (ADR 0051)
 
     @property
     def kind_label(self) -> str:
@@ -211,6 +221,8 @@ def items(now, *, backlog: bool = False, agents: bool = False) -> list[Item]:
         x = e.concrete
         out.append(Item(f"draft-{e.slug}", "draft", getattr(x, "title", None) or getattr(x, "name", e.slug), e.held_at or e.created_at, entry=e,
                         backlog=held.get(e.slug) or {}))
+    for rw in rewrite_qs(backlog=backlog):
+        out.append(_rewrite_item(rw))
     if backlog:
         for c in image_qs(backlog=True).select_related("entry__as_event", "entry__as_branch"):
             out.append(_image_item(c))
@@ -223,8 +235,20 @@ def items(now, *, backlog: bool = False, agents: bool = False) -> list[Item]:
     return out
 
 
+def _rewrite_item(rw) -> Item:
+    e = Entry.objects.filter(slug=rw.entry).select_related("as_event").first()
+    title = getattr(getattr(e, "as_event", None), "title", None) or rw.entry
+    return Item(f"rewrite-{rw.pk}", "rewrite", f"{title}: a proposed change", rw.reviewed_at or rw.created_at, entry=e,
+                backlog=rw.backlog or {}, rewrite=rw)
+
+
 def find(key: str, now) -> Item | None:
     """One item by its key, wherever it is (review, backlog, agent-workable), or None."""
+    if key.startswith("rewrite-") and key[8:].isdigit():
+        from completeness.models import RewriteEdit
+
+        rw = RewriteEdit.objects.filter(pk=int(key[8:]), status=RewriteEdit.Status.REVIEWED).first()
+        return _rewrite_item(rw) if rw else None
     if key.startswith("task-") and key[5:].isdigit():
         t = AgentTask.objects.select_related("target_entry").filter(pk=int(key[5:])).first()
         if t is None:
@@ -353,6 +377,14 @@ def _image_detail(item: Item) -> dict:
 
 def detail(item: Item) -> dict:
     """Everything the page shows for the current item."""
+    if item.kind == "rewrite":
+        rw, e = item.rewrite, item.entry
+        x = e.concrete if e else None
+        rec = Claim.objects.filter(entry=e, field="as_written", key="", parent__isnull=True).first() if e else None
+        return {"entry": e, "entry_title": getattr(x, "title", ""), "entry_when": getattr(x, "when", ""), "entry_text": getattr(e, "text", ""),
+                "changes": [{"field": k, "before": rw.before.get(k), "after": v} for k, v in rw.fields.items()],
+                "rw": rw, "evidence": _evidence_rows(rec) if rec else [],
+                "read": [{"url": c["u"], "title": c.get("t", ""), "excerpt": c.get("excerpt", ""), **policy_of(c["u"])} for c in rw.add_cites]}
     if item.kind in ("image", "flag"):
         return _image_detail(item)
     if item.kind in ("claim", "agent"):
@@ -656,6 +688,33 @@ def _decide_flag(params: dict, actor: str, now) -> dict:
     return {"image": im.pk, "entry": params["entry"], "sensitive": params["sensitive"], "changed": changed == "updated"}
 
 
+def _decide_rewrite(rw, params: dict, actor: str, action_pk: int, now) -> dict:
+    """A changing rewrite edit (ADR 0051): approve applies it through the edit-file path as the owner; deny declines it
+    (the event stays as it is); defer and restore move it to and from the backlog."""
+    from completeness import rewrite_edits as RE
+    from completeness.models import RewriteEdit
+    from timeline import edits
+
+    rw = RewriteEdit.objects.select_for_update().get(pk=rw.pk)
+    d = params["decision"]
+    if d == "defer":
+        rw.backlog = {"by": actor, "at": now.isoformat(timespec="seconds"), "note": params["note"], "action": action_pk}
+        rw.save(update_fields=["backlog"])
+        return {"rewrite_edit": rw.pk, "backlog": True}
+    if d == "restore":
+        rw.backlog = {}
+        rw.save(update_fields=["backlog"])
+        return {"rewrite_edit": rw.pk, "to": "review"}
+    try:
+        if d == "approve":
+            out = RE.apply_held(rw, actor=actor, note=params["note"])
+            return {"rewrite_edit": rw.pk, "entry": rw.entry, "applied": True, **out}
+        RE.decline_held(rw, actor=actor, note=params["note"] or "denied from the Review page")
+        return {"rewrite_edit": rw.pk, "entry": rw.entry, "applied": False}
+    except (RE.Refused, edits.EditsInvalid) as e:
+        raise ReviewError(str(getattr(e, "problems", None) or e)) from e
+
+
 def decide(params: dict, *, actor: str, action_pk: int) -> dict:
     """Carry out a checked decision (inside the action's transaction). Raises ReviewError."""
     now = timezone.now()
@@ -669,6 +728,8 @@ def decide(params: dict, *, actor: str, action_pk: int) -> dict:
         raise ReviewError(f"{params['item']} " + ("is not in the backlog" if d == "restore" else "is in the backlog now"))
     if item.image is not None:
         return _decide_image(item.image, params, actor, action_pk, now)
+    if item.rewrite is not None:
+        return _decide_rewrite(item.rewrite, params, actor, action_pk, now)
     if item.task is not None:
         t = AgentTask.objects.select_for_update().get(pk=item.task.pk)
         if d == "defer":

@@ -153,6 +153,22 @@ treaties, ideas and best-known people). Two things in a payload come from it, an
   already there (`in_window`); add 1–3 events for the most important missed items that pages you actually read
   support, at least one not Wikipedia, or report `nothing_notable`.
 
+**Editing existing events (quiz tasks only).** When the window's existing event is the right place for a missed
+item (the battle is there, its commander isn't named), propose an edit instead of a new event, in the result's
+`edits` (at most 3; `GET schemas/fill_gap` shows the shape): the event's slug, the `fields` that change (`title`,
+`text`, `when`, `y`, `end`), `add_cites`, and a `reason` naming the quiz item and why every existing fact stays.
+The rules are strict, because an edit changes what readers already see:
+
+- every changed claim cites a page `GET policy` lets agents read (`may_fetch` true), with a verbatim excerpt of at
+  most 25 words; a `browser_only` page is never a rewrite's source;
+- keep every existing cite (there is no `remove_cites`) and every well-cited fact, unless a source you read
+  contradicts it: then say so in `reason`, with the source;
+- prefer adding a sentence to rewording one: an edit that only adds text and cites goes to the round's
+  independent reviewer; one that changes or removes existing text, a title or a date also waits for the owner's
+  Review page (ADR 0051).
+
+Nothing is applied when you complete the task: each edit waits for an independent reviewer.
+
 A missed item's Wikidata entry and Wikipedia article tell you what to look for; cite the pages you read for it, under
 the usual rules. If the only pages that support a missed item are `browser_only` (`GET policy` says so) and the task
 can't be done without them, release it with `{"needs": "browser", "reason": "<url>: <why>"}`: it waits on the owner's

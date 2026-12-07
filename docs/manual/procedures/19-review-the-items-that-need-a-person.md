@@ -3,13 +3,14 @@
 Purpose: This procedure tells how to read the pages that only a person may read. It also tells how to decide each
 item on the Review page.
 
-A `browser_only` page is read by a person, never by an agent (ADR 0046). The Review page holds three kinds of item:
+A `browser_only` page is read by a person, never by an agent (ADR 0046). The Review page holds four kinds of item:
 
 | Kind | What waits | Approve | Deny |
 |---|---|---|---|
 | Claim | A `verify_claim` task that an agent released with `needs: browser` or `needs: owner` | Records your read as evidence and completes the task | Records that the page does not support the claim |
 | Draft | A draft in review that only a `browser_only` or `citation_only` page supports, together with Wikipedia | Publishes the draft with the next release | Retracts the draft |
 | Task | A `fill_gap` or `write_event` task that an agent released with `needs: browser` | Gives the task back to the agents with a page that they can read, or with your summary | Cancels the task |
+| Rewrite edit | A change to a published event from a completeness rewrite. The change removes or changes text, a title or a date. An independent reviewer accepted it first (ADR 0051). | Applies the change and its new sources to the event | Declines the change. The event stays as it is. |
 
 No agent gets an item on this page. The item waits until you decide. The pictures for events (the kinds Image and Image flag) are on the same page: do procedure
 [21](21-review-event-images.md) for them.

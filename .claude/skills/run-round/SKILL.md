@@ -167,6 +167,16 @@ against it), writes nothing through the API, and returns:
   `add_event` or `add_branch`: over the API an added entry lands in review, for the next round;
 - the sources it could only partly read, or could not read.
 
+**Rewrite edits** (ADR 0051). Completeness rewrites (`fill_gap` tasks whose `gap.kind` is `quiz`) may propose edits
+of existing events instead of new drafts: the task's result lists them as `rewrite_edits`, and `GET
+rewrite-edits` (reviewer token) lists every one waiting. Give them to a reviewer with the drafts. The reviewer reads
+each added cite like any draft's, checks that every existing fact and cite stays unless a source contradicts it,
+and either accepts the edit **exactly as proposed** with its `accept_op` (an `edit` op naming `rewrite_edit`) or
+declines it with `{"op": "reject", "entry": <slug>, "rewrite_edit": <id>, "reason": …}` (this never retracts the
+event). Never adjust a proposed edit: decline it and say why. An edit that only adds text and cites is applied by
+the edit file; one marked `holds_for_owner` (it changes or removes existing text) is not applied even when accepted:
+it waits on the owner's Review page. List both counts in the summary.
+
 Brief every reviewer with the fetching rules and the hard-won rules below, in full (`GET policy?url=` before
 every scripted fetch: a reviewer never reads by script a page the policy refuses). A reviewer must **read every
 cited page itself**: a draft whose excerpt it could not check against the page is not approved. A stored page (ADR 0036) counts as read

@@ -130,9 +130,9 @@ def collect(fetcher, *, counts=None) -> list[Topic]:
                 counts["sparql_queries"] += 1
     vital: dict[str, tuple[str, bool]] = {}  # title → (page, major)
     for page, major in rules.VITAL_PAGES:
-        data = wikidata.api_get(fetcher, {"action": "parse", "page": page, "prop": "wikitext"})
+        data = wikidata.api_get(fetcher, {"action": "parse", "page": page, "prop": "wikitext", "redirects": "1"})
         text = (data.get("parse") or {}).get("wikitext") or ""
-        sections = rules.VITAL_LEVEL3_SECTIONS if page.endswith("Level/3") else None
+        sections = rules.VITAL_LEVEL3_SECTIONS if page.endswith("Level 3") else None
         for t in vital_titles(text, sections):
             vital.setdefault(t, (page, major))
         if counts is not None:

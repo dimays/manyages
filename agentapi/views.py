@@ -34,6 +34,7 @@ The operations a round needs (agentapi/operations.py, ADR 0035; scopes review, p
     GET  /api/agent/queue                   the queue per kind, caps, today's counts, drafts in review, round settings
     POST /api/agent/edits/check             {"ops": [...], "name", "round"} → the problems and the diff (a dry run)
     POST /api/agent/edits/apply             {"ops", "name", "round", "check", "reason"} + Idempotency-Key → applied
+    GET  /api/agent/rewrite-edits           completeness rewrites' proposed edits of existing events, to accept or decline
     POST /api/agent/releases/check          {"round"} → the release gates and the change report (writes nothing)
     POST /api/agent/releases/publish        {"check", "reason", "round", "notes"} + Idempotency-Key → the release
     GET  /api/agent/rounds/settings         paused?, skip the next?, the round size, held drafts sent on, the schedule

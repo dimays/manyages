@@ -65,10 +65,11 @@ class Scoring(SimpleTestCase):
         res = [{"outcome": "hit"}] * 7 + [{"outcome": "elsewhere"}] + [{"outcome": "residue", "judged": "covered"}] + [{"outcome": "miss"}]
         g = score.grade(items, res)
         self.assertEqual(g["score"], 85.0)
-        self.assertEqual(g["letter"], "A")
+        self.assertEqual(g["letter"], "B")  # the owner's bands: A >= 90, B >= 80
         self.assertEqual(g["outcomes"]["judged_covered"], 1)
         self.assertEqual(score.grade(items[:3], res[:3])["letter"], rules.UNGRADED)
-        self.assertEqual(rules.letter(39.9, 10), "F")
+        self.assertEqual(rules.letter(59.9, 10), "F")
+        self.assertEqual(rules.letter(90, 10), "A")
 
     def test_candidates_hash_changes_with_text(self):
         docs = {d.id: d for d in self.idx["docs"]}
@@ -92,6 +93,13 @@ class SiteMapping(SimpleTestCase):
         self.assertEqual((split["status"], split["branches"]), ("split", ["britain", "vichy"]))
         self.assertEqual(self.m("Q48314", "Battle of Waterloo")["status"], "mentioned")
         self.assertEqual(self.m("Q1", "Edict of Nantes")["status"], "missing")
+
+    def test_a_branch_named_for_the_topic_is_present(self):
+        anchors = {**self.anchors, "france": [("Q999999", 1.0), ("Q142", 0.4)]}  # France mapped below another item
+        m = score.map_topic({"qid": "Q142", "label": "France"}, anchors, self.idx, {})
+        self.assertEqual((m["status"], m["branches"]), ("present", ["france"]))
+        m = score.map_topic({"qid": "Q174193", "label": "Britain"}, {}, self.idx, {})  # not mapped at all
+        self.assertEqual((m["status"], m["detail"]["rule"]), ("present", "a branch named for it, not mapped"))
 
     def test_site_score(self):
         s = score.site_score([({"major": True}, {"status": "present"}), ({"major": False}, {"status": "missing"})])

@@ -5,6 +5,7 @@ so the daily routine can run end to end without a shell on the host.
                                 drafts in review, the live release and the round settings: what a round plans from
     POST  edits/check           {"ops": [...], "name", "round"} → valid?, the problems, the diff (a dry run)    scope review
     POST  edits/apply           {"ops", "name", "round", "check", "reason"} + Idempotency-Key → applied          scope review
+    GET   rewrite-edits         completeness rewrites' proposed edits of existing events, for review (ADR 0051)   scope review
     POST  releases/check        {"round"} → the gates, the change report (writes nothing)                       scope publish
     POST  releases/publish      {"check", "reason", "round", "notes"} + Idempotency-Key → the release           scope publish
     GET   rounds/settings       paused?, skip next?, the size, held drafts sent on, the schedule
@@ -200,6 +201,26 @@ def queue(request):
     return _ok(queue_summary(timezone.now()))
 
 
+@agent_view
+@require_http_methods(["GET"])
+def rewrite_edits(request):
+    """The rewrite edits waiting for an independent reviewer (`?status=proposed`, the default; or reviewed, applied,
+    rejected, expired), oldest first, at most 200: what to accept with an `edit` op naming `rewrite_edit` (as proposed)
+    or decline with a `reject` op naming it. A changing one the reviewer accepts is then held for the owner."""
+    from completeness.models import RewriteEdit
+
+    if err := _need(request, "review"):
+        return err
+    status = request.GET.get("status", "proposed")
+    if status not in RewriteEdit.Status.values:
+        return error(422, f"status must be one of {sorted(RewriteEdit.Status.values)}")
+    rows = RewriteEdit.objects.filter(status=status).order_by("created_at", "id")[:200]
+    return _ok({"rewrite_edits": [{"id": r.pk, "entry": r.entry, "branch": r.branch, "kind": r.kind, "task": r.task_id, "fields": r.fields,
+                                   "before": r.before, "add_cites": r.add_cites, "reason": r.reason, "proposed_by": r.proposed_by,
+                                   "accept_op": r.op("Round #<id> review (<date>) §<n>: ACCEPT; …"),
+                                   "holds_for_owner": r.kind == RewriteEdit.Kind.CHANGING} for r in rows]})
+
+
 # ── edit files ────────────────────────────────────────────────────────────────────────────────────────────────────
 
 def _ops_and_name(body):
@@ -274,7 +295,10 @@ def edits_check(request):
     sha = _sha(ops)
     action = _record(OpsAction.Kind.EDITS_CHECK, actor=actor, target=f"edits:{name}", round=rnd, reason=f"check {name}" + (f" (round #{rnd.pk})" if rnd else ""),
                      params={"name": name, "ops_sha256": sha, "n_ops": len(ops), "round": rnd.pk if rnd else None})
-    problems = edits.check(ops) + agent_rules(ops, actor)
+    from completeness import rewrite_edits as RE
+
+    ops, rw_problems, rw = RE.review_ops(ops, actor)  # rewrite edits (ADR 0051): accepted additive ones stay, the rest leave
+    problems = rw_problems + edits.check(ops) + agent_rules(ops, actor)
     out = None
     if not problems:
         try:
@@ -282,6 +306,7 @@ def edits_check(request):
         except edits.EditsInvalid as e:
             problems = e.problems
     counts = dict(out.counts) if out else {}
+    counts.update({f"rewrite_edits_{k}": len(v) for k, v in rw.items() if v})
     resp = {"check": action.pk, "valid": not problems, "problems": problems, "ops_sha256": sha, "n_ops": len(ops), "counts": counts,
             "revisions": out.revisions if out else 0,
             "ops": [{"index": i, "op": op["op"], "entry": edits.target(op), "reason": op["reason"], "notes": notes,
@@ -341,11 +366,16 @@ def edits_apply(request):
                                  "request_sha256": request_sha})
     except IntegrityError:  # the same key, a moment ago, from a concurrent retry
         return _replay(key, request_sha) or error(409, "a request with this Idempotency-Key is in progress", retryable=True)
-    problems = agent_rules(ops, actor)
+    from completeness import rewrite_edits as RE
+
+    ops, rw_problems, rw = RE.review_ops(ops, actor)  # rewrite edits (ADR 0051): accepted additive ones stay, the rest leave
+    problems = rw_problems + agent_rules(ops, actor)
     out = None
     if not problems:
         try:
-            out = edits.apply(ops, actor=actor, source=f"round-{rnd.pk}:{name}" if rnd else name)
+            with transaction.atomic():
+                out = edits.apply(ops, actor=actor, source=f"round-{rnd.pk}:{name}" if rnd else name)
+                RE.record(rw, actor, note=reason)
         except edits.EditsInvalid as e:
             problems = e.problems
     if problems:
