@@ -10,8 +10,7 @@
     manage.py agent_token revoke claude-writer
 
 `create` prints the token once (it is stored only as a hash): put it in the agent's environment as
-MANYAGES_API_TOKEN, beside MANYAGES_API (the base URL, e.g. http://127.0.0.1:8000/api/agent). The skills fall
-back to the old HUMANITRIBUTARY_* names until the owner deletes them (ADR 0047).
+MANYAGES_API_TOKEN, beside MANYAGES_API (the base URL, e.g. http://127.0.0.1:8000/api/agent).
 """
 
 import getpass

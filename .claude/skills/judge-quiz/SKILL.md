@@ -21,16 +21,15 @@ Work through the agent API, never the database (ADR 0017). Two variables come fr
 `MANYAGES_API` (the base URL) and the judge's own token, `MANYAGES_TOKEN_JUDGE` (made by the owner with
 `manage.py agent_token create quiz-judge --scope judge_quiz`, scoped to `judge_quiz` only; manual procedure 22).
 Outside the routine, `MANYAGES_API_TOKEN` with that scope works too. Never print or log a token.
-`HUMANITRIBUTARY_API` and `HUMANITRIBUTARY_API_TOKEN` stand in until the owner deletes the old names (ADR 0047).
 
 ```bash
-api() { curl -sS -H "Authorization: Bearer ${MANYAGES_TOKEN_JUDGE:-${MANYAGES_API_TOKEN:-$HUMANITRIBUTARY_API_TOKEN}}" -H "Content-Type: application/json" "$@"; }
-api "${MANYAGES_API:-$HUMANITRIBUTARY_API}/schemas/judge_quiz"          # the result shape `complete` accepts
-api -X POST "${MANYAGES_API:-$HUMANITRIBUTARY_API}/tasks/claim" -d '{"kinds": ["judge_quiz"]}'
+api() { curl -sS -H "Authorization: Bearer ${MANYAGES_TOKEN_JUDGE:-$MANYAGES_API_TOKEN}" -H "Content-Type: application/json" "$@"; }
+api "$MANYAGES_API/schemas/judge_quiz"          # the result shape `complete` accepts
+api -X POST "$MANYAGES_API/tasks/claim" -d '{"kinds": ["judge_quiz"]}'
 ```
 
 A claim is a lease (30 minutes by default). A batch takes a few minutes; if it runs past 20, extend it:
-`api -X POST "${MANYAGES_API:-$HUMANITRIBUTARY_API}/tasks/<id>/extend" -d '{"minutes": 30}'`. If you can't finish,
+`api -X POST "$MANYAGES_API/tasks/<id>/extend" -d '{"minutes": 30}'`. If you can't finish,
 `release` it (deferred an hour, ADR 0042) or `fail` it with the reason; never leave a lease to lapse.
 
 ## The daily routine
@@ -39,9 +38,9 @@ The judge runs **on its own**, not in the daily round (ADR 0051): a small cloud 
 environment, at 09:30 UTC, after the round and after the day's grading (manual procedure 22). When the routine
 starts you with this section:
 
-1. Check the token: `api "${MANYAGES_API:-$HUMANITRIBUTARY_API}/"`. Its `scopes` must be `["judge_quiz"]`. If the
+1. Check the token: `api "$MANYAGES_API/"`. Its `scopes` must be `["judge_quiz"]`. If the
    call fails, or the token has other scopes, stop and say so in the summary: never use another token.
-2. Claim a task: `api -X POST "${MANYAGES_API:-$HUMANITRIBUTARY_API}/tasks/claim" -d '{"kinds": ["judge_quiz"]}'`.
+2. Claim a task: `api -X POST "$MANYAGES_API/tasks/claim" -d '{"kinds": ["judge_quiz"]}'`.
    `{"task": null}` means nothing waits: go to step 5.
 3. Decide every item in it (below) and complete it.
 4. Repeat from step 2, at most 2 tasks in all (`COMPLETENESS_JUDGE_TASKS_PER_DAY`): the routine is small on purpose.
@@ -75,7 +74,7 @@ characters) on what is missing. Every item in the payload gets a verdict; an ite
 ## Complete
 
 ```bash
-api -X POST "${MANYAGES_API:-$HUMANITRIBUTARY_API}/tasks/<id>/complete" -d '{
+api -X POST "$MANYAGES_API/tasks/<id>/complete" -d '{
   "verdicts": [
     {"item": 812, "verdict": "covered", "entry": "fr-1789-bastille", "note": "Same event; title uses the common name."},
     {"item": 813, "verdict": "not_covered", "note": "Candidate is the 1870 siege, not the 1590 one."}

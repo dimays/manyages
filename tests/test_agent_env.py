@@ -1,8 +1,8 @@
-"""The agent environment variables' new names, with the old ones as a fallback (ADR 0047). No database.
+"""The agent environment variables' names (ADR 0047; the old names' fallback removed by ADR 0052). No database.
 
 Each skill's API helper is copied out of its SKILL.md and run in bash, in a subprocess whose environment holds only
-fake values, with a stand-in `curl` on PATH that prints its arguments. The new name must win when both are set, the
-old one must still work alone, and run-round's `tokvar` must name a variable without printing its value.
+fake values, with a stand-in `curl` on PATH that prints its arguments. Only the `MANYAGES_*` names are read: an old
+`HUMANITRIBUTARY_*` variable left in an environment is ignored, and run-round never prints a token's value.
 """
 
 import os
@@ -13,12 +13,13 @@ from pathlib import Path
 from unittest import mock
 
 from django.conf import settings
+from django.core.management.base import CommandError
 from django.test import SimpleTestCase
 
 SKILLS = settings.BASE_DIR / ".claude" / "skills"
 ROLE_SKILLS = ("drain-write-events", "fill-gaps", "map-branch-entities", "review-branch-proposals", "verify-claims")
-ALL_SKILLS = ROLE_SKILLS + ("verify-stale-claims", "run-round")
-URL = "${MANYAGES_API:-$HUMANITRIBUTARY_API}"
+ALL_SKILLS = ROLE_SKILLS + ("verify-stale-claims", "judge-quiz", "run-round")
+URL = "$MANYAGES_API"
 
 # Fake values only: never a real token in a test.
 NEW_URL, OLD_URL = "https://new.invalid/api/agent", "https://old.invalid/api/agent"
@@ -36,8 +37,8 @@ def _role_helper(skill: str) -> str:
 
 
 def _round_helpers() -> str:
-    match = re.search(r"^tokvar\(\) \{.*?\"\$@\"; \}$", _text("run-round"), re.M | re.S)
-    assert match, "run-round: no tokvar() and api() helpers"
+    match = re.search(r"^api\(\) \{.*?\"\$@\"; \}$", _text("run-round"), re.M | re.S)
+    assert match, "run-round: no api() helper"
     return match.group(0)
 
 
@@ -58,75 +59,63 @@ class AgentEnvTests(SimpleTestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         return result.stdout.splitlines()
 
-    def test_every_role_skill_prefers_the_new_names_and_falls_back_to_the_old(self):
+    def test_every_role_skill_reads_only_the_new_names(self):
         call = f'api "{URL}/probe"'
-        for skill in ROLE_SKILLS:
+        for skill in ROLE_SKILLS + ("judge-quiz",):
             helper = _role_helper(skill)
             with self.subTest(skill=skill, names="both"):
                 out = self._call(helper, call, MANYAGES_API=NEW_URL, MANYAGES_API_TOKEN=NEW_TOKEN,
                                  HUMANITRIBUTARY_API=OLD_URL, HUMANITRIBUTARY_API_TOKEN=OLD_TOKEN)
                 self.assertIn(f"Authorization: Bearer {NEW_TOKEN}", out)
                 self.assertIn(f"{NEW_URL}/probe", out)
-            with self.subTest(skill=skill, names="new only"):
-                out = self._call(helper, call, MANYAGES_API=NEW_URL, MANYAGES_API_TOKEN=NEW_TOKEN)
-                self.assertIn(f"Authorization: Bearer {NEW_TOKEN}", out)
-                self.assertIn(f"{NEW_URL}/probe", out)
             with self.subTest(skill=skill, names="old only"):
-                out = self._call(helper, call, HUMANITRIBUTARY_API=OLD_URL, HUMANITRIBUTARY_API_TOKEN=OLD_TOKEN)
-                self.assertIn(f"Authorization: Bearer {OLD_TOKEN}", out)
-                self.assertIn(f"{OLD_URL}/probe", out)
+                # The old names are ignored: under set -u an unset MANYAGES_* stops the call before curl.
+                result = self._bash(f"{helper}\n{call}", HUMANITRIBUTARY_API=OLD_URL, HUMANITRIBUTARY_API_TOKEN=OLD_TOKEN)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertNotIn(OLD_TOKEN, result.stdout)
+                self.assertNotIn(OLD_URL, result.stdout)
 
-    def test_run_round_resolves_each_role_new_first_without_printing_a_value(self):
+    def test_judge_quiz_prefers_its_own_token(self):
+        helper = _role_helper("judge-quiz")
+        out = self._call(helper, f'api "{URL}/probe"', MANYAGES_API=NEW_URL, MANYAGES_TOKEN_JUDGE="fake-judge-token",
+                         MANYAGES_API_TOKEN=NEW_TOKEN, HUMANITRIBUTARY_API_TOKEN=OLD_TOKEN)
+        self.assertIn("Authorization: Bearer fake-judge-token", out)
+
+    def test_run_round_reads_each_role_by_its_new_name_without_printing_a_value(self):
         helpers = _round_helpers()
         call = f'api ROUND "{URL}/probe"'
         out = self._call(helpers, call, MANYAGES_API=NEW_URL, MANYAGES_TOKEN_ROUND=NEW_TOKEN,
                          HUMANITRIBUTARY_API=OLD_URL, HUMANITRIBUTARY_TOKEN_ROUND=OLD_TOKEN)
         self.assertIn(f"Authorization: Bearer {NEW_TOKEN}", out)
         self.assertIn(f"{NEW_URL}/probe", out)
-        out = self._call(helpers, call, HUMANITRIBUTARY_API=OLD_URL, HUMANITRIBUTARY_TOKEN_ROUND=OLD_TOKEN)
-        self.assertIn(f"Authorization: Bearer {OLD_TOKEN}", out)
-        self.assertIn(f"{OLD_URL}/probe", out)
-        # An empty new value counts as unset.
-        out = self._call(helpers, call, MANYAGES_API=NEW_URL, MANYAGES_TOKEN_ROUND="", HUMANITRIBUTARY_TOKEN_ROUND=OLD_TOKEN)
-        self.assertIn(f"Authorization: Bearer {OLD_TOKEN}", out)
 
-        # tokvar names the variable and never prints its value.
-        self.assertEqual(self._call(helpers, "tokvar WRITER", MANYAGES_TOKEN_WRITER=NEW_TOKEN, HUMANITRIBUTARY_TOKEN_WRITER=OLD_TOKEN),
-                         ["MANYAGES_TOKEN_WRITER"])
-        self.assertEqual(self._call(helpers, "tokvar WRITER", HUMANITRIBUTARY_TOKEN_WRITER=OLD_TOKEN), ["HUMANITRIBUTARY_TOKEN_WRITER"])
-
-        # A missing token is an error under set -u, not an empty header, and curl is never called.
-        result = self._bash(f"{helpers}\n{call}", MANYAGES_API=NEW_URL)
-        self.assertNotEqual(result.returncode, 0)
-        self.assertNotIn("Authorization", result.stdout)
-        self.assertIn("no token for ROUND", result.stderr)
+        # A missing or empty token is an error, not an empty header, and curl is never called; an old name is ignored.
+        for env in ({}, {"MANYAGES_TOKEN_ROUND": ""}, {"HUMANITRIBUTARY_TOKEN_ROUND": OLD_TOKEN}):
+            with self.subTest(env=sorted(env)):
+                result = self._bash(f"{helpers}\n{call}", MANYAGES_API=NEW_URL, **env)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertNotIn("Authorization", result.stdout)
+                self.assertIn("no token for ROUND", result.stderr)
 
         # A role agent's token is put in place by name, never echoed.
-        brief = re.search(r"`(v=\$\(tokvar WRITER\) && export MANYAGES_API_TOKEN=\"\$\{!v\}\")`", _text("run-round"))
-        self.assertTrue(brief, "run-round briefs role agents with tokvar")
-        result = self._bash(f'{helpers}\n{brief.group(1)}\nprintf "%s" "${{#MANYAGES_API_TOKEN}}"', HUMANITRIBUTARY_TOKEN_WRITER=OLD_TOKEN)
+        brief = re.search(r"`(export MANYAGES_API_TOKEN=\"\$MANYAGES_TOKEN_WRITER\")`", _text("run-round"))
+        self.assertTrue(brief, "run-round briefs role agents with the variable's name")
+        result = self._bash(f'{brief.group(1)}\nprintf "%s" "${{#MANYAGES_API_TOKEN}}"', MANYAGES_TOKEN_WRITER=NEW_TOKEN)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stdout, str(len(OLD_TOKEN)))
+        self.assertEqual(result.stdout, str(len(NEW_TOKEN)))
 
-    def test_no_skill_reads_an_old_name_without_the_fallback(self):
+    def test_no_skill_names_an_old_variable(self):
         for skill in ALL_SKILLS:
-            text = _text(skill)
-            for match in re.finditer(r"\$\{?HUMANITRIBUTARY_\w+", text):
-                with self.subTest(skill=skill, at=match.start()):
-                    self.assertEqual(text[match.start() - 2:match.start()], ":-", f"{skill}: {match.group(0)} without a MANYAGES_ name first")
-            self.assertNotIn('"$MANYAGES_API/', text, f"{skill}: a URL without the fallback")
+            with self.subTest(skill=skill):
+                self.assertNotIn("HUMANITRIBUTARY_", _text(skill))
+                self.assertNotIn("tokvar", _text(skill))
 
-    def test_tasks_reads_the_new_agent_name_first(self):
-        from work.management.commands.tasks import _env
+    def test_tasks_reads_only_the_new_agent_name(self):
+        from work.management.commands.tasks import _agent
 
         with mock.patch.dict(os.environ, {"MANYAGES_AGENT": "agent:new", "HUMANITRIBUTARY_AGENT": "agent:old"}):
-            self.assertEqual(_env("AGENT"), "agent:new")
+            self.assertEqual(_agent(""), "agent:new")
         with mock.patch.dict(os.environ, {"HUMANITRIBUTARY_AGENT": "agent:old"}):
             os.environ.pop("MANYAGES_AGENT", None)
-            self.assertEqual(_env("AGENT"), "agent:old")
-        with mock.patch.dict(os.environ, {"MANYAGES_AGENT": "", "HUMANITRIBUTARY_AGENT": "agent:old"}):
-            self.assertEqual(_env("AGENT"), "agent:old")
-        with mock.patch.dict(os.environ, {}):
-            os.environ.pop("MANYAGES_AGENT", None)
-            os.environ.pop("HUMANITRIBUTARY_AGENT", None)
-            self.assertEqual(_env("AGENT"), "")
+            with self.assertRaises(CommandError):
+                _agent("")

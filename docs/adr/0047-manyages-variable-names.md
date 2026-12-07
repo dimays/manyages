@@ -1,6 +1,6 @@
 # 0047 — The agent environment variables take the ManyAges name, with a fallback to the old one until the owner deletes it
 
-**Status:** proposed (November 2026); amends [0043](0043-the-manyages-name.md) (the environment variables are renamed after all)
+**Status:** proposed (November 2026); amends [0043](0043-the-manyages-name.md) (the environment variables are renamed after all); amended by [0052](0052-old-variable-names-removed.md) (the fallback is removed)
 
 ## Context
 

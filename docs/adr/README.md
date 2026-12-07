@@ -72,6 +72,7 @@ things work now; an ADR says why, and what was given up.
 | [0049](0049-source-ratings-batch-3.md) | A third batch of source ratings: thirty-three more records for the domains agents were refused | proposed |
 | [0050](0050-rounds-per-day-is-a-setting.md) | The number of rounds a token may start in a day is a setting | accepted |
 | [0051](0051-completeness-quizzes-and-grades.md) | Completeness: a quiz per branch and a corpus for the site, graded deterministically | proposed |
+| [0052](0052-old-variable-names-removed.md) | The agents read only the MANYAGES_* variables; the fallback to the old names is removed | accepted |
 <!-- index:end -->
 
 ## Template
