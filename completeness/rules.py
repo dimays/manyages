@@ -3,9 +3,9 @@ changing a scoring number or band bumps SCORING_VERSION, so a grade always says 
 
 import math
 
-QUIZ_VERSION = "q1"
-SCORING_VERSION = "s1"
-CORPUS_VERSION = "c1"
+QUIZ_VERSION = "q2"
+SCORING_VERSION = "s2"
+CORPUS_VERSION = "c2"
 
 # ── quizzes ──
 
@@ -13,7 +13,10 @@ MAX_ANCHORS = 3            # mapped Wikidata items per branch the quiz is built 
 QUIZ_TTL_DAYS = 30         # a branch's quiz is rebuilt after this
 QUIZ_BRANCHES_PER_RUN = 40  # completeness_quiz rebuilds the stalest N branches a run
 EXEMPT_REGIONS = ("cosmos", "life", "humans")  # deep time: no Wikidata quiz fits (as the content waves exempt them)
-MIN_SITELINKS = {"event": 10, "person": 80, "idea": 10, "founder": 0, "leader": 0, "election": 30}
+MIN_SITELINKS = {"event": 10, "person": 80, "person_old": 25, "idea": 10, "founder": 0, "leader": 0, "election": 30, "linked": 15}
+OLD_BEFORE = 1500          # a branch starting before this asks about people with person_old sitelinks (Wikidata is thinner)
+MAX_SIGNATORIES = 6        # a treaty with more signatories is a convention, not the branch's own treaty
+MAX_LINKS = 1000           # links read from the anchor's English Wikipedia article (500 a request)
 
 # kind → (cap, weight, kind order: an item found twice keeps the earlier kind)
 KINDS = {
@@ -46,7 +49,7 @@ def weight(kind: str, sitelinks: int) -> float:
 OUTCOME_SCORE = {"hit": 1.0, "elsewhere": 0.5, "partial": 0.5, "residue": 0.0, "miss": 0.0}
 JUDGED_SCORE = {"covered": 1.0, "not_covered": 0.0}
 MIN_ITEMS = 8              # fewer items: ungraded
-BANDS = [(85, "A"), (70, "B"), (55, "C"), (40, "D"), (0, "F")]
+BANDS = [(90, "A"), (80, "B"), (70, "C"), (60, "D"), (0, "F")]  # the owner's bands (December 6, 2026)
 UNGRADED = "—"
 PARTIAL_JACCARD = 0.5      # title words vs label words, with a date inside the tolerance
 RESIDUE_JACCARD = 0.25
@@ -95,10 +98,10 @@ CORPUS_CLASSES = {
     "war": [("Q198", 120, False), ("Q8465", 120, False)],
     "movement": [("Q2198855", 60, False), ("Q968159", 60, False)],
 }
-VITAL_PAGES = [  # (page, major): links in namespace 0 become topics
-    ("Wikipedia:Vital articles/Level/3", True),
-    ("Wikipedia:Vital articles/Level/4/History", False),
-    ("Wikipedia:Vital articles/Level/4/Philosophy and religion", False),
+VITAL_PAGES = [  # (page, major): links in namespace 0 become topics; read with redirects followed
+    ("Wikipedia:Vital articles/Level 3", True),
+    ("Wikipedia:Vital articles/Level 4/History", False),
+    ("Wikipedia:Vital articles/Level 4/Philosophy and religion", False),
 ]
 VITAL_LEVEL3_SECTIONS = ("History", "Philosophy and religion")  # only these sections of level 3
 MAJOR_SITELINKS = 150

@@ -76,8 +76,12 @@ def queries(anchor: str, start: float, end: float) -> dict[str, str]:
         return f"SELECT DISTINCT ?item ?sl ?cls ?date ?start ?end ?inc WHERE {{ {pattern}{sl} FILTER(?sl >= {rules.MIN_SITELINKS['event']}){DATES} }} LIMIT 2000"
 
     def person(prop):
-        return (f"SELECT ?item ?sl ?born ?died WHERE {{ ?item wdt:{prop} {b} .{sl} FILTER(?sl >= {rules.MIN_SITELINKS['person']})"
+        floor = rules.MIN_SITELINKS["person_old" if start < rules.OLD_BEFORE else "person"]
+        return (f"SELECT ?item ?sl ?born ?died WHERE {{ ?item wdt:{prop} {b} .{sl} FILTER(?sl >= {floor})"
                 f" ?item wdt:P569 ?born . FILTER(YEAR(?born) >= {lo} && YEAR(?born) <= {hi}) OPTIONAL {{ ?item wdt:P570 ?died }} }} LIMIT 1000")
+
+    signatory = (f"{{ SELECT ?item (COUNT(DISTINCT ?s) AS ?n) WHERE {{ ?item wdt:P1891 {b} . ?item wdt:P1891 ?s . }} GROUP BY ?item }}"
+                 f" FILTER(?n <= {rules.MAX_SIGNATORIES}) BIND(wd:Q131569 AS ?cls)")
 
     return {
         "leader": office("P1906"),          # people who held the office of its head of state
@@ -87,7 +91,8 @@ def queries(anchor: str, start: float, end: float) -> dict[str, str]:
         "event_significant": ev(f"{b} wdt:P793 ?item . OPTIONAL {{ ?item wdt:P31 ?cls }}"),
         "event_country": ev(f"VALUES ?cls {{ {events} }} ?item wdt:P31 ?cls . ?item wdt:P17 {b} ."),
         "event_participant": ev(f"?item wdt:P710 {b} . VALUES ?cls {{ {events} }} ?item wdt:P31 ?cls ."),
-        "event_signatory": ev(f"?item wdt:P1891 {b} . BIND(wd:Q131569 AS ?cls)"),
+        "event_signatory": ev(signatory),   # bilateral and regional treaties only, not world conventions
+        "event_period": ev(f"?item wdt:P2348 {b} . OPTIONAL {{ ?item wdt:P31 ?cls }}"),  # its time period (a dynasty, an era)
         "founder": f"SELECT ?item ?sl ?born ?died ?inc WHERE {{ VALUES ?p {{ wdt:P112 wdt:P170 }} {b} ?p ?item .{sl}{LIFE} OPTIONAL {{ ?item wdt:P571 ?inc }} }} LIMIT 50",
         "idea": f"SELECT ?item ?sl ?inc WHERE {{ VALUES ?p {{ wdt:P737 wdt:P941 }} {b} ?p ?item .{sl} OPTIONAL {{ ?item wdt:P571 ?inc }} }} LIMIT 100",
         "idea_part": f"SELECT ?item ?sl ?inc WHERE {{ ?item wdt:P361 {b} . VALUES ?ic {{ {ideas} }} ?item wdt:P31 ?ic .{sl} OPTIONAL {{ ?item wdt:P571 ?inc }} }} LIMIT 100",
@@ -95,6 +100,38 @@ def queries(anchor: str, start: float, end: float) -> dict[str, str]:
         "person_religion": person("P140"),
         "person_movement": person("P135"),
     }
+
+
+def linked_query(qids: list[str]) -> str:
+    """For the items the anchor's Wikipedia article links: the people and events among them, with dates."""
+    values = " ".join(f"wd:{q}" for q in qids)
+    classes = " ".join(f"wd:{q}" for q in ["Q5", *rules.EVENT_CLASSES])
+    return ("SELECT ?item ?sl ?cls ?born ?died ?date ?start ?end ?inc WHERE {"
+            f" VALUES ?item {{ {values} }} VALUES ?cls {{ {classes} }} ?item wdt:P31 ?cls ; wikibase:sitelinks ?sl ."
+            f" FILTER(?sl >= {rules.MIN_SITELINKS['linked']}){LIFE}{DATES} }}")
+
+
+def article_links(fetcher, title: str, *, counts=None) -> list[str]:
+    """QIDs of the articles an English Wikipedia article links (namespace 0), in the API's order, up to MAX_LINKS:
+    one MediaWiki request per 500 links (generator=links with pageprops), redirects followed."""
+    from ingest import wikidata
+
+    params = {"action": "query", "generator": "links", "titles": title, "gplnamespace": "0", "gpllimit": "max",
+              "prop": "pageprops", "ppprop": "wikibase_item", "redirects": "1"}
+    out = []
+    while len(out) < rules.MAX_LINKS:
+        data = wikidata.api_get(fetcher, params)
+        if counts is not None:
+            counts["mediawiki_requests"] += 1
+        for page in (data.get("query") or {}).get("pages", []):
+            q = (page.get("pageprops") or {}).get("wikibase_item", "")
+            if QID_RE.match(q) and q not in out:
+                out.append(q)
+        cont = data.get("continue")
+        if not cont:
+            break
+        params = {**params, **cont}
+    return out[: rules.MAX_LINKS]
 
 
 def labels_query(qids: list[str]) -> str:
@@ -161,6 +198,13 @@ def parse(name: str, rows: list[dict], anchor: str) -> list[Candidate]:
             kind = "founder" if name == "founder" else "idea"
             s = year_of(_v(r, "born")) or year_of(_v(r, "inc"))
             c = Candidate(q, kind, "", sl, s, year_of(_v(r, "died")), "", src)
+        elif name == "linked":
+            if qid_of(_v(r, "cls")) == "Q5":
+                c = Candidate(q, "person", "", sl, year_of(_v(r, "born")), year_of(_v(r, "died")), "", src)
+            else:
+                cls = qid_of(_v(r, "cls"))
+                s = year_of(_v(r, "date")) or year_of(_v(r, "start")) or year_of(_v(r, "inc"))
+                c = Candidate(q, "event", "", sl, s, year_of(_v(r, "end")), "", {**src, "class": rules.EVENT_CLASSES.get(cls, "")})
         elif name.startswith("person"):
             c = Candidate(q, "person", "", sl, year_of(_v(r, "born")), year_of(_v(r, "died")), "", src)
         else:
@@ -279,6 +323,19 @@ def build_for(fetcher, anchors_: list[str], start: float, end: float, *, counts=
                 errors.append(f"{a} {name}: {exc}")
             if counts is not None:
                 counts["sparql_queries"] += 1
+    for a in anchors_:  # the anchor's own Wikipedia article: who and what it links (thin Wikidata for older polities)
+        try:
+            arts = wikidata._sparql(fetcher, labels_query([a]))
+            title = next((title_of(_v(r, "art")) for r in arts if _v(r, "art")), "")
+            linked = article_links(fetcher, title, counts=counts) if title else []
+            for i in range(0, len(linked), 200):
+                cands += parse("linked", wikidata._sparql(fetcher, linked_query(linked[i:i + 200])), a)
+                if counts is not None:
+                    counts["sparql_queries"] += 1
+        except Exception as exc:  # noqa: BLE001
+            if errors is None:
+                raise
+            errors.append(f"{a} linked: {exc}")
     pre = choose(cands, start, end, exclude=set(anchors_), slack=2)
     offices = sorted({c.source["office_qid"] for c in pre if c.source.get("office_qid")})
     rows = wikidata._sparql(fetcher, labels_query([c.qid for c in pre] + offices)) if pre else []
