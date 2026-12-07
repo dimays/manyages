@@ -18,12 +18,13 @@ changes the site, and it is never evidence for a claim.
 ## The API
 
 Work through the agent API, never the database (ADR 0017). Two variables come from your environment:
-`MANYAGES_API` (the base URL) and `MANYAGES_API_TOKEN` (made by the owner with
-`manage.py agent_token create <name> --scope judge_quiz`; never print or log it). `HUMANITRIBUTARY_API` and
-`HUMANITRIBUTARY_API_TOKEN` stand in for them until the owner deletes the old names (ADR 0047).
+`MANYAGES_API` (the base URL) and the judge's own token, `MANYAGES_TOKEN_JUDGE` (made by the owner with
+`manage.py agent_token create quiz-judge --scope judge_quiz`, scoped to `judge_quiz` only; manual procedure 22).
+Outside the routine, `MANYAGES_API_TOKEN` with that scope works too. Never print or log a token.
+`HUMANITRIBUTARY_API` and `HUMANITRIBUTARY_API_TOKEN` stand in until the owner deletes the old names (ADR 0047).
 
 ```bash
-api() { curl -sS -H "Authorization: Bearer ${MANYAGES_API_TOKEN:-$HUMANITRIBUTARY_API_TOKEN}" -H "Content-Type: application/json" "$@"; }
+api() { curl -sS -H "Authorization: Bearer ${MANYAGES_TOKEN_JUDGE:-${MANYAGES_API_TOKEN:-$HUMANITRIBUTARY_API_TOKEN}}" -H "Content-Type: application/json" "$@"; }
 api "${MANYAGES_API:-$HUMANITRIBUTARY_API}/schemas/judge_quiz"          # the result shape `complete` accepts
 api -X POST "${MANYAGES_API:-$HUMANITRIBUTARY_API}/tasks/claim" -d '{"kinds": ["judge_quiz"]}'
 ```
@@ -31,6 +32,24 @@ api -X POST "${MANYAGES_API:-$HUMANITRIBUTARY_API}/tasks/claim" -d '{"kinds": ["
 A claim is a lease (30 minutes by default). A batch takes a few minutes; if it runs past 20, extend it:
 `api -X POST "${MANYAGES_API:-$HUMANITRIBUTARY_API}/tasks/<id>/extend" -d '{"minutes": 30}'`. If you can't finish,
 `release` it (deferred an hour, ADR 0042) or `fail` it with the reason; never leave a lease to lapse.
+
+## The daily routine
+
+The judge runs **on its own**, not in the daily round (ADR 0051): a small cloud routine in the `manyages-work`
+environment, at 09:30 UTC, after the round and after the day's grading (manual procedure 22). When the routine
+starts you with this section:
+
+1. Check the token: `api "${MANYAGES_API:-$HUMANITRIBUTARY_API}/"`. Its `scopes` must be `["judge_quiz"]`. If the
+   call fails, or the token has other scopes, stop and say so in the summary: never use another token.
+2. Claim a task: `api -X POST "${MANYAGES_API:-$HUMANITRIBUTARY_API}/tasks/claim" -d '{"kinds": ["judge_quiz"]}'`.
+   `{"task": null}` means nothing waits: go to step 5.
+3. Decide every item in it (below) and complete it.
+4. Repeat from step 2, at most 2 tasks in all (`COMPLETENESS_JUDGE_TASKS_PER_DAY`): the routine is small on purpose.
+5. End with a summary of two or three lines: the tasks done (ids), the verdicts (covered / not covered), anything
+   you released or failed and why; or "No judge_quiz task waits." Write nothing else and change no file in the
+   repository.
+
+Do nothing but `judge_quiz` tasks, fetch nothing, and start no subagents.
 
 ## Fetch nothing
 

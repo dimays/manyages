@@ -412,7 +412,9 @@ fetches nothing; it completes with `{"verdicts": [{"item", "verdict":
 "covered" | "not_covered", "entry", "note"}]}`, and the API stores each as a
 completeness `Judgment` (evaluation data: nothing canonical is written). At
 most `COMPLETENESS_JUDGE_TASKS_PER_DAY` (2) new a day; an item already in an
-open task waits for it.
+open task waits for it. The `judge-quiz` skill's own daily cloud routine does
+them, with a token scoped to `judge_quiz` only (`MANYAGES_TOKEN_JUDGE`); the
+round never claims them (ADR 0051, manual procedure 22).
 
 ## The tasks command
 

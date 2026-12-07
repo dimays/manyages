@@ -251,9 +251,11 @@ The page that shows the grades is in [The operations console](operations-console
 - `.claude/skills/eval-completeness/`: for the owner's sessions. Reads stored grades (the console, `completeness
   report`) or runs a dry run on a snapshot for a few branches, and reports letters, scores, the heaviest misses and
   the corpus mapping; never grades with an LLM, never runs the whole site's quizzes in a dry run.
-- `.claude/skills/judge-quiz/`: the `judge_quiz` tasks (above). It needs a token with scope `judge_quiz`
-  (`manage.py agent_token create <name> --scope judge_quiz`); the daily round doesn't run it yet (the owner decides
-  whether to add it to `run-round`'s mix).
+- `.claude/skills/judge-quiz/`: the `judge_quiz` tasks (above). It runs **on its own**, not in the daily round (the
+  owner's decision): a daily cloud routine in the `manyages-work` environment at 09:30 UTC, after the round and the
+  grading, following the skill's "The daily routine" (check the token's scope, claim and complete at most 2 tasks,
+  summarize), with its own token scoped to `judge_quiz` only, `MANYAGES_TOKEN_JUDGE`. The owner makes the token and
+  the routine (manual procedure 22); the code makes neither.
 
 ## Changing it
 
