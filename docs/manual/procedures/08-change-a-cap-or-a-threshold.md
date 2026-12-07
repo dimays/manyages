@@ -9,6 +9,7 @@ Purpose: This procedure tells how to change a daily cap, a threshold or a limit 
 | `WRITE_EVENT_TASKS_PER_DAY` | 20 | The maximum number of new `write_event` tasks that `process` makes each day |
 | `WRITE_EVENT_THRESHOLD` | 70 | The priority that a story must have to become a `write_event` task |
 | `FILL_GAP_TASKS_PER_DAY` | 40 | The maximum number of new `fill_gap` tasks that `gap_waves` makes each day |
+| `COMPLETENESS_TASKS_PER_DAY` | 3 | The maximum number of new `fill_gap` tasks that `completeness_rewrites` makes each day |
 | `FILL_GAP_MAX_OPEN_PER_BRANCH` | 2 | The maximum number of open `fill_gap` tasks for one branch |
 | `TASK_LEASE_MINUTES` | 30 | The length of a lease when an agent claims a task |
 | `AGENT_API_RATE_PER_MINUTE` | 120 | The maximum number of requests for each agent token each minute |

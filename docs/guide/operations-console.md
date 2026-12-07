@@ -414,6 +414,13 @@ happens. Its items, each named by a key the page and the decisions share:
 | Agents can do | `task-<id>` | a `verify_claim` task agents may still claim (only with the filter on) | `review.agent_tasks` |
 | Image | `image-<id>` | a picture the `image_search` job found but may not attach alone ([ADR 0048](../adr/0048-event-images.md)) | `review.image_qs` (`ImageCandidate` in review) |
 | Image flag | `image-<id>` | a picture already attached that the job's sensitivity signals blurred, to confirm or clear | the same, `kind` flag |
+| Rewrite edit | `rewrite-<id>` | a completeness rewrite's edit of an existing event that changes or removes its text, a title or a date, accepted by a round's independent reviewer and held for the owner ([ADR 0051](../adr/0051-completeness-quizzes-and-grades.md)) | `review.rewrite_qs` (`RewriteEdit` reviewed) |
+
+A rewrite edit shows the event, the reason, who proposed and who reviewed it, each changed field now and proposed, and
+the pages it adds (with what `GET policy` says of each). **Approve** applies it through the edit-file path as the
+owner (`completeness.rewrite_edits.apply_held`: one `edit` op, `human:<username>`); **Deny** declines it and the
+event stays as it is; **Defer** keeps it in `RewriteEdit.backlog`. Rewrite edits count toward the badge like claims
+and drafts.
 
 **The page.** One item at a time (`?item=<key>`; the first when none is named), and on the left a compact list of
 them all with each one's kind and age. The queue is oldest first: a task by when it was released with its need, a

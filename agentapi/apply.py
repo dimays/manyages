@@ -85,9 +85,11 @@ def write_event(task: AgentTask, result: dict, actor: str) -> dict:
 
 
 def audit(task: AgentTask, result: dict, actor: str) -> dict:
-    slugs = [_create_event(ev, actor) for ev in result["events"]]
+    slugs = [_create_event(ev, actor) for ev in result.get("events") or []]
     result["entries"] = slugs
-    return {"entries": slugs, "status": "review"}
+    if rewrite_edits:
+        result["rewrite_edits"] = rewrite_edits
+    return {"entries": slugs, "status": "review", **({"rewrite_edits": rewrite_edits} if rewrite_edits else {})}
 
 
 def verify_claim(task: AgentTask, result: dict, actor: str) -> dict:
@@ -175,14 +177,24 @@ def fill_gap(task: AgentTask, result: dict, actor: str) -> dict:
         return {"entries": [], "decision": "nothing_notable"}
     p = task.payload or {}
     branch, win = (p.get("branch") or {}).get("id"), p.get("window") or {}
-    for i, ev in enumerate(result["events"]):
+    rewrite_edits = []
+    if result.get("edits"):
+        from completeness import rewrite_edits as RE
+
+        try:
+            rewrite_edits = RE.propose(task, result["edits"], actor)  # stored for review; nothing canonical changes
+        except RE.Refused as exc:
+            raise ApplyError(str(exc)) from exc
+    for i, ev in enumerate(result.get("events") or []):
         if branch and ev["branch"] != branch:
             raise ApplyError(f"events[{i}]: this gap is on {branch!r}, not {ev['branch']!r} (link the other branch with `link`)")
         if "from" in win and not in_window({"y": ev["y"], "end": ev.get("end")}, win["from"], win["to"]):
             raise ApplyError(f"events[{i}]: y {ev['y']} is outside the window {label(win['from'], win['to'])}")
-    slugs = [_create_event(ev, actor) for ev in result["events"]]
+    slugs = [_create_event(ev, actor) for ev in result.get("events") or []]
     result["entries"] = slugs
-    return {"entries": slugs, "status": "review"}
+    if rewrite_edits:
+        result["rewrite_edits"] = rewrite_edits
+    return {"entries": slugs, "status": "review", **({"rewrite_edits": rewrite_edits} if rewrite_edits else {})}
 
 
 APPLIERS = {"write_event": write_event, "audit": audit, "verify_claim": verify_claim,

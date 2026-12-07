@@ -169,6 +169,8 @@ WRITE_EVENT_TASKS_PER_DAY = int(os.getenv("WRITE_EVENT_TASKS_PER_DAY", "20"))
 # best first; the rest wait. The waves themselves (CONTENT_WAVES) and the gap thresholds (GAP_RULES) default in
 # governance/waves.py; a deployment may set either here.
 FILL_GAP_TASKS_PER_DAY = int(os.getenv("FILL_GAP_TASKS_PER_DAY", "40"))
+# Completeness (ADR 0051): new fill_gap tasks a day for covered windows that still miss quiz items (completeness_rewrites).
+COMPLETENESS_TASKS_PER_DAY = int(os.getenv("COMPLETENESS_TASKS_PER_DAY", "3"))
 # Overrides for governance/waves.py GAP_RULES. Two open fill_gap tasks per branch (was one): round 3 showed gap
 # tasks are the highest-value work and ran out mid-round (docs/adr/0027-caps-after-round-3.md).
 GAP_RULES = {"max_open_per_branch": int(os.getenv("FILL_GAP_MAX_OPEN_PER_BRANCH", "2"))}

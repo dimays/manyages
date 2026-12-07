@@ -215,6 +215,16 @@ def gap_waves(ctx):
     ctx.counts["advanced"] = len(out["advanced_to"])
 
 
+@job("completeness_rewrites", interval=DAY, tags="completeness")
+def completeness_rewrites(ctx):
+    """Queues fill_gap tasks for covered windows whose branch still misses quiz items, naming the missed items (completeness/rewrites.py, ADR 0051); after gap_waves, under its own daily cap."""
+    from completeness import rewrites
+
+    per_day = ctx.opt("per_day")
+    out = rewrites.run(per_day=int(per_day) if per_day is not None else None, dry_run=bool(ctx.opt("dry_run", False)))
+    ctx.counts.update({k: v for k, v in out["counts"].items() if isinstance(v, int)})
+
+
 @job("gap_pointers", interval=60, tags="waves")
 def gap_pointers(ctx):
     """Adds pointers to queued fill_gap tasks (governance/pointers.py): Wikipedia history sections and lookup hits, unread."""

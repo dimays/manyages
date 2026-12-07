@@ -45,6 +45,19 @@ EVENT = {
     },
 }
 
+REWRITE_EDIT = {  # ADR 0051: a rewrite's edit of an existing event; every added cite readable by agents, with its excerpt
+    "type": "object", "additionalProperties": False, "required": ["entry", "add_cites", "reason"],
+    "properties": {
+        "entry": SLUG,
+        "fields": {"type": "object", "additionalProperties": False, "minProperties": 1, "properties": {
+            "title": {"type": "string", "minLength": 1, "maxLength": 70}, "text": {"type": "string", "minLength": 1, "maxLength": 320},
+            "when": {"type": "string", "minLength": 1, "maxLength": 200}, "y": {"type": "number"}, "end": {"type": "number"}}},
+        "add_cites": {"type": "array", "minItems": 1, "maxItems": 5, "items": {**CITE, "required": ["t", "u", "excerpt"]}},
+        "reason": {"type": "string", "minLength": 20, "maxLength": 2000,
+                   "description": "Which quiz item it answers, what changes and why the existing facts stay (or which source contradicts one)."},
+    },
+}
+
 RESULTS = {
     "write_event": {
         "type": "object", "additionalProperties": False, "required": ["decision"],
@@ -97,13 +110,17 @@ RESULTS = {
             "decision": {"enum": ["written", "nothing_notable"]},
             "events": {"type": "array", "minItems": 1, "maxItems": 3, "items": EVENT,
                        "description": "On the task's branch, each inside the task's window (y in it, or its span overlapping it)."},
+            "edits": {"type": "array", "minItems": 1, "maxItems": 3, "items": REWRITE_EDIT,
+                      "description": "Only for a completeness rewrite (gap.kind \"quiz\"): edits of existing events of the branch in the window, "
+                                     "reviewed independently; one that changes or removes existing text also waits for the owner (ADR 0051)."},
             "sources_read": {"type": "array", "items": HTTPS, "maxItems": 50},
             "note": {**NOTE, "description": "nothing_notable: what you searched and read, and why nothing is notable or sourceable."},
         },
         "allOf": [
-            {"if": {"properties": {"decision": {"const": "written"}}}, "then": {"required": ["events"]}},
+            {"if": {"properties": {"decision": {"const": "written"}}}, "then": {"anyOf": [{"required": ["events"]}, {"required": ["edits"]}]}},
             {"if": {"properties": {"decision": {"const": "nothing_notable"}}},
-             "then": {"required": ["note"], "properties": {"note": {"minLength": 20}}, "not": {"required": ["events"]}}},
+             "then": {"required": ["note"], "properties": {"note": {"minLength": 20}},
+                      "not": {"anyOf": [{"required": ["events"]}, {"required": ["edits"]}]}}},
         ],
     },
     "map_branch_entities": {
@@ -135,6 +152,11 @@ def excerpts(kind: str, result) -> list[tuple[str, str | None, object]]:
         for base, ev in events:
             if isinstance(ev, dict) and isinstance(ev.get("cites"), list):
                 out += [(f"{base}/cites/{j}/excerpt", c.get("u"), c["excerpt"]) for j, c in enumerate(ev["cites"]) if isinstance(c, dict) and "excerpt" in c]
+        if kind == "fill_gap":
+            for i, ed in enumerate(result.get("edits") or []):
+                if isinstance(ed, dict) and isinstance(ed.get("add_cites"), list):
+                    out += [(f"edits/{i}/add_cites/{j}/excerpt", c.get("u"), c["excerpt"]) for j, c in enumerate(ed["add_cites"])
+                            if isinstance(c, dict) and "excerpt" in c]
     elif kind == "verify_claim" and isinstance(result.get("evidence"), list):
         out += [(f"evidence/{i}/excerpt", e.get("url"), e["excerpt"]) for i, e in enumerate(result["evidence"]) if isinstance(e, dict) and "excerpt" in e]
     return out

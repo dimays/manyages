@@ -128,6 +128,9 @@ def run(*, fetcher=None, branches: list[str] | None = None, counts=None, now=Non
         summary = grade_branches(content, idx, r, branches=branches)
         if not branches:
             summary["site"] = map_corpus(idx, r)
+            from . import proposals
+
+            summary["proposals"] = proposals.run(r, today=timezone.localtime(now).date())
         r.summary = summary
         r.counts = {"titles": len(qmap), "items": summary["items"], "graded": summary["graded"]}
         r.finished_at = timezone.now()
@@ -151,3 +154,17 @@ def grades_by_slug(run: EvalRun | None) -> dict[str, float]:
     if run is None:
         return {}
     return dict(BranchGrade.objects.filter(run=run, score__isnull=False).values_list("branch__slug", "score"))
+
+
+def missed_items(run: EvalRun | None, slugs=None) -> dict[str, list[dict]]:
+    """slug → the run's missed items (outcome miss, or residue judged not covered), heaviest first, as dicts."""
+    if run is None:
+        return {}
+    qs = ItemResult.objects.filter(run=run, score=0, outcome__in=["miss", "residue"]).select_related("item", "item__branch")
+    qs = qs.exclude(outcome="residue", method="")  # an unjudged residue may be covered: not a miss yet
+    if slugs is not None:
+        qs = qs.filter(item__branch__slug__in=list(slugs))
+    out = defaultdict(list)
+    for r in qs.order_by("item__branch__slug", "-item__weight", "item__qid"):
+        out[r.item.branch.slug].append({**item_dict(r.item), "outcome": r.outcome})
+    return dict(out)

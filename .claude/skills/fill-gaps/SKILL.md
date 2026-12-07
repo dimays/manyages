@@ -141,6 +141,40 @@ api -X POST "${MANYAGES_API:-$HUMANITRIBUTARY_API}/tasks/claim" -d '{"kinds": ["
 Look things up with `GET branches/<slug>` (the branch's events and metrics), `GET entries/<slug>` and
 `GET search?q=…&kind=event`.
 
+### Quiz leads: `quiz_misses` and `quiz` (ADR 0051)
+
+The completeness evaluation grades each branch against a quiz built from Wikidata (its leaders, founders, wars,
+treaties, ideas and best-known people). Two things in a payload come from it, and both are **leads, never sources**:
+
+- `quiz_misses` on a gap task: quiz items dated in this window that the live site doesn't show. Prefer them when
+  you choose what to write, if your sources support them.
+- `quiz` on a task whose `gap.kind` is `quiz` (made by `completeness_rewrites`, `created_by` `job:completeness_rewrites`):
+  the window already has events, but the branch misses the items in `quiz.missed`. Don't rewrite or repeat the events
+  already there (`in_window`); add 1–3 events for the most important missed items that pages you actually read
+  support, at least one not Wikipedia, or report `nothing_notable`.
+
+**Editing existing events (quiz tasks only).** When the window's existing event is the right place for a missed
+item (the battle is there, its commander isn't named), propose an edit instead of a new event, in the result's
+`edits` (at most 3; `GET schemas/fill_gap` shows the shape): the event's slug, the `fields` that change (`title`,
+`text`, `when`, `y`, `end`), `add_cites`, and a `reason` naming the quiz item and why every existing fact stays.
+The rules are strict, because an edit changes what readers already see:
+
+- every changed claim cites a page `GET policy` lets agents read (`may_fetch` true), with a verbatim excerpt of at
+  most 25 words; a `browser_only` page is never a rewrite's source;
+- keep every existing cite (there is no `remove_cites`) and every well-cited fact, unless a source you read
+  contradicts it: then say so in `reason`, with the source;
+- prefer adding a sentence to rewording one: an edit that only adds text and cites goes to the round's
+  independent reviewer; one that changes or removes existing text, a title or a date also waits for the owner's
+  Review page (ADR 0051).
+
+Nothing is applied when you complete the task: each edit waits for an independent reviewer.
+
+A missed item's Wikidata entry and Wikipedia article tell you what to look for; cite the pages you read for it, under
+the usual rules. If the only pages that support a missed item are `browser_only` (`GET policy` says so) and the task
+can't be done without them, release it with `{"needs": "browser", "reason": "<url>: <why>"}`: it waits on the owner's
+Review page (ADR 0046). Never treat a quiz item as evidence, and never write an event the quiz suggests but your
+sources don't support.
+
 ## 2. Find what happened
 
 Start with the pointers' Wikipedia sections, then the branch's own article and cited pages, then the history of its

@@ -64,6 +64,7 @@ DEFAULTS = {
     "advance_below": 5,          # the active wave advances when its open tasks + held gaps drop below this
     # Days a window is left alone after a task on it ends, by how it ended.
     "retry_after_days": {"nothing_notable": 180, "written": 60, "failed": 30, "cancelled": 0},
+    "completeness_need": True,   # a graded branch's need (1 − quiz score / 100) is a part of its importance (ADR 0051)
 }
 
 
@@ -166,6 +167,7 @@ class Gap:
     peer_group: str
     run: dict = field(default_factory=dict)  # the run of consecutive gap windows this one is in
     importance: float = 0.0
+    misses: list = field(default_factory=list)  # the completeness quiz's missed items dated in the window (ADR 0051)
 
     @property
     def key(self) -> str:
@@ -193,9 +195,31 @@ def _pct_ranks(values: dict[str, float]) -> dict[str, float]:
     return out
 
 
+def completeness_need(slugs) -> dict[str, float]:
+    """slug → 1 − score/100 for branches with a graded quiz in the newest full completeness run younger than
+    GRADE_FRESH_DAYS (ADR 0051); {} when there is none, or when `completeness_need` is off."""
+    if not rules().get("completeness_need"):
+        return {}
+    from completeness import runner
+
+    grades = runner.grades_by_slug(runner.latest_full())
+    return {s: round(1 - grades[s] / 100, 4) for s in slugs if s in grades}
+
+
+def quiz_misses(slugs) -> dict[str, list[dict]]:
+    """slug → the missed items of the newest full completeness run (outcome miss, or residue judged not covered),
+    heaviest first: what a gap's payload names and its order prefers. {} without a fresh run."""
+    if not rules().get("completeness_need"):
+        return {}
+    from completeness import runner
+
+    return runner.missed_items(runner.latest_full(), slugs)
+
+
 def importance(M: dict) -> dict[str, dict]:
-    """slug → {"score", "events", "degree", "pageviews", ranks}: the mean percentile rank of the branch's event count,
-    its link degree (event links both ways and lineage links) and, where ingestion knows it, its Wikipedia pageviews."""
+    """slug → {"score", "events", "degree", "pageviews", "need", ranks}: the mean percentile rank of the branch's event
+    count, its link degree (event links both ways and lineage links) and, where ingestion knows it, its Wikipedia
+    pageviews; and, for a branch with a graded quiz, its completeness need (1 − score/100: ADR 0051)."""
     from ingest.models import BranchEntity
 
     events = {s: m["events"] for s, m in M.items()}
@@ -205,11 +229,13 @@ def importance(M: dict) -> dict[str, dict]:
     for slug, pv in BranchEntity.objects.filter(branch__slug__in=list(M), entity__pageviews_30d__isnull=False).values_list("branch__slug", "entity__pageviews_30d"):
         views[slug] = max(views[slug], pv)
     re, rd, rv = _pct_ranks(events), _pct_ranks(degree), _pct_ranks(dict(views))
+    need = completeness_need(list(M))
     out = {}
     for s in M:
-        parts = [re[s], rd[s]] + ([rv[s]] if s in rv else [])
+        parts = [re[s], rd[s]] + ([rv[s]] if s in rv else []) + ([need[s]] if s in need else [])
         out[s] = {"score": round(sum(parts) / len(parts), 4), "events": events[s], "degree": degree[s], "pageviews": views.get(s),
-                  "events_rank": round(re[s], 3), "degree_rank": round(rd[s], 3), "pageviews_rank": round(rv[s], 3) if s in rv else None}
+                  "events_rank": round(re[s], 3), "degree_rank": round(rd[s], 3), "pageviews_rank": round(rv[s], 3) if s in rv else None,
+                  "need": need.get(s)}
     return out
 
 
@@ -278,16 +304,32 @@ def detect(today: date, M: dict | None = None, context: dict | None = None) -> t
         coverage[wave["name"]] = {**{k: cov[k] for k in ("pairs", "covered", "empty", "sparse")}, "branches": len(branches_seen),
                                   "share_covered": round(cov["covered"] / cov["pairs"], 3) if cov["pairs"] else None}
     imp = importance(live)
+    missed = quiz_misses(sorted({g.branch for g in gaps}))
     for g in gaps:
         g.importance = imp[g.branch]["score"]
+        g.misses = in_window_items(missed.get(g.branch, []), g.ws, g.we)
     ctx["importance"] = imp
     ctx["metrics"] = M
     return gaps, coverage
 
 
+def in_window_items(items: list[dict], ws: float, we: float) -> list[dict]:
+    """The quiz items dated in [ws, we) (a span: overlapping it)."""
+    out = []
+    for i in items:
+        s = i.get("start")
+        if s is None:
+            continue
+        e = i.get("end") if i.get("end") is not None else s
+        if s < we and e >= ws:
+            out.append(i)
+    return out
+
+
 def order(gaps: list[Gap]) -> list[Gap]:
-    """Best first: wave (recent first), branch importance, the length of the silence, the most recent window, slug."""
-    return sorted(gaps, key=lambda g: (g.wave, -g.importance, -g.run_years, -g.ws, g.branch))
+    """Best first: wave (recent first), branch importance, the weight of the quiz items it misses in the window (ADR
+    0051), the length of the silence, the most recent window, slug."""
+    return sorted(gaps, key=lambda g: (g.wave, -g.importance, -round(sum(i["weight"] for i in g.misses), 3), -g.run_years, -g.ws, g.branch))
 
 
 def priority(g: Gap) -> int:
@@ -372,10 +414,16 @@ def payload(g: Gap, M: dict, ctx: dict, refs: dict, imp: dict) -> dict:
         "after": [_brief(e) for e in after],
         "in_window": [_brief(e) for e in inside][:10],
         "priority_parts": {"wave": wave["name"], "band": max(0, 60 - 10 * g.wave), "importance": imp[g.branch], "run_years": g.run_years},
+        **({"quiz_misses": [_quiz_item(i) for i in g.misses[:8]]} if g.misses else {}),
         "instructions": ("Skill: .claude/skills/fill-gaps. Write 1–3 events for this branch in this window, in SCHEMA style, each citing pages "
                          "you actually read (at least one not Wikipedia), or report that nothing notable is sourceable. `pointers` (added "
                          "by the gap_pointers job) are unread suggestions, not evidence."),
     }
+
+
+def _quiz_item(i: dict) -> dict:
+    """A missed quiz item as a payload shows it: a lead for what to look for, never a source."""
+    return {k: i[k] for k in ("question", "label", "qid", "kind", "start", "end", "enwiki") if i.get(k) not in (None, "")}
 
 
 # ── queueing ──

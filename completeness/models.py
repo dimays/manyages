@@ -151,3 +151,53 @@ class TopicMapping(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["run", "topic"], name="topicmapping_run_topic_uniq")]
+
+
+class RewriteEdit(models.Model):
+    """An edit of an existing event proposed by a completeness rewrite (a quiz fill_gap task; ADR 0051). Nothing
+    canonical changes until the round's independent reviewer accepts it in an edit file (an additive edit) or, for a
+    changing edit, the reviewer accepts it and then the owner approves it on the Review page."""
+
+    class Kind(models.TextChoices):
+        ADDITIVE = "additive", "adds text and cites, removes and rewords nothing"
+        CHANGING = "changing", "changes or removes existing text, a title or a date"
+
+    class Status(models.TextChoices):
+        PROPOSED = "proposed", "waiting for the round's independent reviewer"
+        REVIEWED = "reviewed", "the reviewer accepted it; held for the owner"
+        APPLIED = "applied"
+        REJECTED = "rejected"
+        EXPIRED = "expired"
+
+    task = models.ForeignKey("work.AgentTask", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    entry = models.CharField(max_length=120, db_index=True, help_text="The event's slug.")
+    branch = models.CharField(max_length=120, blank=True)
+    fields = models.JSONField(default=dict, blank=True, help_text="New values: title, text, when, y, end (only those that change).")
+    before = models.JSONField(default=dict, blank=True, help_text="The same fields as they were when it was proposed.")
+    add_cites = models.JSONField(default=list, blank=True, help_text="Cites to add: t, u, k, excerpt (verbatim, ≤ 25 words), method.")
+    reason = models.TextField(blank=True)
+    kind = models.CharField(max_length=10, choices=Kind.choices)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PROPOSED, db_index=True)
+    proposed_by = models.CharField(max_length=200)
+    reviewed_by = models.CharField(max_length=200, blank=True)
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    decided_by = models.CharField(max_length=200, blank=True)
+    decided_at = models.DateTimeField(null=True, blank=True)
+    note = models.TextField(blank=True)
+    backlog = models.JSONField(default=dict, blank=True, help_text="The owner deferred it on the Review page: {by, at, note, action}.")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at", "id"]
+
+    def op(self, reason: str) -> dict:
+        """The edit-file op that applies it (timeline.edits `edit`)."""
+        op = {"op": "edit", "entry": self.entry, "reason": reason, "rewrite_edit": self.pk}
+        if self.fields:
+            op["fields"] = dict(self.fields)
+        if self.add_cites:
+            op["add_cites"] = list(self.add_cites)
+        return op
+
+    def __str__(self):
+        return f"rewrite edit #{self.pk} {self.entry} ({self.kind}, {self.status})"
