@@ -162,7 +162,8 @@ class Command(BaseCommand):
                 report["branches"][slug] = {**g, "anchor": qid, "results": [{**i, **a} for i, a in zip(items, answers)]}
                 w(f"{slug:16} {g['letter']} {g['raw_score']}  {g['items']} items  {g['outcomes']}")
             if corpus:
-                topics = corpus_mod.collect(f)
+                cache = Path(titles_cache) if titles_cache else None
+                topics = corpus_mod.collect(f, resolve=lambda titles: resolve_offline(f, titles, cache))
                 # Each branch's main item: its first Wikipedia citation's QID (no BranchEntity rows without a database).
                 anchors = defaultdict(list)
                 for b in content["branches"]:

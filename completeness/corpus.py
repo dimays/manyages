@@ -119,7 +119,9 @@ def cap(topics: dict[str, Topic]) -> list[Topic]:
 
 # ── network and rows ──
 
-def collect(fetcher, *, counts=None) -> list[Topic]:
+def collect(fetcher, *, counts=None, resolve=None) -> list[Topic]:
+    """The corpus. `resolve(titles) -> {title: qid}` turns vital titles into QIDs: by default the `WikiTitle` cache and
+    the MediaWiki API (`wikidata.resolve_titles`); the database-free dry run passes its own."""
     from ingest import wikidata
 
     topics: dict[str, Topic] = {}
@@ -137,7 +139,7 @@ def collect(fetcher, *, counts=None) -> list[Topic]:
             vital.setdefault(t, (page, major))
         if counts is not None:
             counts["vital_pages"] += 1
-    qids = wikidata.resolve_titles(fetcher, list(vital), counts=counts)
+    qids = resolve(list(vital)) if resolve else wikidata.resolve_titles(fetcher, list(vital), counts=counts)
     by_qid: dict[str, tuple[str, bool]] = {}
     for title, (page, major) in vital.items():
         q = qids.get(title) or qids.get(title.replace("_", " "))
