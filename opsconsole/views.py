@@ -447,6 +447,28 @@ def revision_detail(request, pk):
 # ── Releases ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
 @console
+def completeness(request):
+    """Grades: each branch's quiz grade and the site-wide corpus mapping, from the newest full run (ADR 0051)."""
+    from . import completeness as C
+
+    ctx = C.overview(C.latest(), letter=request.GET.get("letter", ""), status=request.GET.get("status", ""),
+                     major_only=request.GET.get("major") == "1")
+    return _render(request, "completeness.html", ctx, section="completeness")
+
+
+@console
+def completeness_branch(request, slug):
+    from timeline.models import Branch
+
+    from . import completeness as C
+
+    branch = Branch.objects.filter(slug=slug).first()
+    if branch is None:
+        raise Http404("no such branch")
+    return _render(request, "completeness_branch.html", {"branch": branch, **C.branch_detail(slug)}, section="completeness")
+
+
+@console
 def releases(request):
     pointer = Q.pointer()
     page, qs_rest = _page(request, Release.objects.order_by("-created_at", "-id"), size=25)

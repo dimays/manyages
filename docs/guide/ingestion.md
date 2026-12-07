@@ -58,7 +58,7 @@ the operations console show it, so it is one plain sentence saying what the job 
 | `fact-check` | check citations and claims: `link_health`, `facts_sweep`, `second_source`, `prefetch_sources` |
 | `governance` | branch structure: `entity_relations` (what the NEW-BRANCH rule reads), `branches_review` |
 | `waves` | content waves: `gap_waves`, `gap_pointers` |
-| `completeness` | completeness (ADR 0051): `completeness_corpus`, `completeness_quiz` |
+| `completeness` | completeness (ADR 0051): `completeness_corpus`, `completeness_quiz`, `completeness_score` |
 | `maintenance` | set-up and upkeep: `seed_sources`, `seed_branch_entities`, `refresh_entities` |
 
 
@@ -199,6 +199,7 @@ seeded feed's `interval_minutes` (`ingest/seed.py` `FEEDS`), shown in the third 
 | `second_source` | day | — | Suggested second sources for claims only Wikipedia supports. |
 | `completeness_corpus` | week | — | The site-wide corpus ([Completeness](completeness.md)): Wikidata class members above a sitelinks floor and Wikipedia's Vital articles, as `CorpusTopic` rows. About 70 requests, Wikimedia's APIs only. |
 | `completeness_quiz` | day | — | Quizzes ([Completeness](completeness.md)): the 40 branches whose quiz is oldest (or missing) get a new one from their mapped Wikidata items, as `QuizItem` rows. About 17 SPARQL and 1 to 2 MediaWiki requests a branch (its Wikipedia article's links). |
+| `completeness_score` | day | — | Grades the live release against the quizzes and maps the corpus ([Completeness](completeness.md)); runs before `gap_waves`. Up to 2,000 Wikipedia titles resolved to QIDs a run (`WikiTitle`), 50 a request; nothing else is fetched. |
 | `gap_waves` | day | — | Content waves (`governance/waves.py`, [content waves](content-waves.md)): gaps in each branch's windows become `fill_gap` tasks (at most `FILL_GAP_TASKS_PER_DAY` new a day); the active wave advances. No requests. |
 | `gap_pointers` | 60 min | — | Pointers for queued `fill_gap` tasks (`governance/pointers.py`): the branch's Wikipedia history sections that name years in the window, and lookup hits, 20 tasks a run. |
 | `prefetch_sources` | 15 min | — | Evidence packs ([below](#evidence-packs)): the `allowed` pages queued `write_event`, `fill_gap` and `verify_claim` tasks point at, fetched, stored privately and ranked into passages in the payload; 60 requests and 40 tasks a run, 8 a host. After every other job that feeds tasks, so their sources and pointers are in. |

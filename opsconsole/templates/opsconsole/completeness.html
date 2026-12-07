@@ -1,0 +1,48 @@
+{% extends "opsconsole/base.html" %}{% load ops %}
+{% block title %}Completeness{% endblock %}
+{% block content %}
+<div class="head">
+  <div><h1>Completeness</h1><div class="sub">How well the live release answers each branch's quiz, and which topics of a broad corpus it holds. Built from Wikidata and Wikipedia's Vital articles; graded without an LLM (ADR 0051).</div></div>
+  <div class="tools">{% act "run_job" "Grade now…" "quiet" job="completeness_score" %}</div>
+</div>
+{% if not run %}
+<div class="card"><p class="empty-note">No grading yet. The <a href="{% url 'opsconsole:job' 'completeness_score' %}">completeness_score</a> job grades the live release once quizzes exist (<a href="{% url 'opsconsole:job' 'completeness_quiz' %}">completeness_quiz</a>, <a href="{% url 'opsconsole:job' 'completeness_corpus' %}">completeness_corpus</a>).</p></div>
+{% else %}
+<div class="grid g3" style="margin-bottom:18px">
+  <div class="card"><h2>Site-wide</h2><div class="stat"><div><b>{{ site.letter|default:"—" }}{% if site.score is not None %} · {{ site.score }}{% endif %}</b><span>{{ site.topics|default:0 }} corpus topics · {{ site.major_missing|default:0 }} major missing</span></div></div>
+    <p class="small muted" style="margin:10px 0 0">release {{ run.release_version }} · graded {{ run.started_at|ago }} · rules {{ run.quiz_version }}/{{ run.scoring_version }}</p></div>
+  <div class="card"><h2>Branches</h2><div class="stat"><div><b>{{ graded }}</b><span>graded · {{ unquizzed }} without a quiz (no mapped Wikidata item)</span></div></div>
+    <div class="small" style="margin-top:10px;display:flex;gap:6px;align-items:flex-end;height:46px" aria-label="Letter distribution">{% for l, n in dist %}
+      <a href="?letter={{ l|urlencode }}" title="{{ n }} {{ l }}" style="flex:1;text-align:center;color:var(--muted)"><div style="background:var(--accent);opacity:.75;border-radius:3px;height:{% widthratio n dist_max 30 %}px"></div>{{ l }} <span class="faint">{{ n }}</span></a>{% endfor %}</div></div>
+  <div class="card"><h2>Corpus topics</h2>
+    <table class="small"><tbody>{% for s, n, nmaj in by_status %}<tr><td><a href="?status={{ s }}">{{ s }}</a></td><td class="n">{{ n }}</td><td class="n muted">{{ nmaj }} major</td></tr>{% endfor %}</tbody></table></div>
+</div>
+
+<div class="card flush" style="margin-bottom:18px"><div class="card-head" style="padding:14px 16px 0"><h2>Branches, weakest first{% if letter %} · {{ letter }} <a class="small" href="?">all</a>{% endif %}<span class="count">{{ grades|length }}</span></h2></div>
+<div class="scroll"><table>
+<thead><tr><th>Branch</th><th>Grade</th><th class="n">Score</th><th class="n">Change</th><th class="n">Items</th><th>Outcomes</th></tr></thead>
+<tbody>{% for g in grades %}<tr>
+  <td><a href="{% url 'opsconsole:completeness_branch' g.branch.slug %}"><b>{{ g.branch.name }}</b></a> <span class="muted small">{{ g.branch.region.slug }}</span></td>
+  <td><span class="tag{% if g.letter == 'A' or g.letter == 'B' %} on{% elif g.letter == 'F' or g.letter == 'D' %} paused{% endif %}">{{ g.letter }}</span></td>
+  <td class="n">{% if g.score is not None %}{{ g.score }}{% else %}<span class="faint">–</span>{% endif %}</td>
+  <td class="n">{% if g.change is not None %}{% if g.change > 0 %}+{% endif %}{{ g.change }}{% else %}<span class="faint">–</span>{% endif %}</td>
+  <td class="n">{{ g.items }}</td>
+  <td class="small muted">{% for k, v in g.outcomes.items %}{{ k|words }} {{ v }}{% if not forloop.last %} · {% endif %}{% endfor %}</td>
+</tr>{% empty %}<tr><td colspan="6" class="muted">No branch with that grade.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% if unquizzed_sample %}<p class="small muted">Without a quiz: {{ unquizzed_sample|join:", " }}{% if unquizzed > unquizzed_sample|length %} …{% endif %}. Map their Wikidata items (<span class="mono">map_branch_entities</span>) to give them one.</p>{% endif %}
+
+<div class="card flush"><div class="card-head" style="padding:14px 16px 0"><h2>Corpus mapping{% if status %} · {{ status }}{% endif %}{% if major_only %} · major only{% endif %}</h2>
+  <span class="small">{% for s in statuses %}<a class="tag{% if s == status %} on{% endif %}" href="?status={{ s }}{% if major_only %}&major=1{% endif %}">{{ s }}</a> {% endfor %}<a class="tag{% if major_only %} on{% endif %}" href="?{% if status %}status={{ status }}&{% endif %}major={% if major_only %}0{% else %}1{% endif %}">major</a></span></div>
+<div class="scroll"><table>
+<thead><tr><th>Topic</th><th>Status</th><th>Branches</th><th>How</th><th class="n">Sitelinks</th></tr></thead>
+<tbody>{% for m in topics %}<tr>
+  <td>{% if m.topic.enwiki_title %}<a href="https://en.wikipedia.org/wiki/{{ m.topic.enwiki_title|urlencode }}" target="_blank" rel="noopener">{{ m.topic.label }}</a>{% else %}{{ m.topic.label }}{% endif %} <span class="mono faint small">{{ m.topic.qid }}</span>{% if m.topic.major %} <span class="tag on">major</span>{% endif %} <span class="muted small">{{ m.topic.group }}</span></td>
+  <td>{{ m.status }}</td>
+  <td class="small">{% for s in m.branches %}<a href="{% url 'opsconsole:completeness_branch' s %}">{{ s }}</a>{% if not forloop.last %}, {% endif %}{% empty %}<span class="faint">–</span>{% endfor %}</td>
+  <td class="small muted">{{ m.detail.rule|default:"" }}</td>
+  <td class="n">{{ m.topic.sitelinks }}</td>
+</tr>{% empty %}<tr><td colspan="5" class="muted">No topics.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% endif %}
+{% endblock %}

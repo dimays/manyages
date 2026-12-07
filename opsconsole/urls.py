@@ -1,6 +1,6 @@
 """/ops/: the operations console (staff only; actions need ops_operator; ADR 0028, redesigned by ADR 0031).
 
-Eight pages in the sidebar (Dashboard, New events, Review, Jobs, Runs, Work, Releases, Docs; ADR 0033 added New events, ADR 0046 Review) and the pages they link to: a job (and the archived jobs), a run, a
+Nine pages in the sidebar (Dashboard, New events, Review, Jobs, Runs, Work, Completeness, Releases, Docs; ADR 0033 added New events, ADR 0046 Review, ADR 0051 Completeness) and the pages they link to: a job (and the archived jobs), a run, a
 task, a Revision, a release, an action and the action log; under Work, the agent rounds and a round (ADR 0035). The old addresses redirect to their new places.
 """
 
@@ -28,6 +28,8 @@ urlpatterns = [
     path("work/<str:kind>/", views.work_kind, name="work_kind"),
     path("tasks/<int:pk>/", views.task_detail, name="task"),
     path("changes/<int:pk>/", views.revision_detail, name="revision"),
+    path("completeness/", views.completeness, name="completeness"),
+    path("completeness/<slug:slug>/", views.completeness_branch, name="completeness_branch"),
     path("releases/", views.releases, name="releases"),
     path("releases/unreleased/", views.unreleased, name="unreleased"),
     path("releases/<str:version>/", views.release_detail, name="release"),

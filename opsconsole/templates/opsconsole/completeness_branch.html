@@ -1,0 +1,24 @@
+{% extends "opsconsole/base.html" %}{% load ops %}
+{% block title %}{{ branch.name }} · Completeness{% endblock %}
+{% block content %}
+<div class="head">
+  <div><h1>{{ branch.name }}</h1><div class="sub"><a href="{% url 'opsconsole:completeness' %}">Completeness</a> · its quiz, from Wikidata, and how the live release answers it.</div></div>
+</div>
+<div class="grid g3" style="margin-bottom:18px">
+  <div class="card"><h2>Grade</h2>{% if grade %}<div class="stat"><div><b>{{ grade.letter }}{% if grade.score is not None %} · {{ grade.score }}{% endif %}</b><span>{{ grade.items }} items · release {{ grade.run.release_version }} · {{ grade.run.started_at|ago }}</span></div></div>
+    {% else %}<p class="empty-note">Not graded yet.</p>{% endif %}</div>
+  <div class="card"><h2>History</h2><p class="small">{% for h in history %}{{ h.letter }}{% if h.score is not None %} {{ h.score }}{% endif %} <span class="faint">{{ h.run.started_at|date:"M j" }}</span>{% if not forloop.last %} · {% endif %}{% empty %}<span class="muted">No full run yet.</span>{% endfor %}</p></div>
+  <div class="card"><h2>Corpus topics it holds</h2><p class="small">{% for m in topics %}{{ m.topic.label }} <span class="muted">({{ m.status }})</span>{% if not forloop.last %} · {% endif %}{% empty %}<span class="muted">None.</span>{% endfor %}</p></div>
+</div>
+<div class="card flush"><div class="scroll"><table>
+<thead><tr><th>Question</th><th>Answer</th><th>Kind</th><th class="n">Weight</th><th>Outcome</th><th>Entry</th></tr></thead>
+<tbody>{% for i in items %}<tr>
+  <td class="small">{{ i.question }}</td>
+  <td>{% if i.enwiki_title %}<a href="https://en.wikipedia.org/wiki/{{ i.enwiki_title|urlencode }}" target="_blank" rel="noopener">{{ i.label }}</a>{% else %}{{ i.label }}{% endif %} <a class="mono faint small" href="https://www.wikidata.org/wiki/{{ i.qid }}" target="_blank" rel="noopener">{{ i.qid }}</a></td>
+  <td class="small muted">{{ i.kind }}</td>
+  <td class="n">{{ i.weight|floatformat:2 }}</td>
+  <td>{% if i.result %}<span class="tag{% if i.result.outcome == 'hit' %} on{% elif i.result.outcome == 'miss' %} paused{% endif %}">{{ i.result.outcome }}</span>{% if i.result.method %} <span class="faint small">{{ i.result.method }}</span>{% endif %}{% else %}<span class="faint">–</span>{% endif %}</td>
+  <td class="small mono">{{ i.result.entry|default:"" }}{% if i.result.candidates %}<span class="muted">? {{ i.result.candidates|join:", " }}</span>{% endif %}</td>
+</tr>{% empty %}<tr><td colspan="6" class="muted">No quiz: the branch has no mapped Wikidata item, or completeness_quiz hasn't reached it.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% endblock %}
