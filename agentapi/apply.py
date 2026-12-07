@@ -192,9 +192,11 @@ def fill_gap(task: AgentTask, result: dict, actor: str) -> dict:
             raise ApplyError(f"events[{i}]: this gap is on {branch!r}, not {ev['branch']!r} (link the other branch with `link`)")
         if "from" in win and not in_window({"y": ev["y"], "end": ev.get("end")}, win["from"], win["to"]):
             raise ApplyError(f"events[{i}]: y {ev['y']} is outside the window {label(win['from'], win['to'])}")
-    slugs = [_create_event(ev, actor) for ev in result["events"]]
+    slugs = [_create_event(ev, actor) for ev in result.get("events") or []]
     result["entries"] = slugs
-    return {"entries": slugs, "status": "review"}
+    if rewrite_edits:
+        result["rewrite_edits"] = rewrite_edits
+    return {"entries": slugs, "status": "review", **({"rewrite_edits": rewrite_edits} if rewrite_edits else {})}
 
 
 def judge_quiz(task: AgentTask, result: dict, actor: str) -> dict:
