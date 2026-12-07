@@ -47,7 +47,7 @@ quiz is oldest (older than `QUIZ_TTL_DAYS`, 30) or missing. A branch needs a map
 has no quiz; `seed_branch_entities` and `map_branch_entities` ([Ingestion](ingestion.md)) are how it gets one.
 Deep-time regions (`cosmos`, `life`, `humans`) are exempt, as in the content waves.
 
-For each anchor, `queries()` asks about a dozen small SPARQL queries. Each starts from the bound item, reads one
+For each anchor, `queries()` asks about fifteen small SPARQL queries. Each starts from the bound item, reads one
 property, uses `P31` directly (no `P279` paths), carries no labels and has a `LIMIT`: the query service times out on
 wider shapes (a combined query for France took more than 65 seconds; the split ones take 0.2 to 32 seconds).
 
@@ -56,9 +56,15 @@ wider shapes (a combined query for France took more than 65 seconds; the split o
 | `leader`, `leader_gov` | holders (`P39` position held, with `P580`/`P582`) of the office its head of state or government holds (`P1906`, `P1313`) | `leader` |
 | `leader_state`, `leader_head` | its own head of state and government statements (`P35`, `P6`) | `leader` |
 | `event_significant` | its significant events (`P793`) | `event` |
-| `event_country`, `event_participant`, `event_signatory` | wars, battles, sieges, treaties, revolutions, rebellions, coups, elections, earthquakes, famines and massacres (`EVENT_CLASSES`) located in it (`P17`), with it as a participant (`P710`), or treaties it signed (`P1891`) | `event` |
+| `event_country`, `event_participant`, `event_period` | wars, battles, sieges, treaties, revolutions, rebellions, coups, elections, earthquakes, famines and massacres (`EVENT_CLASSES`) located in it (`P17`), with it as a participant (`P710`), or in its time period (`P2348`: a dynasty, an era) | `event` |
+| `event_signatory` | treaties it signed (`P1891`) with at most `MAX_SIGNATORIES` (6) signatories: its own treaties, not world conventions (a sub-select counts them; the first trial gave Brazil the Metre Convention and the Safety of Life at Sea) | `event` |
 | `founder`, `idea`, `idea_part` | its founders and creators (`P112`, `P170`), what influenced or inspired it (`P737`, `P941`), and movements, ideologies and religions that are part of it (`P361`) | `founder`, `idea` |
-| `person_citizen`, `person_religion`, `person_movement` | people with at least 80 sitelinks who were its citizens (`P27`), adherents (`P140`) or members of it as a movement (`P135`), born from 40 years before its start to its end | `person` |
+| `person_citizen`, `person_religion`, `person_movement` | people with at least 80 sitelinks (25 for a branch starting before `OLD_BEFORE`, 1500) who were its citizens (`P27`), adherents (`P140`) or members of it as a movement (`P135`), born from 40 years before its start to its end | `person` |
+| `linked` | the people (`P31` human) and events (`EVENT_CLASSES`) among the articles the anchor's English Wikipedia article links, with at least 15 sitelinks: `article_links()` reads the links with their QIDs in one MediaWiki request per 500 (`generator=links`, `prop=pageprops`, at most `MAX_LINKS`, 1,000), `linked_query()` their classes and dates, 200 a query | `person`, `event` |
+
+The `linked` template exists because Wikidata is thin for older polities: on December 6, 2026 the Mali Empire had
+no office holders and one citizen with 20 sitelinks, and the Maya civilization almost nothing, while their articles
+name their rulers and battles. It reads links only, never the article's text.
 
 `parse()` turns rows into candidates (an event must be of one of `EVENT_CLASSES`, an election needs 30
 sitelinks), `choose()` keeps those inside the branch's span (with the date tolerance; an undated leader, founder or
@@ -87,7 +93,8 @@ before.
   (≥ 120), philosophical and art movements (≥ 60): one `class_query` each.
 - **Wikipedia's Vital articles** (`VITAL_PAGES`): level 3's History and Philosophy and religion sections (major),
   and level 4's History and Philosophy and religion pages, read as wikitext through the MediaWiki API
-  (`action=parse`); `vital_titles()` keeps the article links, `wikidata.resolve_titles` turns them into QIDs
+  (`action=parse` with `redirects`: the pages moved from `Level/4/…` to `Level 4/…`, and the old names are
+  redirects with no links); `vital_titles()` keeps the article links, `wikidata.resolve_titles` turns them into QIDs
   (the `WikiTitle` cache).
 
 `details_query` then reads, for every topic in batches of 100, its sitelinks, label, article, dates, parts
@@ -114,7 +121,7 @@ an index of words to entries, and each branch's children (`parents`).
 | `residue` | 0 until judged | Weaker candidates (Jaccard 0.25–0.5 inside the tolerance, or, for an event, the label named outside it): up to 3 kept for the judge. A stored `Judgment` for the same candidates (same hash) settles it: covered 1.0, not covered 0. |
 | `miss` | 0 | Nothing. |
 
-`grade()` gives 100 × Σ weight × score / Σ weight, banded A ≥ 85, B ≥ 70, C ≥ 55, D ≥ 40, F below; a quiz under
+`grade()` gives 100 × Σ weight × score / Σ weight, banded A ≥ 90, B ≥ 80, C ≥ 70, D ≥ 60, F below (the owner's bands, `rules.BANDS`); a quiz under
 `MIN_ITEMS` (8) is ungraded (`—`, score null, kept out of priority). The run stores every item's result and every
 branch's grade with the previous full run's score, and keeps item results for the newest 8 runs.
 
@@ -123,9 +130,9 @@ first) and the snapshot:
 
 | Status | When |
 |---|---|
-| `present` | One branch's main item is the topic (or, for a "History of X" article, X). |
+| `present` | One branch's main item is the topic (or, for a "History of X" article, X); or a branch named for it (its name is the topic's label or an alias, normalized) maps it at any weight; or, with no mapping, exactly one branch is named for it. A branch that is its topic is never "merged" into itself. |
 | `split` | Several branches' main item is the topic; or the main items of two or more branches are its parts (its `P527`/`P150`) or say they are part of it (`P361`, from `Entity.relations`). |
-| `merged` | A branch maps it as a secondary item; or at least `MERGED_MIN_EVENTS` (3) events of one branch link it or name it in their titles; or one branch's main item is one of its parts. |
+| `merged` | A branch not named for it maps it as a secondary item; or at least `MERGED_MIN_EVENTS` (3) events of one branch link it or name it in their titles; or one branch's main item is one of its parts. |
 | `mentioned` | One or two events link or name it. |
 | `missing` | None of these. |
 

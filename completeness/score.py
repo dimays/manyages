@@ -222,12 +222,21 @@ def map_topic(topic: dict, anchors: dict[str, list[tuple[str, float]]], idx: dic
         return {"status": "present", "branches": primary, "detail": {"rule": "main item"}}
     if len(primary) > 1:
         return {"status": "split", "branches": primary, "detail": {"rule": "main item of several branches"}}
+    # A branch named for the topic is the topic, whatever weight its mapping has (a branch "France" that maps France
+    # below another item isn't France merged into "france").
+    tnames = set(names({"label": topic["label"], "aliases": topic.get("aliases") or []}))
+    named = sorted(d.branch for d in idx["docs"] if d.is_branch and norm(d.title) in tnames)
+    own = [s for s in secondary if s in named]
+    if own:
+        return {"status": "present" if len(own) == 1 else "split", "branches": own, "detail": {"rule": "mapped by a branch named for it"}}
     parts = set(topic.get("parts") or [])
     pieces = sorted(s for s, m in main.items() if m in parts or q in (relations.get(m, {}).get("P361") or []))
     if len(pieces) >= 2:
         return {"status": "split", "branches": pieces, "detail": {"rule": "branches are its parts", "parts": [main[s] for s in pieces]}}
     if secondary:
         return {"status": "merged", "branches": secondary, "detail": {"rule": "secondary item of a branch"}}
+    if len(named) == 1:
+        return {"status": "present", "branches": named, "detail": {"rule": "a branch named for it, not mapped"}}
     hits = defaultdict(list)
     item = {"qid": q, "label": topic["label"], "aliases": topic.get("aliases") or [], "kind": "topic"}
     for d in idx["by_qid"].get(q, []):
