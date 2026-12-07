@@ -3,8 +3,14 @@
 Purpose: This procedure tells how to move the agent environments from the old `HUMANITRIBUTARY_*` variables to
 the new `MANYAGES_*` variables.
 
-The skills and `manage.py tasks` read the new name of a variable first. If the new name has no value, they read
-the old name. Thus a round operates when only one of the two names has a value. ADR 0047 gives the reason.
+> **NOTE:** This procedure is complete. The owner deleted the old variables in December 2026. Since December 4,
+> 2026, the rounds use the new variables. ADR 0052 removed the fallback to the old names. Do not do this procedure
+> again. This page is a record of the steps.
+
+Before ADR 0052, the skills and `manage.py tasks` read the new name of a variable first. If the new name had no
+value, they read the old name. ADR 0047 gives the reason. Now they read only the new name. If an environment has
+only an old variable, the round cannot use it. Set the new variable with procedure
+[15](15-set-up-the-daily-round.md) or [09](09-replace-an-agent-token.md).
 
 | Old name | New name |
 |---|---|
@@ -13,7 +19,7 @@ the old name. Thus a round operates when only one of the two names has a value. 
 | `HUMANITRIBUTARY_TOKEN_<ROLE>` | `MANYAGES_TOKEN_<ROLE>` |
 | `HUMANITRIBUTARY_AGENT` | `MANYAGES_AGENT` |
 
-Do this procedure one time.
+The owner did this procedure one time.
 
 ## Before you start
 

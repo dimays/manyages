@@ -87,9 +87,8 @@ how.
 
 The scope `*` does not give `review`, `publish` or `round`. The owner must name each of these scopes.
 
-The old names of these secrets start with `HUMANITRIBUTARY_TOKEN_`. The routine reads the new name first. If the new
-name has no value, it reads the old name. Procedure [20](procedures/20-move-to-the-new-variable-names.md) removes
-the old names.
+The routine reads only these names. It does not read the old names, which start with `HUMANITRIBUTARY_TOKEN_`.
+Procedure [20](procedures/20-move-to-the-new-variable-names.md) removed the old names (ADR 0052).
 
 > **CAUTION:** Do not put a token in a URL, in a log or in a file that git tracks. If another person gets a token,
 > revoke it with procedure [09](procedures/09-replace-an-agent-token.md).
