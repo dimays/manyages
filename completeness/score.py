@@ -225,7 +225,7 @@ def map_topic(topic: dict, anchors: dict[str, list[tuple[str, float]]], idx: dic
     # A branch named for the topic is the topic, whatever weight its mapping has (a branch "France" that maps France
     # below another item isn't France merged into "france").
     tnames = set(names({"label": topic["label"], "aliases": topic.get("aliases") or []}))
-    named = sorted(d.branch for d in idx["docs"] if d.is_branch and norm(d.title) in tnames)
+    named = sorted(d.branch for d in idx["docs"] if d.is_branch and (set(names({"label": d.title})) & tnames))  # "Germany (reunified)" is Germany
     own = [s for s in secondary if s in named]
     if own:
         return {"status": "present" if len(own) == 1 else "split", "branches": own, "detail": {"rule": "mapped by a branch named for it"}}

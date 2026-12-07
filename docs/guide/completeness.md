@@ -131,7 +131,7 @@ first) and the snapshot:
 
 | Status | When |
 |---|---|
-| `present` | One branch's main item is the topic (or, for a "History of X" article, X); or a branch named for it (its name is the topic's label or an alias, normalized) maps it at any weight; or, with no mapping, exactly one branch is named for it. A branch that is its topic is never "merged" into itself. |
+| `present` | One branch's main item is the topic (or, for a "History of X" article, X); or a branch named for it (its name, a trailing "(…)" qualifier dropped, is the topic's label or an alias, normalized: "Germany (reunified)" is Germany) maps it at any weight; or, with no mapping, exactly one branch is named for it. A branch that is its topic is never "merged" into itself. |
 | `split` | Several branches' main item is the topic; or the main items of two or more branches are its parts (its `P527`/`P150`) or say they are part of it (`P361`, from `Entity.relations`). |
 | `merged` | A branch not named for it maps it as a secondary item; or at least `MERGED_MIN_EVENTS` (3) events of one branch link it or name it in their titles; or one branch's main item is one of its parts. |
 | `mentioned` | One or two events link or name it. |

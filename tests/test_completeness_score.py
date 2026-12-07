@@ -98,6 +98,9 @@ class SiteMapping(SimpleTestCase):
         anchors = {**self.anchors, "france": [("Q999999", 1.0), ("Q142", 0.4)]}  # France mapped below another item
         m = score.map_topic({"qid": "Q142", "label": "France"}, anchors, self.idx, {})
         self.assertEqual((m["status"], m["branches"]), ("present", ["france"]))
+        snap = {**SNAP, "branches": SNAP["branches"] + [{"id": "germany", "name": "Germany (reunified)", "start": 1990, "parents": [], "text": "", "cites": []}]}
+        m = score.map_topic({"qid": "Q183", "label": "Germany"}, {"germany": [("Q1", 1.0), ("Q183", 0.5)]}, score.index(snap, QIDS), {})
+        self.assertEqual((m["status"], m["branches"]), ("present", ["germany"]), "a qualifier in parentheses doesn't hide the name")
         m = score.map_topic({"qid": "Q174193", "label": "Britain"}, {}, self.idx, {})  # not mapped at all
         self.assertEqual((m["status"], m["detail"]["rule"]), ("present", "a branch named for it, not mapped"))
 
