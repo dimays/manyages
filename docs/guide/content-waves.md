@@ -130,7 +130,9 @@ queues `fill_gap` tasks, for windows that are *not* gaps but where the branch's
 quiz still misses items weighing 2.0 or more together
 ([Completeness](completeness.md#targeted-rewrites)). They carry `gap.kind`
 `quiz`, a `quiz` key with the missed items, `created_by`
-`job:completeness_rewrites` and the key `quiz:<branch>:<from>:<to>`. They
+`job:completeness_rewrites` and the key `quiz:<branch>:<from>:<to>`. Only
+these may also propose `edits` of the window's existing events, reviewed more
+strictly ([Completeness](completeness.md#targeted-rewrites)). They
 count toward `max_open_per_branch` (the count above is of every open
 `fill_gap`), but not toward `FILL_GAP_TASKS_PER_DAY`, and `gap_waves` never
 cancels them: it cancels only its own.

@@ -535,7 +535,8 @@ From `agentapi/views.py` (routes in `agentapi/urls.py`):
 | `POST evidence/check-excerpt` | `{"doc_id" | "url", "excerpt"}` → whether it is verbatim on the stored page, and the closest passage when not. |
 | `GET policy?url=…` | May the agent's own script fetch this page? `{url, publisher, policy, may_fetch, browser_read, why, api_base?, crawl_delay?}` ([below](#the-fetch-policy-for-an-agents-own-reads)). Any token. |
 | `GET queue` | What a round plans from ([below](#a-rounds-operations)). Any token. |
-| `POST edits/check`, `POST edits/apply` | An edit file checked (a dry run) and applied. Scope `review`. |
+| `POST edits/check`, `POST edits/apply` | An edit file checked (a dry run) and applied. Scope `review`. An op naming `rewrite_edit` decides a completeness rewrite edit (ADR 0051): `completeness.rewrite_edits.review_ops` checks it against the proposal (accepted only as proposed, never by its proposer); an accepted additive edit stays in the file, an accepted changing one leaves it and is held for the owner, a `reject` leaves it and declines the edit (never retracting the entry). |
+| `GET rewrite-edits` | The rewrite edits waiting for review (`?status=`), each with its `accept_op` and `holds_for_owner`. Scope `review`. |
 | `POST releases/check`, `POST releases/publish` | The release gates, and a release. Scope `publish`. |
 | `GET rounds/settings`, `POST rounds`, `GET`/`PATCH rounds/<id>` | The round settings, and a round's record ([rounds](#rounds)), with its per-kind progress in `tasks`. Writing needs scope `round`. |
 
@@ -585,7 +586,7 @@ results, so `process` reads `result.entry` unchanged.
 | `verify_claim` | `claim`, `evidence` (`url`, `stance`, optional `claim` for a part, `excerpt`, `method`, `title`, `found`), optional `suggestions`, `proposed_text`, `note` | Each row through `record_evidence()` on the claim or one of its entry's claims; `SuggestedSource` rows marked `accepted` or `rejected`. `proposed_text` is stored, not applied. |
 | `review_branch_proposal` | `decision` (`accept` with `operations`, or `reject`), `proposal`, `note` | Reject: recorded on the proposal. Accept: the operations are checked and stored on the proposal with status `accepted`, for the owner's `branches apply`. |
 | `map_branch_entities` | `branch`, `entities` (`qid`, `role`, `label`; up to 20) | A `BranchEntity` per item, and a stub `Entity` for a QID not yet fetched. |
-| `fill_gap` | `decision`: `written` (with `events`, 1 to 3) or `nothing_notable` (with a `note` of at least 20 characters, and no events); optional `sources_read` | Each event must be on the task's branch and inside its window (else `ApplyError`), then is created as for `write_event`; the slugs go in `result.entries`. `nothing_notable` writes nothing. |
+| `fill_gap` | `decision`: `written` (with `events`, 1 to 3, and/or, for a completeness rewrite only, `edits`, 1 to 3: `entry`, `fields`, `add_cites` with excerpts, `reason`) or `nothing_notable` (with a `note` of at least 20 characters, and no events); optional `sources_read` | Each event must be on the task's branch and inside its window (else `ApplyError`), then is created as for `write_event`; the slugs go in `result.entries`. `nothing_notable` writes nothing. | A quiz task's `edits` become completeness `RewriteEdit` rows (`completeness.rewrite_edits.propose`: the task's branch and window, every added cite `may_fetch`, no cite removed); nothing canonical changes until a reviewer decides them.
 
 `complete` runs in this order:
 

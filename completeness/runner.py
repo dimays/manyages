@@ -128,6 +128,9 @@ def run(*, fetcher=None, branches: list[str] | None = None, counts=None, now=Non
         summary = grade_branches(content, idx, r, branches=branches)
         if not branches:
             summary["site"] = map_corpus(idx, r)
+            from . import proposals
+
+            summary["proposals"] = proposals.run(r, today=timezone.localtime(now).date())
         r.summary = summary
         r.counts = {"titles": len(qmap), "items": summary["items"], "graded": summary["graded"]}
         r.finished_at = timezone.now()

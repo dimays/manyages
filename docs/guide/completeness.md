@@ -176,10 +176,40 @@ Caps: `COMPLETENESS_TASKS_PER_DAY` (3, env), counted on its own beside `FILL_GAP
 after a write, 30 after a failure). A queued rewrite whose window no longer misses enough is cancelled. Without a
 fresh full run the job does nothing.
 
-**Branch governance.** Completeness never changes branch structure: a split, merged or missing topic is a finding on
-the console. Splits, merges and new branches still come only from the branch rules' proposals and an agent's or the
-owner's decision ([Branch governance](branch-governance.md), ADR 0011). After a structure change is applied, the
-next `completeness_quiz` run rebuilds the affected quizzes (a removed branch's items go with it).
+**Editing existing events.** A quiz task's result may also carry up to `REWRITE_EDITS_MAX` (3) `edits` of the
+window's existing events (`completeness/rewrite_edits.py`, the owner's decision of December 6, 2026). `propose()`
+refuses an edit on another branch, outside the window, on an entry neither published nor in review, with nothing to
+change, without an added cite, or with an added cite that `GET policy` doesn't let agents read (`may_fetch`) or
+without a verbatim excerpt (the agent API also checks it against the evidence store, as for every excerpt). The
+schema has no `remove_cites`, so every existing cite stays. Each edit becomes a `RewriteEdit` row (completeness app,
+not canonical) with the old values (`before`) and its kind (`classify()`): **additive** when only `text` changes and
+the old text's normalized words survive in order inside the new text; **changing** otherwise.
+
+**The stricter review.** Every rewrite edit goes to the round's independent reviewer (`GET rewrite-edits`, the
+`run-round` skill's "Rewrite edits"). `review_ops()`, run by `edits/check` and `edits/apply` before
+`timeline.edits`, reads the ops naming `rewrite_edit`: an `edit` op accepts the edit only exactly as proposed and
+never from its proposer; a `reject` op declines it and is dropped from the file, so it never retracts the entry. An
+accepted additive edit stays in the file and is applied with it; an accepted changing edit leaves the file and is
+held (`reviewed`) for the owner's Review page, where approve applies it through the edit-file path as
+`human:<username>` (`apply_held`) and deny declines it ([The operations console](operations-console.md#review)).
+`record()` marks the decisions in the same transaction as the edit file. A proposal no reviewer decides in
+`REWRITE_EDIT_EXPIRE_DAYS` (30) expires (`expire()`, run by `completeness_rewrites`). No path publishes an edit
+straight from a rewrite task.
+
+## Missing major topics as new-branch proposals
+
+`completeness/proposals.py`, after every full grading (the owner's decision, refining ADR 0011). The run's
+**missing major** topics, most sitelinks first, become `BranchProposal` rows of kind `new`, rule `CORPUS-MISSING-v1`,
+key `CORPUS-MISSING:<QID>`, through branch governance's own `governance.review._propose` (so each gets its
+`review_branch_proposal` task and the usual hysteresis; [Branch governance](branch-governance.md)), created by
+`job:completeness_score`. The evidence carries the corpus item (QID, label, group, sitelinks, dates, Wikipedia
+title, sources) and the mapping; the operations are `NEW-BRANCH`'s (`create_branch` with placeholders the reviewing
+agent fills, `map_entity`). At most `PROPOSALS_PER_RUN` (3) new ones a run. `blocked()` skips a topic with an open,
+accepted or applied proposal under `CORPUS-MISSING:<QID>` or `NEW-BRANCH:<QID>`, and **never proposes again a topic
+rejected under either key** (no cool-down). An open proposal whose topic is no longer missing is withdrawn and its
+queued task cancelled; `branches review` withdraws only its own. Nothing creates a branch: `branches apply` does,
+after an agent's review and the owner's decision.
+
 
 ## The command
 
@@ -203,6 +233,8 @@ The page that shows the grades is in [The operations console](operations-console
 |---|---|---|
 | A cap, a weight, a sitelinks floor, a class | `completeness/rules.py`, and `QUIZ_VERSION` or `CORPUS_VERSION` | `make test`; the next runs rebuild (`run_job completeness_quiz --opt branches=france` for one branch now) |
 | A template | `quiz.queries()` and `quiz.parse()`, keeping one property a query and a `LIMIT` | time it against the largest branches (France, China, the United States) before merging |
+| How many proposals a run, which topics | `rules.PROPOSALS_PER_RUN`; `proposals.blocked()` | `tests/test_completeness_rewrites.py` (`ProposalTests`); ADR 0051 amended |
+| What a rewrite edit may change, or its review | `rewrite_edits.propose()`, `classify()`, `review_ops()`; the `REWRITE_EDIT` schema in `agentapi/schemas.py` | `RewriteEditTests`; the `fill-gaps` and `run-round` skills; ADR 0051 amended |
 | How grades enter priority, a rewrite's floor or cap | `waves.completeness_need()` / `GAP_RULES["completeness_need"]`; `rules.REWRITE_MIN_WEIGHT`, `REWRITE_MAX_ITEMS`; `COMPLETENESS_TASKS_PER_DAY` | `tests/test_completeness_rewrites.py`; ADR 0051 amended |
 | A scoring rule, a band, a tolerance | `rules.py` (`OUTCOME_SCORE`, `BANDS`, `tolerance`, the Jaccard floors) and `SCORING_VERSION`; `score.py` for a new outcome | `tests/test_completeness_score.py`; ADR 0051 amended for a band or a formula |
 | A corpus source | `rules.CORPUS_CLASSES` or `VITAL_PAGES`; a source that isn't Wikimedia needs its terms read and rated first ([Sources and terms](sources-and-terms.md)) | an ADR if the source is new |

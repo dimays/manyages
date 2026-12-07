@@ -1,17 +1,17 @@
 {
   "architecture": {"reviewed": "2026-12-03", "hash": "d69936b53063"},
-  "branch-governance": {"reviewed": "2026-11-28", "hash": "835e4243c6ea"},
-  "completeness": {"reviewed": "2026-12-03", "hash": "9a827ce79988"},
+  "branch-governance": {"reviewed": "2026-12-07", "hash": "835e4243c6ea"},
+  "completeness": {"reviewed": "2026-12-07", "hash": "4f152f7ffa06"},
   "content-model": {"reviewed": "2026-11-28", "hash": "022b0c5e22fc"},
-  "content-waves": {"reviewed": "2026-12-03", "hash": "eed512fab065"},
+  "content-waves": {"reviewed": "2026-12-07", "hash": "391c135e92df"},
   "evidence-and-fact-checking": {"reviewed": "2026-11-28", "hash": "ab80e8ed08c2"},
-  "glossary": {"reviewed": "2026-12-03", "hash": "5c18d24f44d0"},
+  "glossary": {"reviewed": "2026-12-07", "hash": "dc6aea6bcbae"},
   "ingestion": {"reviewed": "2026-12-03", "hash": "189ac8818b4f"},
   "operations": {"reviewed": "2026-12-03", "hash": "2901d7722512"},
-  "operations-console": {"reviewed": "2026-12-03", "hash": "90cb3e58f0bf"},
+  "operations-console": {"reviewed": "2026-12-07", "hash": "300cdf035733"},
   "publishing": {"reviewed": "2026-11-28", "hash": "47a7dae12985"},
   "revisions": {"reviewed": "2026-11-26", "hash": "9a093264afb7"},
   "sources-and-terms": {"reviewed": "2026-11-28", "hash": "8a15c595a667"},
   "this-guide": {"reviewed": "2026-12-03", "hash": "74ceeacecd6b"},
-  "work-queue-and-agents": {"reviewed": "2026-12-03", "hash": "c550757a2c9a"}
+  "work-queue-and-agents": {"reviewed": "2026-12-07", "hash": "cca6004236de"}
 }

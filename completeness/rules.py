@@ -62,6 +62,12 @@ GRADE_FRESH_DAYS = 14      # a grade older than this doesn't enter priority
 
 REWRITE_MIN_WEIGHT = 2.0   # a covered window's missed items must weigh this much together to queue a rewrite
 REWRITE_MAX_ITEMS = 10     # missed items a rewrite's payload names, heaviest first
+REWRITE_EDITS_MAX = 3      # edits of existing events one rewrite result may propose
+REWRITE_EDIT_EXPIRE_DAYS = 30  # a proposed edit no reviewer decided in this long expires
+
+# ── missing major topics as new-branch proposals ──
+
+PROPOSALS_PER_RUN = 3      # new CORPUS-MISSING proposals a full grading may make
 
 
 def tolerance(year: float | None) -> float:

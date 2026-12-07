@@ -23,6 +23,7 @@ urlpatterns = [
     path("queue", operations.queue),
     path("edits/check", operations.edits_check),
     path("edits/apply", operations.edits_apply),
+    path("rewrite-edits", operations.rewrite_edits),
     path("releases/check", operations.releases_check),
     path("releases/publish", operations.releases_publish),
     path("rounds", operations.rounds),

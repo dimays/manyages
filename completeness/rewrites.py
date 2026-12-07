@@ -68,10 +68,15 @@ def payload(g, ctx: dict, refs: dict) -> dict:
         "note": ("Leads from Wikidata (ADR 0051), never sources. Write events only for what pages you actually read support, "
                  "1–3 of the most important; report nothing_notable when none is sourceable. A missed item whose only "
                  "readable sources are browser_only: release with needs browser."),
+        "edits": ("You may instead propose `edits` of the events already in the window (`in_window`), at most 3: each changed "
+                  "claim cites a page GET policy lets agents read, with a verbatim excerpt; keep every existing cite and every "
+                  "well-cited fact unless a source contradicts it. An independent reviewer decides each edit; one that changes "
+                  "or removes existing text also waits for the owner. Nothing you propose is published by this task."),
     }
     p["instructions"] = ("Skill: .claude/skills/fill-gaps (the quiz section). This window is covered, but the branch misses the "
                          "quiz items in `quiz.missed`. Write 1–3 events for the most important of them that your own sources "
-                         "support (at least one not Wikipedia), or report that nothing notable is sourceable.")
+                         "support (at least one not Wikipedia), or propose edits of the window's events (`quiz.edits`), or "
+                         "report that nothing notable is sourceable.")
     return p
 
 
@@ -87,8 +92,11 @@ def run(*, now=None, per_day: int | None = None, dry_run: bool = False) -> dict:
     today = timezone.localtime(now).date()
     per_day = settings.COMPLETENESS_TASKS_PER_DAY if per_day is None else per_day
     counts, plan = Counter(), []
+    from . import rewrite_edits
+
+    expired = 0 if dry_run else rewrite_edits.expire(now)
     if runner.latest_full() is None:
-        return {"counts": {"no_fresh_run": 1}, "plan": []}
+        return {"counts": {"no_fresh_run": 1, **({"edits_expired": expired} if expired else {})}, "plan": []}
     with transaction.atomic():
         ctx = {"today": today}
         cands = candidates(today, ctx)
@@ -130,5 +138,7 @@ def run(*, now=None, per_day: int | None = None, dry_run: bool = False) -> dict:
             room -= 1
             plan.append(entry)
         counts["candidates"] = len(cands)
+        if expired:
+            counts["edits_expired"] = expired
         counts["queued"] = len(plan)
     return {"counts": dict(counts), "plan": plan}
