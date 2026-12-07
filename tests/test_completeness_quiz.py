@@ -88,3 +88,27 @@ class Corpus(SimpleTestCase):
         self.assertTrue(t.major)
         self.assertEqual(t.parts, ["Q42834"])
         self.assertEqual(corpus.cap(topics)[0].qid, "Q2277")
+
+
+class Templates(SimpleTestCase):
+    def test_older_branches_ask_about_less_famous_people(self):
+        old, new = quiz.queries("Q7462", 960, 1279), quiz.queries("Q142", 987, 2026)
+        self.assertIn(f"?sl >= {rules.MIN_SITELINKS['person_old']}", old["person_citizen"])
+        self.assertIn(f"?sl >= {rules.MIN_SITELINKS['person']}", quiz.queries("Q155", 1822, 2026)["person_citizen"])
+        self.assertIn("P2348", new["event_period"])
+
+    def test_signatory_keeps_only_small_treaties(self):
+        q = quiz.queries("Q155", 1822, 2026)["event_signatory"]
+        self.assertIn("COUNT(DISTINCT ?s)", q)
+        self.assertIn(f"?n <= {rules.MAX_SIGNATORIES}", q)
+
+    def test_linked_people_and_events(self):
+        rows = [row("Q1", "", 40, cls="http://www.wikidata.org/entity/Q5", born="1280-01-01T00:00:00Z", died="1337-01-01T00:00:00Z"),
+                row("Q2", "", 30, cls="http://www.wikidata.org/entity/Q178561", date="1235-01-01T00:00:00Z")]
+        cands = quiz.parse("linked", rows, "Q184536")
+        self.assertEqual([(c.qid, c.kind) for c in cands], [("Q1", "person"), ("Q2", "event")])
+        self.assertEqual([c.qid for c in quiz.choose(cands, 1235, 1610)], ["Q2", "Q1"])
+        self.assertIn("wd:Q5", quiz.linked_query(["Q1"]))
+
+    def test_new_bands(self):
+        self.assertEqual([rules.letter(s, 10) for s in (90, 89.9, 80, 70, 60, 59.9)], ["A", "B", "B", "C", "D", "F"])

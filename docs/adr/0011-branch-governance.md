@@ -1,6 +1,6 @@
 # 0011 — Branch governance: rules propose, people decide, applying is mechanical
 
-**Status:** accepted (November 2026); amended by [0021](0021-the-cutover.md); amended by [0022](0022-ingestion-tuning.md); refined by [0026](0026-content-waves.md) (content waves)
+**Status:** accepted (November 2026); amended by [0021](0021-the-cutover.md); amended by [0022](0022-ingestion-tuning.md); refined by [0026](0026-content-waves.md) (content waves); refined by [0051](0051-completeness-quizzes-and-grades.md) (missing major topics as new-branch proposals)
 
 ## Context
 
