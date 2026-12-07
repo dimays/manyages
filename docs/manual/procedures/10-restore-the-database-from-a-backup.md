@@ -54,7 +54,7 @@ together.
 6. Show the release pointer:
 
    ```bash
-   heroku run python manage.py storage status -a humanitributary-staging
+   heroku run -a humanitributary-staging -- python manage.py storage status
    ```
 
    Make sure that you know the version that the pointer names.

@@ -290,11 +290,11 @@ heroku logs --tail -a humanitributary-staging                  # web, worker, re
 heroku ps -a humanitributary-staging                           # dynos and their state
 heroku releases -a humanitributary-staging                     # each deploy; heroku releases:output shows a release phase's log
 heroku ps:scale worker=0 -a humanitributary-staging            # stop collection (1 starts it again; Basic: $7 a month)
-heroku run python manage.py createsuperuser -a humanitributary-staging       # the owner types the password
-heroku run python manage.py agent_token create <name> --scope <kind> -a humanitributary-staging
+heroku run -a humanitributary-staging -- python manage.py createsuperuser       # the owner types the password
+heroku run -a humanitributary-staging -- python manage.py agent_token create <name> --scope <kind>
 heroku pg:info -a humanitributary-staging                      # size against the plan's 10 GB
-heroku run python manage.py publish --check -a humanitributary-staging       # the release gates, writing nothing
-heroku run python manage.py publish -a humanitributary-staging               # a release in the S3 releases bucket
+heroku run -a humanitributary-staging -- python manage.py publish --check       # the release gates, writing nothing
+heroku run -a humanitributary-staging -- python manage.py publish               # a release in the S3 releases bucket
 ```
 
 To deploy a branch to staging by hand (the dashboard's Deploy tab, "Manual deploy", does the same): `git push

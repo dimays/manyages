@@ -40,7 +40,7 @@ gate fails, it writes nothing.
 1. Do the release gates and see the change report. This command writes nothing:
 
    ```bash
-   heroku run python manage.py publish --check -a humanitributary-staging
+   heroku run -a humanitributary-staging -- python manage.py publish --check
    ```
 
    Make sure that the output says `Every release gate passes`.
@@ -49,7 +49,7 @@ gate fails, it writes nothing.
 3. Publish the release:
 
    ```bash
-   heroku run python manage.py publish --notes "<what this release adds>" --actor human:<your user name> -a humanitributary-staging
+   heroku run -a humanitributary-staging -- python manage.py publish --notes "<what this release adds>" --actor human:<your user name>
    ```
 
    Make sure that the output names a new version.

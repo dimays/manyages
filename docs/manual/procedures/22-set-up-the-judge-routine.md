@@ -20,7 +20,7 @@ Do this procedure one time.
 1. Make the token of the judge, and copy the token into your password manager:
 
    ```bash
-   heroku run python manage.py agent_token create quiz-judge --scope judge_quiz --by human:<your user name> -a humanitributary-staging
+   heroku run -a humanitributary-staging -- python manage.py agent_token create quiz-judge --scope judge_quiz --by human:<your user name>
    ```
 
    Make sure that the token has only the scope `judge_quiz`.

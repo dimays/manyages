@@ -23,7 +23,7 @@ A paused job is not a problem. The Dashboard and `/healthz` show it as paused. T
 4. Show the job registry from the command line:
 
    ```bash
-   heroku run python manage.py run_jobs --list -a humanitributary-staging
+   heroku run -a humanitributary-staging -- python manage.py run_jobs --list
    ```
 
    Make sure that the job shows as paused.

@@ -24,7 +24,7 @@ on a site that did not refuse the job.
 2. Write the report:
 
    ```bash
-   heroku run python manage.py evidence_coverage -a humanitributary-staging
+   heroku run -a humanitributary-staging -- python manage.py evidence_coverage
    ```
 
    Make sure that the report has a table for each task kind, region and era.
@@ -39,7 +39,7 @@ on a site that did not refuse the job.
 7. Show the unrated domains:
 
    ```bash
-   heroku run python manage.py unrated_domains -a humanitributary-staging
+   heroku run -a humanitributary-staging -- python manage.py unrated_domains
    ```
 
    Make sure that you have the list of domains with the most tasks. Give each a tier only after you read its terms.

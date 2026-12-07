@@ -33,7 +33,7 @@ database.
 1. Write the pointer:
 
    ```bash
-   heroku run python manage.py publish --rollback <version> --actor human:<your user name> -a humanitributary-staging
+   heroku run -a humanitributary-staging -- python manage.py publish --rollback <version> --actor human:<your user name>
    ```
 
    Make sure that the command gives no error.

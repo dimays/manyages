@@ -36,7 +36,7 @@ To review and publish without the skill, use procedures [02](02-review-drafts-an
 2. Show the agent tokens:
 
    ```bash
-   heroku run python manage.py agent_token list -a humanitributary-staging
+   heroku run -a humanitributary-staging -- python manage.py agent_token list
    ```
 
    Make sure that each round token has `"revoked": false` and the correct scope.

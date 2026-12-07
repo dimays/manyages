@@ -72,8 +72,8 @@ run stays in the run history. `/healthz` shows the job with the state `dismissed
 To run a job from the command line, use `manage.py run_job`. It runs the job now. It also runs a job that an operator paused:
 
 ```bash
-heroku run python manage.py run_job <name> -a humanitributary-staging
-heroku run python manage.py run_job <name> --feed "<feed name>" -a humanitributary-staging
+heroku run -a humanitributary-staging -- python manage.py run_job <name>
+heroku run -a humanitributary-staging -- python manage.py run_job <name> --feed "<feed name>"
 ```
 
 Make sure that the last line of the output for each run says `ok` or `partial`.
