@@ -9,6 +9,9 @@ covers:
   - tests/test_completeness_quiz.py
   - tests/test_completeness_score.py
   - tests/test_completeness_rewrites.py
+  - tests/test_completeness_judge.py
+  - .claude/skills/judge-quiz/SKILL.md
+  - .claude/skills/eval-completeness/SKILL.md
 ---
 
 The content waves ([Content waves](content-waves.md)) find windows where a branch is silent. They can't say whether
@@ -34,7 +37,7 @@ comes from them, so they carry no Revision trigger ([Revisions](revisions.md)).
 | `EvalRun` | One grading of the live release: scope (`full`, or `branch:<slugs>`), the release version, the quiz and scoring versions, counts, and a summary (letters, the site-wide score, branches without a quiz). |
 | `BranchGrade` | A branch's grade in a run: score (null when ungraded), letter, items, outcomes counted, and the previous full run's score. Kept for every run. |
 | `ItemResult` | One item's answer in a run: outcome, its score, how it matched (`qid`, `label`, `title_date`, `judged`), the matched entry, and for residue up to 3 candidates. Kept for the newest `KEEP_RESULT_RUNS` (8) runs. |
-| `Judgment` | An LLM judge's verdict on a residue item, keyed by the item and a hash of the candidates as the judge saw them (task kind `judge_quiz`, once it lands). |
+| `Judgment` | An LLM judge's verdict on a residue item, keyed by the item and a hash of the candidates as the judge saw them (task kind `judge_quiz`, below). |
 | `TopicMapping` | A corpus topic's status in a run (`present`, `split`, `merged`, `mentioned`, `missing`), the branches that hold it and the rule that decided. |
 
 Every number is in `completeness/rules.py`, with `QUIZ_VERSION`, `SCORING_VERSION` and `CORPUS_VERSION`: changing a
@@ -144,6 +147,22 @@ rules' proposals ([Branch governance](branch-governance.md), AGENTS.md rule 12).
 A run scoped to some branches (`completeness run --branch france,japan`, or the job's `branches` option) grades only
 those and skips the corpus; priority reads only full runs.
 
+## The LLM judge
+
+What a deterministic match can't settle (residue) goes to an LLM, through the queue, under a cap
+(`completeness/judge.py`). After a **full** run, `queue()` collects the run's residue items that have no judgment
+for their current candidates (`pending()`), heaviest first, leaves out those already in an open `judge_quiz` task,
+and batches the rest, `JUDGE_ITEMS_PER_TASK` (25) a task, at most `COMPLETENESS_JUDGE_TASKS_PER_DAY` (2) new a day
+(priority 5, below every content task). Each item carries its question and answer and up to 3 candidates from the
+snapshot (id, branch, title, dates, text cut to `JUDGE_TEXT_CHARS`), and the `hash` of exactly that
+(`score.candidates_hash`).
+
+The `judge-quiz` skill reads only the payload and fetches nothing; `covered` names the candidate that states the
+answer. The agent API's applier (`agentapi/apply.py` → `judge.apply`) stores each verdict as a `Judgment` keyed by
+the item and the hash, refusing an item or entry the task didn't offer. The next grading uses it (`method`
+`judged`; covered scores 1.0, not covered 0, and a not-covered residue counts as a miss for priority and rewrites)
+until the candidates change, when the item is asked again. At the defaults that is at most 50 short items a day.
+
 ## Grades in the order of work
 
 Grades reach the agents' work in two ways, both deterministic.
@@ -218,7 +237,7 @@ after an agent's review and the owner's decision.
 - `report [--branch <slug>] [--json]`: the newest run (the site score, letters, the weakest branches), or one
   branch's items and outcomes;
 - `quiz --branch <slug> [--rebuild]`: a branch's quiz, rebuilt from Wikidata first with `--rebuild`;
-- `run [--branch …]`: grade now (the job, once);
+- `run [--branch …]`: grade now (the job, once, judge tasks included for a full run);
 - `dryrun --snapshot content.json --branch slug=QID … [--corpus] [--out report.json]`: **no database**. Quizzes from
   Wikidata for the named branches and anchors, graded on a snapshot file; with `--corpus`, the corpus built and mapped
   too, each branch's main item taken from its first Wikipedia citation (there are no `BranchEntity` rows without a
@@ -226,6 +245,17 @@ after an agent's review and the owner's decision.
   `evidence/publishers.py`; titles are cached in a JSON file (`--titles-cache`).
 
 The page that shows the grades is in [The operations console](operations-console.md#completeness).
+
+## The skills
+
+- `.claude/skills/eval-completeness/`: for the owner's sessions. Reads stored grades (the console, `completeness
+  report`) or runs a dry run on a snapshot for a few branches, and reports letters, scores, the heaviest misses and
+  the corpus mapping; never grades with an LLM, never runs the whole site's quizzes in a dry run.
+- `.claude/skills/judge-quiz/`: the `judge_quiz` tasks (above). It runs **on its own**, not in the daily round (the
+  owner's decision): a daily cloud routine in the `manyages-work` environment at 09:30 UTC, after the round and the
+  grading, following the skill's "The daily routine" (check the token's scope, claim and complete at most 2 tasks,
+  summarize), with its own token scoped to `judge_quiz` only, `MANYAGES_TOKEN_JUDGE`. The owner makes the token and
+  the routine (manual procedure 22); the code makes neither.
 
 ## Changing it
 

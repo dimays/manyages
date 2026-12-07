@@ -227,7 +227,7 @@ rather than making a duplicate.
 
 ## The kinds of task
 
-`AgentTask.Kind` has eight kinds. Six are queued by jobs; two exist only for
+`AgentTask.Kind` has nine kinds. Seven are queued by jobs; two exist only for
 people or agents to queue by hand with `tasks add`.
 
 | Kind | Queued by | Dedupe key | Priority | Target | Skill |
@@ -239,6 +239,7 @@ people or agents to queue by hand with `tasks add`.
 | `audit` | `governance/review.py`, for THIN findings | `thin:<branch slug>` | 15 | `target_entry` (the branch) | none |
 | `map_branch_entities` | `ingest/routing.py` (`job:seed_branch_entities`, weekly) | `branch:<slug>` | 1 | `target_entry` (the branch) | `map-branch-entities` |
 | `fill_gap` | `governance/waves.py` (`job:gap_waves`, daily); `completeness/rewrites.py` (`job:completeness_rewrites`, daily: covered windows that miss quiz items, ADR 0051) | `gap:<branch slug>:<from>:<to>`; `quiz:<branch slug>:<from>:<to>` | 10–69: ten per wave (W1 60–69 … W6 10–19) plus the branch's importance (its completeness need included) | `target_entry` (the branch) | `fill-gaps` |
+| `judge_quiz` | `completeness/judge.py` (`job:completeness_score`, daily: the residue a deterministic match can't settle, ADR 0051) | `judge:<run>:<first item>` | 5 | none (the payload names the items) | `judge-quiz` |
 | `enrich` | nothing (by hand) | | | | none |
 | `recheck_citation` | nothing (by hand) | | | | none |
 
@@ -399,6 +400,22 @@ Wikidata, keep only items the branch is about (not a disambiguation page, not
 a predecessor that ended early in the span, not a place for a state), and
 prefer an empty list to a wrong item. See [ingestion](ingestion.md).
 
+### judge_quiz
+
+Built by `completeness/judge.py` after a full completeness grading
+([Completeness](completeness.md#the-llm-judge)): `run`, `release`, `items` (up
+to 25: each with `item`, its `branch`, `question`, `answer` (label, QID, kind,
+dates, Wikipedia title), up to 3 `candidates` from the snapshot (`id`,
+`branch`, `title`, `y`, `end`, `text` cut to 400 characters) and the `hash` of
+what the judge sees), and `instructions`. The agent reads only the payload and
+fetches nothing; it completes with `{"verdicts": [{"item", "verdict":
+"covered" | "not_covered", "entry", "note"}]}`, and the API stores each as a
+completeness `Judgment` (evaluation data: nothing canonical is written). At
+most `COMPLETENESS_JUDGE_TASKS_PER_DAY` (2) new a day; an item already in an
+open task waits for it. The `judge-quiz` skill's own daily cloud routine does
+them, with a token scoped to `judge_quiz` only (`MANYAGES_TOKEN_JUDGE`); the
+round never claims them (ADR 0051, manual procedure 22).
+
 ## The tasks command
 
 `work/management/commands/tasks.py` is the owner's way into the queue from
@@ -445,6 +462,7 @@ printing a value; `tests/test_agent_env.py` holds every skill's helper to it.
 | `verify-stale-claims` | `verify_claim` from ingestion | The dead-link and changed-page cases (archived copies, replacements, re-recording `supports` to stamp a new hash) and suggested second sources (read each, add it as evidence only if it explicitly supports the claim, list it in `suggestions.accepted` or `rejected`). |
 | `review-branch-proposals` | `review_branch_proposal` | What to ask of each rule; fill every `needs_agent` field; accept with the operations (for the owner's `branches apply`) or reject with a note. |
 | `fill-gaps` | `fill_gap` | Claim; read the window, the events around it and the pointers (and, from completeness, `quiz_misses` or `quiz.missed`: leads, never sources); check duplicates with `GET search`; write 1–3 events in SCHEMA style on the branch's id prefix (titles ≤ 60, verbatim excerpts, contested claims attributed, a non-Wikipedia source each), or complete `nothing_notable` with what was read. |
+| `judge-quiz` | `judge_quiz` | Claim; for each item, decide from its candidates' text alone (fetch nothing) whether one states the answer: `covered` with that `entry`, else `not_covered` with a note; be strict; complete every item. |
 | `map-branch-entities` | `map_branch_entities` | Claim; read the payload's variants and cited articles; look the candidates up on Wikidata with the honest User-Agent; keep only items the branch is about (the polity, faith, movement or organization; a group's member states as `member`), never a disambiguation page, a predecessor or a namesake place; complete with up to 20 items or an empty list and a note. |
 | `run-round` | a whole round | The daily routine's skill ([rounds](#rounds)): the settings first (stop when paused), `GET queue`, a plan by value (gaps, then `map_branch_entities`, `write_event`, `verify_claim`) and the round size, `POST rounds`, role agents with the four skills above, fresh reviewers in batches of at most 40 drafts who read every cited page and write the edit file, `edits/check` then `edits/apply`, `releases/check` then `releases/publish` when everything passes, the round recorded, a summary posted. It carries the review rounds' hard-won rules and the browser-only rule (no agent reads a `browser_only` source with any tool, desktop or cloud; a draft resting on one only is held for the owner's Review page). |
 
@@ -585,6 +603,7 @@ results, so `process` reads `result.entry` unchanged.
 | `audit` | `events`: up to 30 events | Each created as for `write_event`; the slugs go in `result.entries`. |
 | `verify_claim` | `claim`, `evidence` (`url`, `stance`, optional `claim` for a part, `excerpt`, `method`, `title`, `found`), optional `suggestions`, `proposed_text`, `note` | Each row through `record_evidence()` on the claim or one of its entry's claims; `SuggestedSource` rows marked `accepted` or `rejected`. `proposed_text` is stored, not applied. |
 | `review_branch_proposal` | `decision` (`accept` with `operations`, or `reject`), `proposal`, `note` | Reject: recorded on the proposal. Accept: the operations are checked and stored on the proposal with status `accepted`, for the owner's `branches apply`. |
+| `judge_quiz` | `verdicts` (1 to 50: `item`, `verdict` `covered` or `not_covered`, `entry` (required for `covered`, one of the item's candidates), `note`) | A completeness `Judgment` per verdict, keyed by the item and the payload's hash (`completeness.judge.apply`); an item or entry the task didn't offer is an `ApplyError`. |
 | `map_branch_entities` | `branch`, `entities` (`qid`, `role`, `label`; up to 20) | A `BranchEntity` per item, and a stub `Entity` for a QID not yet fetched. |
 | `fill_gap` | `decision`: `written` (with `events`, 1 to 3, and/or, for a completeness rewrite only, `edits`, 1 to 3: `entry`, `fields`, `add_cites` with excerpts, `reason`) or `nothing_notable` (with a `note` of at least 20 characters, and no events); optional `sources_read` | Each event must be on the task's branch and inside its window (else `ApplyError`), then is created as for `write_event`; the slugs go in `result.entries`. `nothing_notable` writes nothing. | A quiz task's `edits` become completeness `RewriteEdit` rows (`completeness.rewrite_edits.propose`: the task's branch and window, every added cite `may_fetch`, no cite removed); nothing canonical changes until a reviewer decides them.
 

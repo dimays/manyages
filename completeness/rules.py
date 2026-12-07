@@ -69,6 +69,11 @@ REWRITE_EDIT_EXPIRE_DAYS = 30  # a proposed edit no reviewer decided in this lon
 
 PROPOSALS_PER_RUN = 3      # new CORPUS-MISSING proposals a full grading may make
 
+# ── the LLM judge (task kind judge_quiz) ──
+
+JUDGE_ITEMS_PER_TASK = 25
+JUDGE_TEXT_CHARS = 400     # each candidate's text, cut to this, in the payload
+
 
 def tolerance(year: float | None) -> float:
     """How far an entry's date may be from the item's and still match: wider as the date gets older."""

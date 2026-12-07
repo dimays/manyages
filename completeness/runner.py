@@ -135,6 +135,11 @@ def run(*, fetcher=None, branches: list[str] | None = None, counts=None, now=Non
         r.counts = {"titles": len(qmap), "items": summary["items"], "graded": summary["graded"]}
         r.finished_at = timezone.now()
         r.save(update_fields=["summary", "counts", "finished_at"])
+        if not branches:
+            from . import judge
+
+            r.counts.update(judge.queue(r, idx, now=now))
+            r.save(update_fields=["counts"])
     if counts is not None:
         counts.update({"items": summary["items"], "graded": summary["graded"], "pruned": prune()})
     return r

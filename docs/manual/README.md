@@ -104,3 +104,4 @@ script. Write a comment that tells why.
 | 19 | [Review the items that need a person](procedures/19-review-the-items-that-need-a-person.md) |
 | 20 | [Move to the new variable names](procedures/20-move-to-the-new-variable-names.md) |
 | 21 | [Review the pictures for events](procedures/21-review-event-images.md) |
+| 22 | [Set up the judge routine](procedures/22-set-up-the-judge-routine.md) |
