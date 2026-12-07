@@ -174,6 +174,23 @@ def second_source_(ctx):
     second_source.run_second_source(ctx)
 
 
+@job("completeness_corpus", interval=WEEK, tags="completeness")
+def completeness_corpus(ctx):
+    """Builds the site-wide corpus of topics from Wikidata classes and Wikipedia's Vital articles (completeness/corpus.py, ADR 0051)."""
+    from completeness import corpus
+
+    corpus.run(ctx, now=timezone.now())
+
+
+@job("completeness_quiz", interval=DAY, tags="completeness")
+def completeness_quiz(ctx):
+    """Rebuilds the quizzes of the branches whose quiz is oldest, from their mapped Wikidata items (completeness/quiz.py, ADR 0051)."""
+    from completeness import quiz
+
+    now = timezone.now()
+    quiz.run(ctx, now=now, today=timezone.localtime(now).date())
+
+
 @job("gap_waves", interval=DAY, tags="waves")
 def gap_waves(ctx):
     """Finds the gaps in each branch's windows for the content waves (governance/waves.py), queues fill_gap tasks and advances the active wave."""

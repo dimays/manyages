@@ -64,6 +64,7 @@ TAGS = {
     "fact-check": "checks citations and claims, and queues verify_claim tasks",
     "governance": "branch structure: the metrics, the rules and their proposals",
     "waves": "content waves: gaps in each branch's windows and fill_gap tasks",
+    "completeness": "completeness: quizzes and a corpus from Wikidata, and the live release graded against them (ADR 0051)",
     "maintenance": "set-up and upkeep: seeding sources and branches, refreshing cached facts",
 }
 

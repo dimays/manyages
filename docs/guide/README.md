@@ -22,12 +22,13 @@ guide-index` rewrites it):
 6. [Evidence and fact checking](evidence-and-fact-checking.md): How every statement on the timeline is tied to the pages that support it, how its status and confidence are computed, when it is re-read, and the daily sweep that keeps the whole base honest.
 7. [Branch governance](branch-governance.md): How fixed rules measure every branch and propose splits, merges, end dates and new branches, how a proposal is kept from flapping, and how an agent's decision is applied, rejected or reverted.
 8. [Content waves](content-waves.md): How the timeline is deepened round after round, working backward from today, by measuring every branch window by window, queueing the gaps as fill_gap tasks under a daily cap, and moving on to older history when a wave is nearly done.
-9. [Revisions](revisions.md): How every change to canonical content is recorded with who made it, why and for which task, how the database refuses changes that skip that, and how to read the log.
-10. [Publishing](publishing.md): How published content leaves Postgres as a versioned static snapshot, the gates a release must pass, how the page is built from it, and the round trip (DB → snapshot → DB) that proves nothing is lost; the legacy files are frozen since the cutover.
-11. [Operations](operations.md): How to set the platform up on a laptop, run its jobs on a schedule, tell whether it is healthy, what is and isn't backed up, and what to do when something goes wrong.
-12. [The operations console](operations-console.md): The staff-only pages under /ops/, modeled on an orchestrator's console: a Dashboard that says whether anything is wrong, the content made day to day from fetched to published, the jobs with their tags and run histories, every run with its log, the agents' queues, the releases, the docs rendered, and the few audited actions operators take from them.
-13. [How this guide stays true](this-guide.md): How the guide, the ADRs and the gate keep the docs in step with the code, and what blocks a commit or a pull request when they drift.
-14. [Glossary](glossary.md): Every term the guide uses, in a sentence or two, with the chapter that explains it.
+9. [Completeness](completeness.md): How each branch gets a quiz from Wikidata and the site a corpus of the topics a history of the world must hold, both built by deterministic jobs from allowed sources only, so the live release can be graded against them.
+10. [Revisions](revisions.md): How every change to canonical content is recorded with who made it, why and for which task, how the database refuses changes that skip that, and how to read the log.
+11. [Publishing](publishing.md): How published content leaves Postgres as a versioned static snapshot, the gates a release must pass, how the page is built from it, and the round trip (DB → snapshot → DB) that proves nothing is lost; the legacy files are frozen since the cutover.
+12. [Operations](operations.md): How to set the platform up on a laptop, run its jobs on a schedule, tell whether it is healthy, what is and isn't backed up, and what to do when something goes wrong.
+13. [The operations console](operations-console.md): The staff-only pages under /ops/, modeled on an orchestrator's console: a Dashboard that says whether anything is wrong, the content made day to day from fetched to published, the jobs with their tags and run histories, every run with its log, the agents' queues, the releases, the docs rendered, and the few audited actions operators take from them.
+14. [How this guide stays true](this-guide.md): How the guide, the ADRs and the gate keep the docs in step with the code, and what blocks a commit or a pull request when they drift.
+15. [Glossary](glossary.md): Every term the guide uses, in a sentence or two, with the chapter that explains it.
 <!-- chapters:end -->
 
 ## The rule
