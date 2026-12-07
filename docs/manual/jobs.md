@@ -62,11 +62,11 @@ The tag in the table is the group of the job in `ingest/job_defs.py`: `set-up`, 
 ## Commands
 
 ```bash
-heroku run python manage.py run_jobs --list -a humanitributary-staging     # each job, its interval, when it is due, paused or not
-heroku run python manage.py run_job <name> -a humanitributary-staging      # one job now, due or not, paused or not
-heroku run python manage.py run_job <name> --feed "<feed name>" -a humanitributary-staging   # one feed of a feed job
-heroku run python manage.py digest -a humanitributary-staging              # the runs of the last 24 hours, the queue, the signals
-heroku run python manage.py evidence_coverage -a humanitributary-staging   # the share of tasks with a stored non-Wikipedia source
+heroku run -a humanitributary-staging -- python manage.py run_jobs --list     # each job, its interval, when it is due, paused or not
+heroku run -a humanitributary-staging -- python manage.py run_job <name>      # one job now, due or not, paused or not
+heroku run -a humanitributary-staging -- python manage.py run_job <name> --feed "<feed name>"   # one feed of a feed job
+heroku run -a humanitributary-staging -- python manage.py digest              # the runs of the last 24 hours, the queue, the signals
+heroku run -a humanitributary-staging -- python manage.py evidence_coverage   # the share of tasks with a stored non-Wikipedia source
 ```
 
 > **CAUTION:** Do not run `link_health` or `second_source` two times within one day. A second `link_health` run can

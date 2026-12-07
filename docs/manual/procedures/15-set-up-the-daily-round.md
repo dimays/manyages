@@ -18,13 +18,13 @@ Do this procedure one time. After that, the routine starts one round each day ([
 
    ```bash
    A="-a humanitributary-staging"; B="--by human:<your user name>"
-   heroku run python manage.py agent_token create round-recorder  --scope round               $B $A
-   heroku run python manage.py agent_token create round-writer    --scope write_event         $B $A
-   heroku run python manage.py agent_token create round-filler    --scope fill_gap            $B $A
-   heroku run python manage.py agent_token create round-verifier  --scope verify_claim        $B $A
-   heroku run python manage.py agent_token create round-mapper    --scope map_branch_entities $B $A
-   heroku run python manage.py agent_token create round-reviewer  --scope review              $B $A
-   heroku run python manage.py agent_token create round-publisher --scope publish             $B $A
+   heroku run $A -- python manage.py agent_token create round-recorder  --scope round $B
+   heroku run $A -- python manage.py agent_token create round-writer    --scope write_event $B
+   heroku run $A -- python manage.py agent_token create round-filler    --scope fill_gap $B
+   heroku run $A -- python manage.py agent_token create round-verifier  --scope verify_claim $B
+   heroku run $A -- python manage.py agent_token create round-mapper    --scope map_branch_entities $B
+   heroku run $A -- python manage.py agent_token create round-reviewer  --scope review $B
+   heroku run $A -- python manage.py agent_token create round-publisher --scope publish $B
    ```
 
    Make sure that you have seven tokens in the password manager.
@@ -34,7 +34,7 @@ Do this procedure one time. After that, the routine starts one round each day ([
 2. Show the tokens:
 
    ```bash
-   heroku run python manage.py agent_token list -a humanitributary-staging
+   heroku run -a humanitributary-staging -- python manage.py agent_token list
    ```
 
    Make sure that each of the seven names has the scope of the table in [the daily round](../daily-round.md#the-tokens).

@@ -38,7 +38,7 @@ time, pause it ([procedure 06](06-pause-and-resume-a-job.md)).
 9. Show the job registry from the command line:
 
    ```bash
-   heroku run python manage.py run_jobs --list -a humanitributary-staging
+   heroku run -a humanitributary-staging -- python manage.py run_jobs --list
    ```
 
    Make sure that the job shows as archived.

@@ -61,7 +61,7 @@ request goes through `ingest.http.Fetcher`, which obeys the policy.
 2. Run the seed job now, so that it makes the new `Publisher` and `Feed` rows:
 
    ```bash
-   heroku run python manage.py run_job seed_sources -a humanitributary-staging
+   heroku run -a humanitributary-staging -- python manage.py run_job seed_sources
    ```
 
    Make sure that the output says `ok`.
@@ -70,7 +70,7 @@ request goes through `ingest.http.Fetcher`, which obeys the policy.
 4. Show each feed and its policy:
 
    ```bash
-   heroku run python manage.py digest --sources -a humanitributary-staging
+   heroku run -a humanitributary-staging -- python manage.py digest --sources
    ```
 
    Make sure that the new feed shows as on, with the policy `allowed`.

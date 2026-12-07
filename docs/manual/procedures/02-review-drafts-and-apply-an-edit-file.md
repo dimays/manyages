@@ -59,7 +59,7 @@ one transaction, or none of them.
 14. If you do not need the token of the reviewer again, revoke it:
 
     ```bash
-    heroku run python manage.py agent_token revoke <reviewer name> -a humanitributary-staging
+    heroku run -a humanitributary-staging -- python manage.py agent_token revoke <reviewer name>
     ```
 
     Make sure that the output says `revoked agent:<reviewer name>`.

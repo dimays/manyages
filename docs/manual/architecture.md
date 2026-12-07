@@ -284,7 +284,7 @@ sequenceDiagram
 
 ## Sequence: rollback
 
-This diagram shows a rollback from the console. `heroku run python manage.py publish --rollback <version>` does the
+This diagram shows a rollback from the console. `heroku run -a humanitributary-staging -- python manage.py publish --rollback <version>` does the
 same steps in a one-off dyno.
 
 ```mermaid

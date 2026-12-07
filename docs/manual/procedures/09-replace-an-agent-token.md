@@ -18,7 +18,7 @@ when you make it.
 1. Show the tokens that exist:
 
    ```bash
-   heroku run python manage.py agent_token list -a humanitributary-staging
+   heroku run -a humanitributary-staging -- python manage.py agent_token list
    ```
 
    Make sure that you know the name and the scopes of the old token.
@@ -27,7 +27,7 @@ when you make it.
 3. Make the new token with the same scopes:
 
    ```bash
-   heroku run python manage.py agent_token create writer-2 --scope write_event --by human:<your user name> -a humanitributary-staging
+   heroku run -a humanitributary-staging -- python manage.py agent_token create writer-2 --scope write_event --by human:<your user name>
    ```
 
    Make sure that the output shows the token, which starts with `hta_`.
@@ -50,7 +50,7 @@ when you make it.
 9. Revoke the old token:
 
    ```bash
-   heroku run python manage.py agent_token revoke <old name> -a humanitributary-staging
+   heroku run -a humanitributary-staging -- python manage.py agent_token revoke <old name>
    ```
 
    Make sure that the output says `revoked agent:<old name>`.

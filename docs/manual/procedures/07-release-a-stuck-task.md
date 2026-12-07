@@ -31,7 +31,7 @@ A task is stuck when its status is `claimed` but no agent does the work. The lea
 The agent command can release a task in the name of its holder:
 
 ```bash
-heroku run python manage.py tasks release <id> --agent agent:<holder name> --defer-minutes 0 -a humanitributary-staging
+heroku run -a humanitributary-staging -- python manage.py tasks release <id> --agent agent:<holder name> --defer-minutes 0
 ```
 
 Make sure that the output shows the task with the status `queued` and `"not_before": null`.
