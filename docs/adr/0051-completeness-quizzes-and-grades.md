@@ -156,7 +156,7 @@ is reused until those entries change. A verdict is evaluation data, never a fact
 `manyages-work` environment follows the `judge-quiz` skill's routine section (claim `judge_quiz` tasks until none
 is left or 2 are done, complete each, report), with its own token scoped to `judge_quiz` only
 (`MANYAGES_TOKEN_JUDGE`). It is scheduled after the day's grading, so the tasks it finds are fresh. The owner makes
-the token and the routine (manual procedure 15); nothing in the code does. Until the routine runs, residue counts 0.
+the token and the routine (manual procedure 22: the token `quiz-judge`, the variable, the routine at 09:30 UTC); nothing in the code does. Until the routine runs, residue counts 0.
 
 ### Targeted rewrites (`completeness/rewrites.py`, job `completeness_rewrites`)
 
