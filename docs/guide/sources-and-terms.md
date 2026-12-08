@@ -208,11 +208,13 @@ ADR 0013, since archive.org has no verdict entry. "Fetched by" names the job or 
 | Smithsonian Open Access | Search with a key; store metadata only. | CC0 metadata; an api.data.gov key. |
 | Europeana | Search with a key in a header; metadata only. | Metadata CC0, media per `edm:rights`; personal key for non-production only. |
 | World Bank Indicators | Reasonable volume; attribute "The World Bank: <dataset>: <source>". | CC BY 4.0. |
+| News outlets of ratings batch 5 (PBS NewsHour, Global News, InSight Crime, Korea Herald, Focus Taiwan, Ukrinform, Meduza, SVT, Arab News, Middle East Eye, allAfrica) | Their RSS feeds every 120 minutes (`rss`, `max_items` 40), and their article pages for evidence. Wire copy they carry counts as the wire's. | Terms bar reproduction or commercial use only, or the publisher's `Content-Signal: ai-input=yes` (SVT, Focus Taiwan); robots.txt allows our bot ([ADR 0053](../adr/0053-news-outlet-ratings.md)). |
+| VOA language services (Persian, Russian, Ukrainian, Mandarin, Korean, Dari, Pashto, Kurdish, in English) | Their RSS feeds every 120 minutes (`rss`). Skip items credited to AP, AFP or Reuters. | Public domain (VOA terms); its English regional desks stopped in March 2025. |
 | UN News, UN press releases | Headline, date and link only, if ever enabled. Feeds seeded disabled; publishers `browser_only`. | un.org terms: personal, non-commercial use, no right to compile; Crawl-delay 10. |
 | UNESCO World Heritage list RSS | Headline and link only, if ever enabled. Feed seeded disabled; publisher `browser_only`. | robots.txt `Content-Signal: ai-train=no, use=reference`; tdmrep.json `tdm-reservation: 1`. |
 | The Guardian | Nothing. Citation only. | Open Platform terms 6(g) and 5. |
 | BBC News | Nothing. Links only. | Terms of use §15; robots.txt bans TDM and AI. |
-| NPR | Nothing. Links only. | Feed copyright: for personal use only. |
+| NPR | Nothing. Links only. | Feed copyright: for personal use only; robots.txt bars Claude's agents (batch 5). |
 | Al Jazeera | Nothing. Links only. | robots.txt notice. |
 | Associated Press | Nothing. Links only. | No public feed or API; robots.txt disallows its feeds. |
 | Olympedia | Nothing. Links and names only. | No published terms for automated reuse; Crawl-delay 10. |

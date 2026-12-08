@@ -182,7 +182,7 @@ seeded feed's `interval_minutes` (`ingest/seed.py` `FEEDS`), shown in the third 
 | `seed_branch_entities` | week | — | Maps branches to Wikidata items by exact match; the rest become `map_branch_entities` tasks. |
 | `portal` | 60 min (feed) | 60 min | Wikipedia's Current events portal, the last 3 days. |
 | `year_pages` | day (feed) | 1 day | "<Year> in <Country>" pages, 25 a run. |
-| `rss` | 60 min (feed) | UN News 60, UN press 120, UNESCO 1 week; all three seeded **disabled** | RSS / Atom feeds whose terms allow it. |
+| `rss` | 60 min (feed) | 120 min for the eleven news outlets of ratings batch 5 and eight VOA language services (`max_items` 40, ADR 0053); UN News 60, UN press 120, UNESCO 1 week, those three seeded **disabled** | RSS / Atom feeds whose terms allow it. |
 | `who_don` | 360 min (feed) | 360 min | WHO Disease Outbreak News. |
 | `federal_register` | 360 min (feed) | 360 min | Federal Register presidential documents. |
 | `gazette` | 720 min (feed) | 720 min | The Gazette (UK) state notices. |
