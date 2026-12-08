@@ -267,7 +267,7 @@ clusters and priority are computed is in [ingestion](ingestion.md).
 | `story_article` | The story's Wikipedia article, when the cluster has a topic. |
 | `items` | Up to 12 members: `candidate`, `source`, `date`, `category`, `text` (1,200 characters at most), `attribution`, `document`. |
 | `items_total` | How many members the cluster has. |
-| `sources` | Up to 15 distinct URLs: `url`, `label`, `domain`, `tier`, `fetch_policy`, `via_candidate`, and an `excerpt` (25 words at most) for a candidate's own link. |
+| `sources` | Up to 15 distinct URLs: `url`, `label`, `domain`, `tier`, `fetch_policy`, `standing` (ADR 0054), `via_candidate`, and an `excerpt` (25 words at most) for a candidate's own link. |
 | `entities` | Up to 15: `qid`, `label`, `kind`, `description`, `lat`, `lon`, `wikipedia`. |
 | `possible_duplicates` | Existing events that look alike: `event`, `title`, `when`, `similarity`. |
 | `instructions` | A pointer to the skill. |
@@ -298,7 +298,7 @@ Built by `evidence/sweep.py` `task_payload`. The reasons, their priorities
 | `rules_version` | `evidence/policy.py` `RULES_VERSION`. |
 | `claim` | `id`, `field`, `key`, `value`, `status`, `confidence`, `recheck_after`, `witnesses`, `conflicting`. |
 | `entry` | Slug, kind, title or name, dates, text, branch, imp, status. |
-| `evidence` | Each row: `id`, `position`, `stance`, `url`, `cited_title`, `publisher`, `tier`, `fetch_policy`, `excerpt`, `found_value`, `method`, `checked_at`, `http_status`, `archive_url`, `page_changed`. |
+| `evidence` | Each row: `id`, `position`, `stance`, `url`, `cited_title`, `publisher`, `tier`, `fetch_policy`, `standing`, `excerpt`, `found_value`, `method`, `checked_at`, `http_status`, `archive_url`, `page_changed`. |
 | `parts` | The claim's atomic children: `id`, `field`, `key`, `value`. |
 | `parent_claim` | For an atomic claim, its "as written" parent. |
 | `page_changes` | For `content_changed`: each changed page's diff from ingestion's stored versions (or its new text when the old one is missing). |
@@ -744,7 +744,10 @@ names Claude's crawlers) and fillers touched un.org (`browser_only`). So
 `GET policy?url=<url>` (`agentapi/policy.py`,
 [ADR 0042](../adr/0042-deferred-releases-and-the-fetch-policy-endpoint.md))
 answers from the same rows, fetching nothing, and every task skill asks it
-before any scripted fetch of a source page.
+before any scripted fetch of a source page. Its `publisher` object also gives
+the `standing`, `state_of` and `stands_alone` of [ADR 0054](../adr/0054-source-standing.md):
+the skills tell agents that a `state` or `limited` source may corroborate and
+be attributed, never be the one an entry rests on.
 
 `decide(url)` takes the nearest `Publisher` for the domain or a parent (as
 the Fetcher does), else the `evidence.publishers` defaults, and stops at the

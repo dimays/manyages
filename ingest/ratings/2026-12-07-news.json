@@ -16,7 +16,11 @@
   "notes": "Terms of Use re-read in full with our bot: no clause on robots, scraping, text and data mining or AI; section 1 bars commercial use and reproduction. World feed carries much AP/Reuters copy, which is not independent: count only PBS NewsHour's own reporting.",
   "clause_kind": "no_reproduction_only",
   "rss": "https://www.pbs.org/newshour/feeds/rss/world",
-  "wire_share": "mixed"
+  "wire_share": "mixed",
+  "standing": "independent",
+  "state_of": "",
+  "standing_confidence": "high",
+  "standing_basis": "WP:RSP generally reliable and a non-government public broadcaster, so it may stand alone. WP:RSP: Generally reliable (WP:RSP, PBS): \"The Public Broadcasting Service is an American public broadcaster. It is considered generally reliable by editors.\". Ownership: PBS News Hour: \"Broadcasts are produced by PBS member station WETA-TV in Washington, D.C.\" (PBS News Hour); PBS is a nonprofit member-station public broadcaster, not a government agency."
  },
  {
   "name": "TIME",
@@ -130,7 +134,11 @@
   "notes": "Global News is a Corus Entertainment property; the Corus Terms of Use were read in full with our bot (the summary tool was refused, so it was not used): no clause on robots, scraping, automated access, data mining or AI. Uses Canadian Press and other wire copy for some stories.",
   "clause_kind": "no_reproduction_only",
   "rss": "https://globalnews.ca/world/feed/",
-  "wire_share": "mixed"
+  "wire_share": "mixed",
+  "standing": "independent",
+  "state_of": "",
+  "standing_confidence": "high",
+  "standing_basis": "Privately owned by Corus; not on RSP but an RSN RfC reached clear consensus of reliability. WP:RSP: not listed on WP:RSP. RSN: RSN RfC (Archive 292, closed May 2020): \"There is a clear consensus that Global News is a generally reliable source including for news and current affairs coverage.\". Ownership: Global News: \"The network is owned by Corus Entertainment, which oversees all of the network's national news programming...\" (Global News)."
  },
  {
   "name": "MercoPress",
@@ -206,7 +214,11 @@
   "notes": "HELD for the owner (2026-12-07): its terms bar storing its content without written consent, and the evidence pipeline keeps fetched text; readable once a no-store mode exists or the owner decides. Terms read via WebFetch summary. No robots, scraping or AI clause, but 'storing of any Content for other than personal use' conflicts with keeping article text privately as evidence, so held at browser_only; owner to decide. Quote is a fragment.",
   "clause_kind": "no_reproduction_only",
   "rss": "https://ticotimes.net/feed",
-  "wire_share": "low"
+  "wire_share": "low",
+  "standing": "limited",
+  "state_of": "",
+  "standing_confidence": "medium",
+  "standing_basis": "Not on RSP, no RSN consensus; conservative default. WP:RSP: not listed on WP:RSP. RSN: No RSN thread found. Ownership: The Tico Times: \"returned to its online and print editions in late 2017 under new ownership.\" (The Tico Times)."
  },
  {
   "name": "InSight Crime",
@@ -225,7 +237,11 @@
   "notes": "Its Terms and Conditions sit on the privacy-policy page and were re-read in full with our bot: they cover conduct, donations and fees, with no clause on scraping, text and data mining, AI or reproduction. Original investigative reporting on organized crime in the Americas.",
   "clause_kind": "none_relevant",
   "rss": "https://insightcrime.org/feed/",
-  "wire_share": "low"
+  "wire_share": "low",
+  "standing": "limited",
+  "state_of": "",
+  "standing_confidence": "medium",
+  "standing_basis": "Not on RSP, no RSN consensus (conservative default); advocacy/think-tank with partly government and foundation funding, so corroboration only. WP:RSP: not listed on WP:RSP. RSN: No RSN thread found. Ownership: InSight Crime: \"InSight Crime receives funding from the United States Department of State, the Swedish International Development Cooperation Agency and the Open Society Foundations.\" (InSight Crime)."
  },
  {
   "name": "EFE",
@@ -358,7 +374,11 @@
   "notes": "Terms read via WebFetch, but this is the Herald Corporation members' terms/copyright page (koreaherald.com/common/terms is a 404), so it may not be the only governing text. Heavily uses Yonhap wire copy; some own reporting.",
   "clause_kind": "no_reproduction_only",
   "rss": "https://www.koreaherald.com/rss/newsAll",
-  "wire_share": "mixed"
+  "wire_share": "mixed",
+  "standing": "limited",
+  "state_of": "",
+  "standing_confidence": "medium",
+  "standing_basis": "Privately operated but not on RSP and no RSN consensus, so conservative default limited. WP:RSP: not listed on WP:RSP. RSN: Only passing mentions in RSN threads; no reliability consensus found. Ownership: The Korea Herald: \"The Korea Herald is operated by Herald Corporation.\" (The Korea Herald)."
  },
  {
   "name": "Yonhap News Agency (English)",
@@ -377,7 +397,11 @@
   "notes": "HELD for the owner (2026-12-07): its terms bar storing its content without written consent, and the evidence pipeline keeps fetched text; readable once a no-store mode exists or the owner decides. Terms read via curl (WebFetch refused the host). Bars publishing/copying and storing contents without permission; ManyAges stores article text privately as evidence, so verdict is browser_only as the owner should decide (kind is no_reproduction_only, which would otherwise map to allowed). Yonhap is itself a wire; its copy is the source for Korea Herald and others, so it is the original rather than an independent echo.",
   "clause_kind": "no_reproduction_only",
   "rss": "https://en.yna.co.kr/RSS/news.xml",
-  "wire_share": "high"
+  "wire_share": "high",
+  "standing": "state",
+  "state_of": "KR",
+  "standing_confidence": "medium",
+  "standing_basis": "National news agency with statutory government financial assistance; treated like Ukrinform/CNA. Wikipedia notes it also criticizes the government, so medium. WP:RSP: not listed on WP:RSP. RSN: RSN Archives 153/312/459: no formal consensus; WikiProject Korea discussed it. Ownership: Yonhap News Agency: \"In 2003, the South Korean government passed a law giving financial and systematic assistance to the agency\"; \"The head of the Yonhap agency is usually affiliated with the government\". (Yonhap News Agency)."
  },
  {
   "name": "The Straits Times",
@@ -491,7 +515,11 @@
   "notes": "Focus Taiwan publishes no page of terms of use (its about and privacy pages hold none), so the verdict rests on the publisher's own machine-readable signal for every crawler: Content-signal search=yes, ai-input=yes, ai-train=no. ManyAges trains nothing. ClaudeBot (Anthropic's training crawler) is blocked; ManyAgesBot falls under *. English service of Taiwan's Central News Agency, mostly original reporting.",
   "clause_kind": "ai_input_allowed",
   "rss": "https://feeds.feedburner.com/rsscna/engnews/",
-  "wire_share": "low"
+  "wire_share": "low",
+  "standing": "state",
+  "state_of": "TW",
+  "standing_confidence": "high",
+  "standing_basis": "National news agency that is government-funded, matching the state definition (like Ukrinform, TASS). WP:RSP: not listed on WP:RSP. RSN: No reliability consensus thread found; only comparisons. Ownership: Central News Agency (Taiwan): \"CNA became a government-funded corporation and Taiwan's national news agency.\" (Central News Agency (Taiwan)); \"national news agency of the Republic of China (Taiwan)\"."
  },
  {
   "name": "SBS (Australia)",
@@ -548,7 +576,11 @@
   "notes": "HELD for the owner (2026-12-07): its terms bar storing its content without written consent, and the evidence pipeline keeps fetched text; readable once a no-store mode exists or the owner decides. Terms read: no clause on robots, scraping, TDM or AI; bars copying, redistribution, republication, 'use on any other website or computer environment'. The database clause is aimed at bulk downloading to avoid return visits; private evidence storage of single articles is a grey area worth owner awareness. Wire share not verified.",
   "clause_kind": "no_reproduction_only",
   "rss": "https://www.euronews.com/rss",
-  "wire_share": "mixed"
+  "wire_share": "mixed",
+  "standing": "limited",
+  "state_of": "",
+  "standing_confidence": "medium",
+  "standing_basis": "Private owner but not on RSP and no RSN consensus; conservative default. WP:RSP: not listed on WP:RSP. RSN: Only passing mentions in RSN threads; no consensus. Ownership: Euronews: \"Euronews is currently majority-owned by Alpac Capital.\" (Euronews)."
  },
  {
   "name": "The Kyiv Independent",
@@ -586,14 +618,18 @@
   "notes": "Only reuse/linking conditions found (subscription page; no general terms-of-use page found, /info/terms 404). Nothing on automation, TDM or AI in what I read. State news agency, so it is itself a wire source and original for Ukrainian events; state-aligned, so frame accordingly.",
   "clause_kind": "no_reproduction_only",
   "rss": "https://www.ukrinform.net/rss/block-lastnews",
-  "wire_share": "low"
+  "wire_share": "low",
+  "standing": "state",
+  "state_of": "UA",
+  "standing_confidence": "high",
+  "standing_basis": "State news agency of Ukraine; never stands alone. WP:RSP: not listed on WP:RSP. RSN: RSN Archive 387/369 mention it as government-run; no consensus rating. Ownership: Ukrinform: \"is a state information and news agency, and international broadcaster of Ukraine.\" (Ukrinform)."
  },
  {
   "name": "Notes from Poland",
   "domains": [
    "notesfrompoland.com"
   ],
-  "verdict": "browser_only",
+  "verdict": "allowed",
   "needs_key": false,
   "license": "All rights reserved; personal non-commercial extracts",
   "robots": "User-agent * disallows only /wp-admin/ (admin-ajax allowed); AhrefsBot, SEOkicks, SISTRIX blocked; no Crawl-delay; no Content-Signal; no AI bots named.",
@@ -602,10 +638,14 @@
   "rate_limit": "",
   "eras": "current",
   "regions": "Poland",
-  "notes": "HELD for the owner (2026-12-07): its terms limit use to personal, non-commercial use; whether verification reading for a public non-commercial site fits is the owner's call. Terms read in full: no clause on robots, scraping, TDM or AI; only reproduction limits and 'unreasonable traffic loads'. Keep fetch rate low. Original reporting (non-profit foundation) plus some translation of Polish media.",
+  "notes": "Opened by the owner's decision (2026-12-08): its terms allow personal, non-commercial use, and reading to verify a fact for a non-commercial site republishes nothing. Terms read in full: no clause on robots, scraping, TDM or AI; only reproduction limits and 'unreasonable traffic loads'. Keep fetch rate low. Original reporting (non-profit foundation) plus some translation of Polish media.",
   "clause_kind": "no_reproduction_only",
   "rss": "https://notesfrompoland.com/feed/",
-  "wire_share": "low"
+  "wire_share": "low",
+  "standing": "limited",
+  "state_of": "",
+  "standing_confidence": "medium",
+  "standing_basis": "Not on RSP, no RSN consensus, ownership unverified; conservative default. WP:RSP: not listed on WP:RSP. RSN: No RSN thread found. Ownership: No Wikipedia article with ownership information found (Notes from Poland)."
  },
  {
   "name": "Meduza",
@@ -624,14 +664,18 @@
   "notes": "No separate terms-of-use page found (/en/pages/terms 404); About page read: no clause on automation, scraping, TDM or AI. Meduza uses an AI model to translate its own work into English. English edition is largely translated from its Russian original reporting. Meduza is outlawed in Russia; irrelevant to access from here.",
   "clause_kind": "no_reproduction_only",
   "rss": "https://meduza.io/rss/en/all",
-  "wire_share": "low"
+  "wire_share": "low",
+  "standing": "independent",
+  "state_of": "",
+  "standing_confidence": "high",
+  "standing_basis": "WP:RSP generally reliable and no controlling government or corporate owner indicated in Wikipedia. WP:RSP: Generally reliable (WP:RSP, RfC 2025): \"Meduza is a news outlet run by Russian dissidents. There is consensus that it is generally reliable.\". Ownership: Meduza (website): \"is a Russian- and English-language independent news website, headquartered in Riga, Latvia.\" (Meduza (website))."
  },
  {
   "name": "Radio Free Europe/Radio Liberty",
   "domains": [
    "rferl.org"
   ],
-  "verdict": "browser_only",
+  "verdict": "allowed",
   "needs_key": false,
   "license": "Reuse of text allowed with attribution/links; selling, advertising, AI training prohibited",
   "robots": "User-agent * disallows /z/, /tv/, /radio/ and /schedule/ deep paths, /comments/, /embed/, /preview/, /api/* and a few others; AhrefsBot blocked; no Crawl-delay; no Content-Signal; ClaudeBot/Claude-User/anthropic-ai not named.",
@@ -640,10 +684,14 @@
   "rate_limit": "",
   "eras": "current",
   "regions": "Eastern Europe, Central Asia, Russia, Ukraine",
-  "notes": "HELD for the owner (2026-12-07): its terms bar only AI training; whether a training-only clause allows reading for verification is the owner's call. Wording is training-only, not broader: the bullet is one of three prohibited uses (sale, advertisements/endorsements, AI training). The page says nothing on scraping, bots or other AI processing, and welcomes reuse/republication of text with excerpt/translation labels and links. Owner decides this class (no_ai_training_only). Original reporting; US-government funded.",
+  "notes": "Opened by the owner's decision (2026-12-08): its terms bar only AI training, and ManyAges trains nothing. Wording is training-only, not broader: the bullet is one of three prohibited uses (sale, advertisements/endorsements, AI training). The page says nothing on scraping, bots or other AI processing, and welcomes reuse/republication of text with excerpt/translation labels and links. Owner decides this class (no_ai_training_only). Original reporting; US-government funded.",
   "clause_kind": "no_ai_training_only",
   "rss": "https://www.rferl.org/api/zrqiteuuir",
-  "wire_share": "low"
+  "wire_share": "low",
+  "standing": "state",
+  "state_of": "US",
+  "standing_confidence": "high",
+  "standing_basis": "US government-funded international broadcaster, matching the USAGM rule. WP:RSP: No consensus (WP:RSP): \"RFE/RL may be biased in some subject areas (particularly through omission of relevant, countervailing facts)... should be attributed.\". Ownership: Radio Free Europe/Radio Liberty: \"an American state-funded media organization\"; \"supervised by the United States Agency for Global Media\". (Radio Free Europe/Radio Liberty)."
  },
  {
   "name": "Euractiv",
@@ -757,7 +805,11 @@
   "notes": "HELD for the owner (2026-12-07): its terms bar storing its content without written consent, and the evidence pipeline keeps fetched text; readable once a no-store mode exists or the owner decides. Terms of Use read: no automation/TDM/AI clause; copyright section says distribution, modification, transmission, storage and copying need prior written consent (private use only), so storing article text as evidence is a grey area. Our bot is not ClaudeBot and our use is verification/citation, which fits the RAG/grounding carve-out. Swiss public broadcaster (SRG SSR). Wire share unverified (Keystone-SDA likely).",
   "clause_kind": "no_reproduction_only",
   "rss": "",
-  "wire_share": "mixed"
+  "wire_share": "mixed",
+  "standing": "limited",
+  "state_of": "",
+  "standing_confidence": "medium",
+  "standing_basis": "Public broadcaster part, but not on RSP and no RSN consensus; Wikipedia gives no funding detail, so conservative default. WP:RSP: not listed on WP:RSP. RSN: No RSN thread found. Ownership: SWI swissinfo: \"is a part of the Swiss Broadcasting Corporation (SRG SSR).\" (Swissinfo)."
  },
  {
   "name": "tagesschau.de",
@@ -795,7 +847,11 @@
   "notes": "The verdict rests on SVT's own machine-readable signal, set for * and for Claude-User: Content-Signal ai-train=no, search=yes, ai-input=yes, with a comment that SVT allows search indexing and real-time retrieval but not AI training. No general news terms page carries an automation or AI clause. ManyAges trains nothing. Public broadcaster, original reporting (Swedish).",
   "clause_kind": "ai_input_allowed",
   "rss": "https://www.svt.se/nyheter/rss.xml",
-  "wire_share": "low"
+  "wire_share": "low",
+  "standing": "independent",
+  "state_of": "",
+  "standing_confidence": "medium",
+  "standing_basis": "Public broadcaster with legally protected independence (task example given) and RSN discussions regard it as reliable, but no formal RSP/RfC listing, hence medium confidence. WP:RSP: not listed on WP:RSP. RSN: RSN Aug 2025 RfC on Nordvision members (SVT, DR, Yle, NRK etc.) was boldly closed as unnecessary; proposer states prior discussions all list them as generally reliable. No formal RfC outcome. Ownership: Sveriges Television: \"owned by an independent foundation\"; \"funded by a public service tax on personal income set by the Riksdag\"; \"quasi-autonomous non-governmental organisation.\" (Sveriges Television)."
  },
  {
   "name": "The Times of Israel",
@@ -814,7 +870,11 @@
   "notes": "HELD for the owner (2026-12-07): its terms bar storing its content without written consent, and the evidence pipeline keeps fetched text; readable once a no-store mode exists or the owner decides. No explicit bot/TDM/AI clause. Proposed browser_only because the storage clause (truncated, not fully read) conflicts with storing text privately as evidence, and the RSS path is robots-disallowed. Terms also say users may not download a substantial portion of AP material. Owner may relax to allowed for read-and-cite-only use. Content includes AP and JTA copy.",
   "clause_kind": "no_reproduction_only",
   "rss": "",
-  "wire_share": "mixed"
+  "wire_share": "mixed",
+  "standing": "independent",
+  "state_of": "",
+  "standing_confidence": "high",
+  "standing_basis": "Privately owned and RSP generally reliable; bias caveat on Israel-Palestine noted. WP:RSP: Generally reliable (WP:RSP, 2024 RfC): \"consensus that The Times of Israel is generally reliable, although potentially biased in certain topics like the Israeli-Palestinian conflict.\". RSN: RfC 2024 (RSN 461). Ownership: The Times of Israel: \"co-founded by Israeli journalist David Horovitz... and American billionaire investor Seth Klarman.\" (The Times of Israel)."
  },
  {
   "name": "Arab News",
@@ -833,7 +893,11 @@
   "notes": "Terms read via node/51204 (linked from /terms-of-use, which itself is an empty stub). No bot/TDM/AI clause. Bar is on public/commercial redistribution.",
   "clause_kind": "no_reproduction_only",
   "rss": "https://www.arabnews.com/rss.xml",
-  "wire_share": "mixed"
+  "wire_share": "mixed",
+  "standing": "state",
+  "state_of": "SA",
+  "standing_confidence": "high",
+  "standing_basis": "Owned by a member of a ruling family, so state under the rules. WP:RSP: No consensus (WP:RSP): \"closely associated with the Saudi Arabian government... editors consider Arab News biased and non-independent for Saudi Arabian politics, and recommend attribution.\". RSN: RfC 2020 (RSN 289) cited by RSP. Ownership: Arab News: \"owned by Prince Turki bin Salman Al Saud, the brother of the ruling Crown Prince... The newspaper promotes the Saudi government.\" (Arab News)."
  },
  {
   "name": "The National (UAE)",
@@ -852,7 +916,11 @@
   "notes": "HELD for the owner (2026-12-07): its terms bar storing its content without written consent, and the evidence pipeline keeps fetched text; readable once a no-store mode exists or the owner decides. No bot/TDM/AI clause found by fetch summary (quotes are excerpts; page not fully read by me). Robots disallows /article/ prefix; most current article URLs use section paths (e.g. /news/, /world/) but unverified.",
   "clause_kind": "no_reproduction_only",
   "rss": "https://www.thenationalnews.com/arc/outboundfeeds/rss/?outputType=xml",
-  "wire_share": "mixed"
+  "wire_share": "mixed",
+  "standing": "state",
+  "state_of": "AE",
+  "standing_confidence": "high",
+  "standing_basis": "Owned by a ruling-family member; state. WP:RSP: not listed on WP:RSP. RSN: No RSN consensus found. Ownership: The National (Abu Dhabi): \"is a UAE state-owned English-language daily newspaper... owned by Sheikh Mansour bin Zayed Al Nahyan, Vice President of the United Arab Emirates.\" (The National (Abu Dhabi))."
  },
  {
   "name": "Middle East Eye",
@@ -871,7 +939,11 @@
   "notes": "Also bars commercial use without licence and extracts only for personal reference. No bot/TDM/AI clause.",
   "clause_kind": "no_reproduction_only",
   "rss": "https://www.middleeasteye.net/rss",
-  "wire_share": "low"
+  "wire_share": "low",
+  "standing": "limited",
+  "state_of": "",
+  "standing_confidence": "medium",
+  "standing_basis": "Not on RSP, no RSN consensus; funding allegation is denied and unproven, so limited rather than state. WP:RSP: not listed on WP:RSP. RSN: RSN threads (Archives 245, 324) debate it; no clear consensus found. Ownership: Middle East Eye: \"The governments of Saudi Arabia, the United Arab Emirates, Egypt, and Bahrain have alleged that the Qatari government covertly funds MEE, a charge which has been denied by the organization.\" (Middle East Eye)."
  },
  {
   "name": "allAfrica",
@@ -890,14 +962,18 @@
   "notes": "Copyright is held by the originating publishers, as stated on each item's notice, not by allAfrica. Cite the originating outlet; the originating outlet's own terms also apply and may be stricter (also covers Premium Times, Punch etc. copy). No separate terms-of-use page found (/info/terms.html 404; footer has none). No bot/TDM/AI clause on the copyright page.",
   "clause_kind": "no_reproduction_only",
   "rss": "https://allafrica.com/tools/headlines/rdf/latest/headlines.rdf",
-  "wire_share": "low"
+  "wire_share": "low",
+  "standing": "limited",
+  "state_of": "",
+  "standing_confidence": "high",
+  "standing_basis": "Aggregator republishing mixed origins. WP:RSP: not listed on WP:RSP. RSN: RSN threads (Archives 69, 216) note it mirrors other outlets' articles. Ownership: AllAfrica: \"It is owned by AllAfrica Global Media... aggregates and produces news\"; \"contents of 127 contemporary African newspapers\" (AllAfrica)."
  },
  {
   "name": "Premium Times",
   "domains": [
    "premiumtimesng.com"
   ],
-  "verdict": "browser_only",
+  "verdict": "allowed",
   "needs_key": false,
   "license": "All content copyrighted (Premium Times); personal non-commercial use",
   "robots": "* Disallow: empty (all allowed), crawl-delay 10; Meta-WebIndexer/Meta-ExternalAgent disallowed /tag/ only; no rule for ClaudeBot, Claude-User, anthropic-ai; no Content-Signal",
@@ -906,10 +982,14 @@
   "rate_limit": "Crawl-delay: 10",
   "eras": "current",
   "regions": "Nigeria, West Africa",
-  "notes": "HELD for the owner (2026-12-07): its terms limit use to personal, non-commercial use; whether verification reading for a public non-commercial site fits is the owner's call. No bot/TDM/AI clause found by fetch summary. Honour 10s crawl delay.",
+  "notes": "Opened by the owner's decision (2026-12-08): its terms allow personal, non-commercial use, and reading to verify a fact for a non-commercial site republishes nothing. Terms re-read in full with our bot (2026-12-07): no clause on robots, scraping, text and data mining or AI. Honour 10s crawl delay.",
   "clause_kind": "no_reproduction_only",
   "rss": "https://www.premiumtimesng.com/feed",
-  "wire_share": "low"
+  "wire_share": "low",
+  "standing": "limited",
+  "state_of": "",
+  "standing_confidence": "medium",
+  "standing_basis": "Not on RSP and no RSN consensus; conservative default. WP:RSP: not listed on WP:RSP. RSN: No RSN thread found. Ownership: Premium Times: \"is a Nigerian online newspaper based in Abuja\"; no ownership sentence in article. (Premium Times)."
  },
  {
   "name": "Africanews",
@@ -928,7 +1008,11 @@
   "notes": "HELD for the owner (2026-12-07): its terms bar storing its content without written consent, and the evidence pipeline keeps fetched text; readable once a no-store mode exists or the owner decides. Terms page returned is Euronews-branded. Also: \"no copying, redistribution, retransmission, publication or commercial exploitation of downloaded material\". No bot/TDM clause. Proposed browser_only only because of the database-download clause vs private storage as evidence; read-and-cite of single articles probably fine (owner decision). Uses AFP/Reuters/Euronews copy.",
   "clause_kind": "no_reproduction_only",
   "rss": "https://www.africanews.com/feed/rss",
-  "wire_share": "mixed"
+  "wire_share": "mixed",
+  "standing": "limited",
+  "state_of": "",
+  "standing_confidence": "medium",
+  "standing_basis": "Not on RSP, no RSN consensus; conservative default. WP:RSP: not listed on WP:RSP. RSN: RSN Archive 54: editorial supervision queried; no consensus. Ownership: Africanews: \"a 24/7 pan-African multilingual news network located in Lyon, France\" (Africanews); article gives no ownership sentence (Euronews sister channel)."
  },
  {
   "name": "Punch (Nigeria)",
@@ -1727,5 +1811,51 @@
   "clause_kind": "robots_refused",
   "rss": "",
   "wire_share": ""
+ },
+ {
+  "name": "Voice of America",
+  "domains": [
+   "voanews.com"
+  ],
+  "verdict": "allowed",
+  "needs_key": false,
+  "license": "Public domain (US government work); wire items excluded",
+  "robots": "No ClaudeBot or Claude-User group; * blocks only comment, embed and search paths (read 2026-12-07 with our bot)",
+  "terms_url": "https://www.voanews.com/p/5338.html",
+  "clause": "VOA content is in the public domain, except wire-service items (VOA terms page)",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "world",
+  "notes": "Standing record (ADR 0054); its fetch policy is batch 1's, unchanged. English regional desks stopped in March 2025; the language services' English feeds are seeded.",
+  "clause_kind": "none_relevant",
+  "rss": "",
+  "wire_share": "mixed",
+  "standing": "state",
+  "state_of": "US",
+  "standing_confidence": "high",
+  "standing_basis": "RSP reliability does not override the state rule; US-government funded with mandate, so never alone. WP:RSP: Generally reliable (WP:RSP): \"Voice of America is an American state-owned international radio broadcaster... generally reliable, though some editors express concerns regarding its neutrality and editorial independence from the U.S. government.\". RSN: RfC 2021 (RSN 353). Ownership: Voice of America: \"an international broadcaster, funded by the United States federal government and established in 1942.\" (Voice of America)."
+ },
+ {
+  "name": "Wikinews (English)",
+  "domains": [
+   "en.wikinews.org"
+  ],
+  "verdict": "allowed",
+  "needs_key": false,
+  "license": "CC BY 2.5",
+  "robots": "Open to polite bots (batch 1)",
+  "terms_url": "https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use",
+  "clause": "Wikimedia Terms of Use (batch 1)",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "world",
+  "notes": "Standing record (ADR 0054); its fetch policy is batch 1's, unchanged.",
+  "clause_kind": "none_relevant",
+  "rss": "",
+  "wire_share": "low",
+  "standing": "unreliable",
+  "state_of": "",
+  "standing_confidence": "high",
+  "standing_basis": "WP:RSP generally unreliable. WP:RSP: Generally unreliable (WP:RSP): \"As Wikinews does not enforce a strong editorial policy, many editors consider the site equivalent to a self-published source, which is generally unreliable.\". Ownership: Wikinews: \"a project of the Wikimedia Foundation that gathered and reported news collaboratively through user-created content.\" (Wikinews)."
  }
 ]

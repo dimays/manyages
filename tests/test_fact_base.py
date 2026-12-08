@@ -6,7 +6,7 @@ from django.test import SimpleTestCase, TestCase
 
 from evidence import health, publishing
 from evidence.claims import actors, numbers
-from evidence.confidence import assess, assess_detail, wikipedia_only
+from evidence.confidence import assess, assess_detail, corroborating_only, lacks_qualified_source, wikipedia_only
 from evidence.independence import witness
 from evidence.models import Citation, Claim, Evidence
 from evidence.services import record_evidence
@@ -69,6 +69,44 @@ class IndependenceAndStatusTests(SimpleTestCase):
         self.assertTrue(wikipedia_only([W]))
         self.assertFalse(wikipedia_only([W, EB]))
         self.assertFalse(wikipedia_only([]))
+
+
+class StandingTests(SimpleTestCase):
+    """ADR 0054: state and limited outlets corroborate but never stand alone; one witness per government; unreliable
+    evidence counts for nothing; an unrated publisher keeps its old weight."""
+    VOA = ("supports", "voanews.com", 3, "agent_read", None, None, "state", "US")
+    RFERL = ("supports", "rferl.org", 3, "agent_read", None, None, "state", "US")
+    TASS = ("supports", "tass.com", 3, "agent_read", None, None, "state", "RU")
+    MEE = ("supports", "middleeasteye.net", 3, "agent_read", None, None, "limited", "")
+    SVT = ("supports", "svt.se", 3, "agent_read", None, None, "independent", "")
+    JUNK = ("supports", "junk.example", 3, "agent_read", None, None, "unreliable", "")
+
+    def test_state_outlets_of_one_government_are_one_witness(self):
+        self.assertEqual(witness("voanews.com", "state", "US"), witness("rferl.org", "state", "us"))
+        self.assertNotEqual(witness("voanews.com", "state", "US"), witness("tass.com", "state", "RU"))
+        self.assertEqual(assess_detail([self.VOA, self.RFERL], today=TODAY)["witnesses"], ["state:US"])
+
+    def test_state_and_limited_outlets_never_corroborate(self):
+        self.assertEqual(assess([W, self.VOA], today=TODAY)[0], "single_source")
+        self.assertEqual(assess([W, self.MEE, self.TASS], today=TODAY)[0], "single_source")
+        self.assertEqual(assess([W, self.SVT], today=TODAY)[0], "corroborated")
+        self.assertEqual(assess([W, EB], today=TODAY)[0], "corroborated", "an unrated publisher counts as before")
+        self.assertGreater(assess([W, self.VOA], today=TODAY)[1], assess([W], today=TODAY)[1], "they still add support")
+
+    def test_unreliable_evidence_counts_for_nothing(self):
+        self.assertEqual(assess([self.JUNK], today=TODAY)[0], "unverified")
+        self.assertEqual(assess([W, self.JUNK], today=TODAY), assess([W], today=TODAY))
+        conflict = ("conflicts",) + self.JUNK[1:]
+        self.assertEqual(assess([W, conflict], today=TODAY), assess([W], today=TODAY))
+
+    def test_the_publishing_question_needs_a_source_that_stands_alone(self):
+        self.assertTrue(lacks_qualified_source([W]))
+        self.assertTrue(lacks_qualified_source([W, self.VOA, self.MEE]))
+        self.assertTrue(lacks_qualified_source([self.TASS]))
+        self.assertFalse(lacks_qualified_source([W, self.SVT]))
+        self.assertFalse(lacks_qualified_source([W, EB]))
+        self.assertFalse(lacks_qualified_source([]))
+        self.assertEqual(corroborating_only([W, self.VOA, self.MEE, self.SVT]), ["middleeasteye.net", "voanews.com"])
 
 
 class SplitterTests(SimpleTestCase):

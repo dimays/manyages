@@ -157,7 +157,7 @@ that Feed's `next_run_at` has come; each run sets `next_run_at` to now plus the 
 | `seed_branch_entities` | `WEEK` | plain |
 | `portal` | Feed: 60 | feed |
 | `year_pages` | Feed: 1,440 | feed |
-| `rss` | Feeds: 120 for the 19 news feeds (ADR 0053); 60, 120, 10,080 for the three UN/UNESCO feeds (disabled) | feed |
+| `rss` | Feeds: 120 for the 22 news feeds (ADR 0053); 60, 120, 10,080 for the three UN/UNESCO feeds (disabled) | feed |
 | `who_don` | Feed: 360 | feed |
 | `federal_register` | Feed: 360 | feed |
 | `gazette` | Feed: 720 | feed |

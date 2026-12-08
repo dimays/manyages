@@ -6,13 +6,14 @@ only where it supports (or partly supports) what the entry says.
 
 An event whose facts rest on one independent publisher carries `"singleSource": true` (docs/adr/0018-single-
 source-marker.md): every supporting piece of evidence on its record claim and that claim's atomic parts (date, place,
-numbers, actors) comes from one witness (evidence/independence.py; all of Wikipedia is one). It is derived from the
+numbers, actors) comes from at most one witness that may stand alone (evidence/independence.py; all of Wikipedia is
+one; state and limited outlets corroborate but don't count, ADR 0054). It is derived from the
 evidence rows alone, never from the date or a stored status, so the same database always gives the same snapshot.
 """
 
 from collections import defaultdict
 
-from evidence.independence import witness
+from evidence.independence import counts, stands_alone, witness
 from evidence.models import Claim, Evidence
 from timeline.models import Branch, BranchLink, Connection, Event, EventLink, Image, Location, Status
 
@@ -124,12 +125,19 @@ def build_content() -> dict:
 
 
 def single_source_events(event_ids: list[int]) -> set[int]:
-    """The events among `event_ids` whose supporting evidence (record claim and its atomic parts) has one witness."""
+    """The events among `event_ids` whose supporting evidence (record claim and its atomic parts) has at most one
+    witness that may stand alone (ADR 0054): state and limited outlets corroborate but don't lift the marker, and an
+    unreliable publisher's evidence doesn't count."""
     record = dict(Claim.objects.filter(entry_id__in=event_ids, field="as_written", key="", parent__isnull=True).values_list("id", "entry_id"))
     of_claim = dict(record)
     of_claim |= dict(Claim.objects.filter(parent_id__in=record).values_list("id", "entry_id"))
-    witnesses = defaultdict(set)
-    rows = Evidence.objects.filter(claim_id__in=of_claim, stance__in=SHOWN_STANCES).values_list("claim_id", "citation__publisher__domain")
-    for cid, domain in rows:
-        witnesses[of_claim[cid]].add(witness(domain))
-    return {e for e, w in witnesses.items() if len(w) == 1}
+    witnesses, any_support = defaultdict(set), set()
+    rows = Evidence.objects.filter(claim_id__in=of_claim, stance__in=SHOWN_STANCES).values_list(
+        "claim_id", "citation__publisher__domain", "citation__publisher__standing", "citation__publisher__state_of")
+    for cid, domain, standing, state_of in rows:
+        if not counts(standing):
+            continue
+        any_support.add(of_claim[cid])
+        if stands_alone(domain, standing):
+            witnesses[of_claim[cid]].add(witness(domain, standing, state_of))
+    return {e for e in any_support if len(witnesses[e]) <= 1}

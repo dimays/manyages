@@ -30,12 +30,15 @@ outlet was read again.
 
 ## Decision
 
-**A fifth record file**, `ingest/ratings/2026-12-07-news.json` (91 records), as batch `2026-12-07` (`BATCH_5`,
+**A fifth record file**, `ingest/ratings/2026-12-07-news.json` (93 records: 91 outlets, and standing-only records for VOA and Wikinews, ADR 0054), as batch `2026-12-07` (`BATCH_5`,
 JobState `ratings_2026_12_07`), applied by `seed_sources` like batches 1–4.
 
-- **`allowed` (11):** PBS NewsHour, Global News, InSight Crime, The Korea Herald, Focus Taiwan, Ukrinform, Meduza,
-  SVT Nyheter, Arab News, Middle East Eye and allAfrica. Their terms bar reproduction, republication or commercial
-  use, which ManyAges doesn't do, and say nothing on automated reading or AI. SVT and Focus Taiwan publish no terms
+- **`allowed` (14):** PBS NewsHour, Global News, InSight Crime, The Korea Herald, Focus Taiwan, Ukrinform, Meduza,
+  SVT Nyheter, Arab News, Middle East Eye, allAfrica, RFE/RL, Premium Times and Notes from Poland. Their terms bar
+  reproduction, republication or commercial use, which ManyAges doesn't do, and say nothing on automated reading or
+  AI. The owner opened the last three on 2026-12-08: RFE/RL's terms bar only AI training, and Premium Times' and
+  Notes from Poland's personal, non-commercial use covers reading to verify a fact. Being readable is not being
+  trusted alone: each outlet's standing (ADR 0054) decides that. SVT and Focus Taiwan publish no terms
   with such a clause, and their own robots.txt sets `Content-Signal: ai-train=no, search=yes, ai-input=yes`
   for every crawler: an explicit yes to AI retrieval. Each gets reliability tier 3 and an RSS feed (`ingest/seed.py`).
 - **Eight English VOA feeds** are added for the existing `allowed` VOA rating (public domain). VOA's English
@@ -45,15 +48,10 @@ JobState `ratings_2026_12_07`), applied by `seed_sources` like batches 1–4.
   Der Spiegel, The Hindu, USA Today and others), and those whose terms bar automated access, text and data mining
   or AI use (TIME, CBS News, Fox Business, EFE, Times of India, Hindustan Times, SCMP, Straits Times, SBS, Irish
   Times, The Scotsman, TASS, RTÉ, APA and ACLED).
-- **`browser_only` (34):** outlets whose terms or robots.txt we could not read, and ten held for the owner:
-  - *training-only clause* (RFE/RL: "The use of RFE/RL content to train artificial intelligence (AI) systems is
-    prohibited", and nothing on reading or bots);
-  - *personal, non-commercial use only* (Premium Times, Notes from Poland);
-  - *no storing without consent* (swissinfo.ch, The National, Euronews, Africanews, Yonhap, The Tico Times, The
-    Times of Israel). The evidence pipeline keeps fetched text, so these wait for the owner or for a mode that
-    keeps only the link, title, date and a short quote.
-
-  Each held record's note starts "HELD for the owner". To open one, the owner decides and a later batch rates it.
+- **`browser_only` (31):** outlets whose terms or robots.txt we could not read, and seven held because their terms
+  bar storing content without consent (swissinfo.ch, The National, Euronews, Africanews, Yonhap, The Tico Times,
+  The Times of Israel). The evidence pipeline keeps fetched text, so these wait for a mode that keeps only the
+  link, title, date and a short quote. Each held record's note starts "HELD for the owner".
 
 Nothing is opened on robots.txt alone. The rules of ADR 0044 apply unchanged: a permissive verdict applies only
 when no field says it rests on something unread, and a later rating never loosens a restrictive row to another
@@ -61,7 +59,7 @@ restrictive one.
 
 ## Consequences
 
-- Eleven outlets and eight VOA services become readable by script, from Korea, Taiwan, Ukraine, Russia, the Gulf,
+- Fourteen outlets and eight VOA services become readable by script, from Korea, Taiwan, Ukraine, Russia, the Gulf,
   the Middle East, Africa, Latin America and Sweden. Their feeds give the RSS job something to run on for the
   first time; its earlier feeds were all disabled.
 - Wire copy is still one source: PBS, Global News and Korea Herald carry AP, Reuters, Canadian Press or Yonhap

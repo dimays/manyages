@@ -57,6 +57,27 @@ and `nasa.gov`, `news.un.org` and `un.org`, `european-union.europa.eu` and
 already, so Wikipedia counts once however many of its articles are cited.
 Hosting platforms (`github.io`, `blogspot.com` …) keep the full host.
 
+### Standing
+
+ManyAges must not repeat state or corporate propaganda, so a publisher's
+editorial **standing** decides what its witness is worth (ADR 0054;
+`Publisher.standing`, set by a ratings batch or in the admin, with
+`standing_basis` saying why):
+
+| standing | means | its witness |
+|---|---|---|
+| `independent` | editorially independent and established as reliable (Wikipedia's Perennial sources list, or a clear Reliable sources Noticeboard consensus; public broadcasters whose independence is protected by law count) | may stand alone |
+| `state` (+ `state_of`, a country code) | owned or controlled by a government, ruling family or party, or government-funded to present its view (VOA, RFE/RL, TASS, Ukrinform …) | corroborates only; every `state` outlet of one government is **one** witness (`state:US`) |
+| `limited` | slanted, advocacy, an aggregator of mixed origins, or not assessed | corroborates only |
+| `unreliable` | generally unreliable or deprecated | ignored: not evidence |
+| `""` (not rated) | publishers rated before standings existed: scholarship, archives, official bodies | as before: may stand alone |
+
+"Stands alone" means it can be the source an entry rests on besides
+Wikipedia. `state` and `limited` witnesses still add to support and
+confidence, but they never count toward *corroborated*, never satisfy the
+publishing rule, and never lift the page's "Single source" marker. Every news
+outlet gets a standing when it is opened (ratings batch 5 onward).
+
 ## Status and confidence
 
 A witness's weight is its strongest evidence's
@@ -84,15 +105,17 @@ Status, first match wins:
 | unverified | no evidence that supports or conflicts |
 | contested | conflict ≥ 0.3, or any conflict at least as strong as the support |
 | stale | `recheck_after` is today or earlier |
-| corroborated | at least **two independent witnesses** fully support it (Wikipedia counting as one, at most) |
-| single_source | supported by one independent witness (or only partly) |
+| corroborated | at least **two independent witnesses that may stand alone** fully support it (Wikipedia counting as one, at most) |
+| single_source | supported by one such witness (or only partly), or only by `state` / `limited` ones |
 
 So Wikipedia + Britannica is corroborated; Britannica alone, two Wikipedia
 articles, or NASA plus NASA Science are single source. One tier-4 blog that
 disagrees lowers confidence but does not contest a corroborated claim; a
 peer-reviewed paper that disagrees does. Whether a claim rests on Wikipedia
-*alone* is a separate question (`confidence.wikipedia_only()`), the one the
-publishing rule asks; see ADR 0009 for why that is not a status of its own.
+*alone* is a separate question (`confidence.wikipedia_only()`); the
+publishing rule asks the wider `confidence.lacks_qualified_source()`: no
+supporting witness besides Wikipedia that may stand alone (ADR 0054). See
+ADR 0009 for why that is not a status of its own.
 
 **Distribution on today's content** (record claims on published entries,
 before → after the change of rule):

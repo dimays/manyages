@@ -74,6 +74,7 @@ things work now; an ADR says why, and what was given up.
 | [0051](0051-completeness-quizzes-and-grades.md) | Completeness: a quiz per branch and a corpus for the site, graded deterministically | proposed |
 | [0052](0052-old-variable-names-removed.md) | The agents read only the MANYAGES_* variables; the fallback to the old names is removed | accepted |
 | [0053](0053-news-outlet-ratings.md) | A fifth batch of source ratings: world news outlets for current events | proposed |
+| [0054](0054-source-standing.md) | Source standing: state and slanted outlets corroborate, but never stand alone | proposed |
 <!-- index:end -->
 
 ## Template

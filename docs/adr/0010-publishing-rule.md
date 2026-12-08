@@ -1,6 +1,6 @@
 # 0010 — What may be published
 
-**Status:** proposed (November 2026). Enforced for entries published from
+**Status:** proposed (November 2026); refined by [0054](0054-source-standing.md). Enforced for entries published from
 now on; what to do about legacy content that breaks it is the owner's call
 (see Consequences).
 

@@ -44,6 +44,26 @@ class PublishingRuleTwoTests(TestCase):
             Evidence.objects.filter(claim__entry=entry).update(stance="conflicts")
         self.assertEqual(publishing.problems(entry, TODAY), ["no supporting source other than Wikipedia"])
 
+    def test_state_or_limited_outlets_alone_do_not_satisfy_the_rule(self):
+        """ADR 0054: an event whose only non-Wikipedia support is state or limited outlets is held, and says why."""
+        from evidence.models import Publisher
+
+        import_content(small())
+        entry = Entry.objects.get(slug="un-charter")
+        others = Publisher.objects.filter(citation__evidence__claim__entry=entry).exclude(domain__endswith="wikipedia.org").distinct()
+        self.assertTrue(others.exists())
+        with revising("human:test", reason="standing"):
+            for p in others:
+                p.standing, p.state_of = "state", "US"
+                p.save()
+        found = publishing.problems(entry, TODAY)
+        self.assertEqual(len(found), 1)
+        self.assertIn("that may stand alone", found[0])
+        self.assertIn("state or limited standing", found[0])
+        with revising("human:test", reason="standing"):
+            others.update(standing="independent", state_of="")
+        self.assertEqual(publishing.problems(entry, TODAY), [])
+
 
 class BlockedIsNotDeadTests(TestCase):
     def test_refusals_are_not_dead_links(self):

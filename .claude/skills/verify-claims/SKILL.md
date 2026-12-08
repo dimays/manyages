@@ -148,7 +148,7 @@ by a person, never by an agent with any tool, ADR 0046; never openstax.org). For
 
 By reason:
 
-- `no_second_source`: find a reputable non-Wikipedia page that explicitly supports the claim and record it on the
+- `no_second_source`: find a reputable non-Wikipedia page, from a publisher that may stand alone (standing `independent` or unrated; never only `state` or `limited`: ADR 0054), that explicitly supports the claim and record it on the
   atomic parts it supports (the date, the place, a number: their ids are in `parts`). New citations go on parts;
   the record claim's list is the entry's own cites (the API refuses a new one there; ADR 0021 leaves lifting that to a later decision).
 - `conflict`: read both sources. If ours is wrong or reputable sources disagree, put the corrected text in
@@ -168,4 +168,4 @@ api -X POST "$MANYAGES_API/tasks/<id>/complete" -d '{"result": {"claim": <claim 
 
 Each evidence row is recorded through `evidence.services.record_evidence`: it stamps the check time and the page's
 hash and recomputes the claim's status, confidence and next recheck. The response's `result.applied` has the
-claim's new status. Corroborated needs two independent publishers (Wikipedia counts once).
+claim's new status. Corroborated needs two independent publishers that may stand alone (Wikipedia counts once; `state` and `limited` outlets add support but don't count; ADR 0054).

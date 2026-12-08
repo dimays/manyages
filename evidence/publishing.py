@@ -20,7 +20,7 @@ from timeline import services
 from timeline.models import Entry, Status
 
 from . import policy
-from .confidence import EVIDENCE_FIELDS, wikipedia_only
+from .confidence import EVIDENCE_FIELDS, corroborating_only, lacks_qualified_source
 
 
 class PublishBlocked(Exception):
@@ -54,11 +54,14 @@ def problems(entry: Entry, today: date | None = None) -> list[str]:
         claim = entry.claims.filter(field="as_written", key="").first()
         rows = list(claim.evidence.values_list(*EVIDENCE_FIELDS)) if claim else []
         supporting = [r for r in rows if r[0] in policy.get("stance_factor")]  # evidence that all conflicts supports nothing
-        if not supporting or wikipedia_only(rows):
+        if not supporting or lacks_qualified_source(rows):
             recent = x.y >= today.year - 1
             age = (today - entry.created_at.date()).days
             if not (recent and age <= policy.get("grace_days")):
-                out.append("no supporting source other than Wikipedia" + (f" (grace period of {policy.get('grace_days')} days is over)" if recent else ""))
+                weak = corroborating_only(rows)
+                out.append("no supporting source other than Wikipedia"
+                           + (f" that may stand alone ({', '.join(weak)}: state or limited standing, corroboration only; ADR 0054)" if weak else "")
+                           + (f" (grace period of {policy.get('grace_days')} days is over)" if recent else ""))
     return out
 
 

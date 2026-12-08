@@ -77,7 +77,7 @@ waits for the owner (the console's Review page: no agent is offered it again), a
   session or a cloud one: a page only a browser may read is the owner's, on the console's Review page (ADR 0046).
   You read what `GET policy` lets a script fetch, and the evidence pack's stored pages.
 - **Paid and blocked wires are common in news.** Reuters (401), AFP (access denied) and CNN (451) often refuse.
-  Don't force them. Find another readable, independent, reputable source: a `write_event` story without two readable independent sources is completed `rejected` with a note saying what refused, or failed with `{"retry": false}`; never written on one source you could not read.
+  Don't force them. Find another readable, independent, reputable source: a `write_event` story without two readable independent sources, at least one of them able to stand alone (standing, below), is completed `rejected` with a note saying what refused, or failed with `{"retry": false}`; never written on one source you could not read.
 
 ## The evidence pack: read it first
 
@@ -162,9 +162,10 @@ Look things up with `GET entries/<slug>`, `GET branches/<slug>` (its events, met
   (Britannica, the Guardian, BBC, NPR, AP, Al Jazeera, un.org, nobelprize.org …) is read by a person, never by
   an agent with any tool (ADR 0046): don't cite it unread; use another source, or release the task with `needs: browser`. Never use openstax.org (the API refuses it).
 - **Get a second source.** Aim for at least one non-Wikipedia source that explicitly supports the date and every
-  claim. Official sources in `sources` / `suggested_sources` (WHO, Federal Register, the Gazette, Nobel) are good
+  claim, and that may stand alone (below). Official sources in `sources` / `suggested_sources` (WHO, Federal Register, the Gazette, Nobel) are good
   candidates. The publishing rule (ADR 0010) holds an event without one after 14 days, and the page marks an event
   that rests on one publisher as "Single source" (ADR 0018).
+- **Standing (ADR 0054).** Every source has a `standing` (in `sources`, evidence and `GET policy`). Only Wikipedia and `independent` publishers (or ones not yet rated: `""`) may be the source an entry rests on. A `state` outlet (state-owned, or government-funded to present a government's view: VOA, RFE/RL, Ukrinform, TASS …) or a `limited` one (slanted, advocacy, aggregator, not assessed) may add detail and corroborate, but never stands alone, and all `state` outlets of one government count as one source. Attribute what they say ("according to Russia's state news agency TASS") and never let them set the framing. `unreliable` sources are not evidence: don't cite them.
 - **Write it in SCHEMA style:** American English, dates as "November 20, 2026", title ≤ 60 characters, text ≤ 240
   characters, neutral tone, and attributed claims ("according to the WHO").
 

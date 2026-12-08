@@ -313,6 +313,8 @@ reviewer applies these:
   page that supports only the background or another fact is `partial`, not `supports`.
 - **Two sources for elections, wars and named living people**: two independent reputable publishers. Two pages of
   one publisher count once, and so does a wire story reprinted elsewhere ("The Guardian page is Reuters").
+- **Standing (ADR 0054).** Every source has a `standing` (in `sources`, evidence and `GET policy`). Only Wikipedia and `independent` publishers (or ones not yet rated: `""`) may be the source an entry rests on. A `state` outlet (state-owned, or government-funded to present a government's view: VOA, RFE/RL, Ukrinform, TASS …) or a `limited` one (slanted, advocacy, aggregator, not assessed) may add detail and corroborate, but never stands alone, and all `state` outlets of one government count as one source. Attribute what they say ("according to Russia's state news agency TASS") and never let them set the framing. `unreliable` sources are not evidence: don't cite them. Reviewers: a draft resting on Wikipedia plus only state or limited
+  outlets fails the publishing rule; one whose framing comes from a state outlet is rewritten neutrally or cut.
 - **No Wikipedia-only publication** beyond the publishing rule: every draft has at least one non-Wikipedia source
   that supports it; a claim on Wikipedia alone gets a second source or is cut; text never says "according to
   Wikipedia". The publishing rule (ADR 0010) refuses an event without a non-Wikipedia source after 14 days.

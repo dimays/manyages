@@ -240,7 +240,8 @@ def build_payload(key, members, parts, *, dups, events, publishers) -> dict:
                 continue
             seen.add(r["url"])
             p = publishers.get(r["domain"])
-            sources.append({**r, "tier": p.tier if p else None, "fetch_policy": p.fetch_policy if p else "allowed", "via_candidate": c.pk})
+            sources.append({**r, "tier": p.tier if p else None, "fetch_policy": p.fetch_policy if p else "allowed",
+                            "standing": p.standing if p else "", "via_candidate": c.pk})
     ents, seen_q = [], set()
     topic_q = lead.details.get("topic_qid")
     for c in members:

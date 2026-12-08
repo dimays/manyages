@@ -515,12 +515,13 @@ An event's keys, in order, are `id`, `branch`, `y`, `end`, `when`, `title`,
 `whyCites` and `singleSource`. The last is the one key no table stores:
 `manage.py publish` sets `"singleSource": true`
 on an event whose supporting evidence, on its record claim and that claim's
-atomic parts, comes from exactly one independent witness (all of Wikipedia
-counts as one), and leaves it out otherwise. It is a **derived** key
+atomic parts, comes from at most one independent witness that may stand
+alone (all of Wikipedia counts as one; `state` and `limited` outlets don't
+count, ADR 0054), and leaves it out otherwise. It is a **derived** key
 (`publish/content.py` `ADDITIVE`): never stored, and ignored when a snapshot
 is loaded ([ADR 0018](../adr/0018-single-source-marker.md)).
 In `site/template.html`, `renderPanel()` shows it as a quiet "Single source"
-note (the `.single` style) under the event's Sources heading, above the
+note ("Everything here rests on one independent source so far."; the `.single` style) under the event's Sources heading, above the
 list; nothing else on the page reads it, and there is no filter for it.
 
 ## Changing it

@@ -208,7 +208,7 @@ ADR 0013, since archive.org has no verdict entry. "Fetched by" names the job or 
 | Smithsonian Open Access | Search with a key; store metadata only. | CC0 metadata; an api.data.gov key. |
 | Europeana | Search with a key in a header; metadata only. | Metadata CC0, media per `edm:rights`; personal key for non-production only. |
 | World Bank Indicators | Reasonable volume; attribute "The World Bank: <dataset>: <source>". | CC BY 4.0. |
-| News outlets of ratings batch 5 (PBS NewsHour, Global News, InSight Crime, Korea Herald, Focus Taiwan, Ukrinform, Meduza, SVT, Arab News, Middle East Eye, allAfrica) | Their RSS feeds every 120 minutes (`rss`, `max_items` 40), and their article pages for evidence. Wire copy they carry counts as the wire's. | Terms bar reproduction or commercial use only, or the publisher's `Content-Signal: ai-input=yes` (SVT, Focus Taiwan); robots.txt allows our bot ([ADR 0053](../adr/0053-news-outlet-ratings.md)). |
+| News outlets of ratings batch 5 (PBS NewsHour, Global News, InSight Crime, Korea Herald, Focus Taiwan, Ukrinform, Meduza, SVT, Arab News, Middle East Eye, allAfrica, RFE/RL, Premium Times, Notes from Poland) | Their RSS feeds every 120 minutes (`rss`, `max_items` 40), and their article pages for evidence. Wire copy they carry counts as the wire's. | Terms bar reproduction or commercial use only, or the publisher's `Content-Signal: ai-input=yes` (SVT, Focus Taiwan); robots.txt allows our bot ([ADR 0053](../adr/0053-news-outlet-ratings.md)). |
 | VOA language services (Persian, Russian, Ukrainian, Mandarin, Korean, Dari, Pashto, Kurdish, in English) | Their RSS feeds every 120 minutes (`rss`). Skip items credited to AP, AFP or Reuters. | Public domain (VOA terms); its English regional desks stopped in March 2025. |
 | UN News, UN press releases | Headline, date and link only, if ever enabled. Feeds seeded disabled; publishers `browser_only`. | un.org terms: personal, non-commercial use, no right to compile; Crawl-delay 10. |
 | UNESCO World Heritage list RSS | Headline and link only, if ever enabled. Feed seeded disabled; publisher `browser_only`. | robots.txt `Content-Signal: ai-train=no, use=reference`; tdmrep.json `tdm-reservation: 1`. |
@@ -284,18 +284,26 @@ Cleveland's and the Rijksmuseum's APIs stay unused: their ratings were low confi
 `browser_only` (ADR 0044), so its terms wait for the owner's read.
 
 **Batch 5** (`ingest/ratings/2026-12-07-news.json`, label "2026-12-07", JobState "ratings_2026_12_07"; ADR 0053)
-rates 91 world news outlets for current-events claims. robots.txt was fetched with our own bot; an outlet whose
+rates 91 world news outlets for current-events claims (93 records with the standing-only ones for VOA and Wikinews). robots.txt was fetched with our own bot; an outlet whose
 robots.txt bars Claude's agents (ClaudeBot, Claude-User, anthropic-ai and the like) or every bot is `citation_only`
 for our scraper too. Terms were read for the 52 that let us in, and every permissive verdict's page was re-read and
-its quote checked. Records also carry `clause_kind`, `rss` and `wire_share`. Counts: 11 `allowed` (PBS NewsHour,
+its quote checked. Records also carry `clause_kind`, `rss` and `wire_share`. Counts: 14 `allowed` (PBS NewsHour,
 Global News, InSight Crime, The Korea Herald, Focus Taiwan, Ukrinform, Meduza, SVT, Arab News, Middle East Eye,
-allAfrica; tier 3, each with an RSS feed in `ingest/seed.py`), 46 `citation_only`, 34 `browser_only`. Ten of the
-`browser_only` are held for the owner, their notes starting "HELD for the owner": RFE/RL (terms bar only AI
-training), Premium Times and Notes from Poland (personal, non-commercial use only), and seven whose terms bar storing
-content (swissinfo.ch, The National, Euronews, Africanews, Yonhap, The Tico Times, The Times of Israel). SVT and Focus
+allAfrica, RFE/RL, Premium Times, Notes from Poland; tier 3, each with an RSS feed in `ingest/seed.py`), 46
+`citation_only`, 31 `browser_only`. Seven of the `browser_only` are held for the owner, their notes starting "HELD
+for the owner": their terms bar storing content (swissinfo.ch, The National, Euronews, Africanews, Yonhap, The Tico
+Times, The Times of Israel). Records also carry a `standing` ([ADR 0054](../adr/0054-source-standing.md)): readable
+is not the same as trusted alone. SVT and Focus
 Taiwan rest on their robots.txt `Content-Signal: ai-input=yes`. Eight English feeds of VOA's language services join
 the existing `allowed` VOA rating (its English regional desks stopped in March 2025). Wire copy (AP, Reuters, AFP,
 Canadian Press, Yonhap) carried by an allowed outlet is still the wire's, not an independent source.
+
+**Standing in a record** ([ADR 0054](../adr/0054-source-standing.md)). A record may carry `standing`, `state_of`,
+`standing_confidence` and `standing_basis`. `decide()` keeps `independent` only at `standing_confidence` "high"
+(anything less becomes `limited`); `state`, `limited` and `unreliable` apply whatever the confidence. `merged()` keeps
+the strictest per domain (`STANDING_ORDER`), and `apply()` writes `standing`, `state_of` and `standing_basis`
+("Rated <date> (<ADR>): …") whatever the fetch policy, counting `standing_<value>`. Batch 5 has two standing-only
+records (VOA, Wikinews) whose verdicts repeat batch 1's.
 
 ## Citation-only sources and browser_only publishers
 

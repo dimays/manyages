@@ -548,21 +548,22 @@ class RatingsTests(FreshStorage, TestCase):
         self.assertTrue(JobState.objects.get(name="ratings_2026_11_28c").state["applied"])
         self.assertEqual(ratings.apply_all(), Counter(), "each batch once per database")
 
-    def test_news_batch_opens_eleven_outlets_and_holds_the_owner_decisions(self):
-        """The 2026-12-07 news ratings (ADR 0053): eleven confident `allowed`, every held outlet `browser_only`, robots
+    def test_news_batch_opens_fourteen_outlets_and_holds_the_rest(self):
+        """The 2026-12-07 news ratings (ADR 0053): fourteen confident `allowed`, every held outlet `browser_only`, robots
         refusals closed whatever our bot's name, each allowed outlet's feed seeded, once per database."""
         from ingest import ratings
         from ingest.models import JobState
         from ingest.seed import FEEDS
 
         decs = ratings.decisions(ratings.BATCH_5)
-        allowed = {d.domains[0] for d in decs if d.verdict == "allowed"}
+        allowed = {d.domains[0] for d in decs if d.verdict == "allowed" and not d.record["notes"].startswith("Standing record")}
         self.assertEqual(allowed, {"pbs.org", "globalnews.ca", "insightcrime.org", "koreaherald.com", "focustaiwan.tw", "ukrinform.net",
-                                   "meduza.io", "svt.se", "arabnews.com", "middleeasteye.net", "allafrica.com"})
+                                   "meduza.io", "svt.se", "arabnews.com", "middleeasteye.net", "allafrica.com", "rferl.org", "premiumtimesng.com",
+                                   "notesfrompoland.com"})
         self.assertTrue(all(d.apply_policy and d.confident for d in decs if d.verdict == "allowed"), "nothing opened on an unread page")
         held = {d.domains[0] for d in decs if d.record["notes"].startswith("HELD for the owner")}
-        self.assertEqual(held, {"rferl.org", "premiumtimesng.com", "notesfrompoland.com", "swissinfo.ch", "thenationalnews.com", "euronews.com",
-                                "africanews.com", "en.yna.co.kr", "ticotimes.net", "timesofisrael.com"})
+        self.assertEqual(held, {"swissinfo.ch", "thenationalnews.com", "euronews.com", "africanews.com", "en.yna.co.kr", "ticotimes.net",
+                                "timesofisrael.com"})
         self.assertTrue(all(d.verdict == "browser_only" for d in decs if d.domains[0] in held))
         m = ratings.merged(ratings.BATCH_5)
         self.assertEqual((m["nytimes.com"]["policy"], m["reuters.com"]["policy"], m["lemonde.fr"]["policy"], m["latimes.com"]["policy"]),
@@ -572,7 +573,15 @@ class RatingsTests(FreshStorage, TestCase):
         ratings.apply_all()
         self.assertEqual(Publisher.objects.get(domain="svt.se").fetch_policy, "allowed")
         self.assertEqual(Publisher.objects.get(domain="svt.se").tier, 3)
-        self.assertEqual(Publisher.objects.get(domain="rferl.org").fetch_policy, "browser_only")
+        # Standing (ADR 0054): "independent" only at high confidence (SVT's was medium), one government per state code.
+        got = {d: Publisher.objects.filter(domain=d).values_list("standing", "state_of").first()
+               for d in ("pbs.org", "meduza.io", "svt.se", "voanews.com", "rferl.org", "ukrinform.net", "arabnews.com", "en.wikinews.org")}
+        self.assertEqual(got, {"pbs.org": ("independent", ""), "meduza.io": ("independent", ""), "svt.se": ("limited", ""),
+                               "voanews.com": ("state", "US"), "rferl.org": ("state", "US"), "ukrinform.net": ("state", "UA"),
+                               "arabnews.com": ("state", "SA"), "en.wikinews.org": ("unreliable", "")})
+        self.assertIn("WP:RSP", Publisher.objects.get(domain="meduza.io").standing_basis)
+        self.assertEqual(Publisher.objects.get(domain="rferl.org").fetch_policy, "allowed")
+        self.assertEqual(Publisher.objects.get(domain="euronews.com").fetch_policy, "browser_only")
         self.assertIn("Rated 2026-12-07 (source discovery, ADR 0053)", Publisher.objects.get(domain="nytimes.com").access_notes)
         self.assertTrue(JobState.objects.get(name="ratings_2026_12_07").state["applied"])
         self.assertEqual(ratings.apply_all(), Counter(), "each batch once per database")

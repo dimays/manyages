@@ -201,7 +201,8 @@ a landmark work.
   (ADR 0046): don't cite it unread; use another source, or release the task with `needs: browser`. Never openstax.org (the API refuses it).
 - **At least one non-Wikipedia source** for each event, that explicitly supports its date and every claim: a
   national archive, a university or museum page, a reputable encyclopedia, a peer-reviewed paper, an official
-  history. Wikipedia alone holds the event at review (the publishing rule, ADR 0010).
+  history. Wikipedia alone holds the event at review (the publishing rule, ADR 0010), and so does Wikipedia with only
+  `state` or `limited` outlets (ADR 0054: they corroborate, never stand alone; attribute what they say).
 - **Excerpts are verbatim**, at most 25 words, copied from the page character for character: curly apostrophes and
   quotes, dashes and accents exactly as the page has them. The review rounds caught paraphrased and "straightened"
   excerpts (an excerpt with ' where the page has ’ fails); copy, don't retype.

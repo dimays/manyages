@@ -157,6 +157,18 @@ is the registrable domain: `science.nasa.gov` and `nasa.gov` are one witness,
   `ac.jp` …) keep three labels: `bbc.co.uk`.
 - Hosting platforms in `PLATFORMS` (`github.io`, `blogspot.com`,
   `substack.com` …) keep three labels, because each subdomain is someone else.
+- A publisher of standing `state` is the witness `state:<state_of>`, so every
+  state outlet of one government is one witness (`witness(domain, standing,
+  state_of)`; ADR 0054).
+
+**Standing** ([ADR 0054](../adr/0054-source-standing.md);
+`Publisher.standing`, `state_of`, `standing_basis`). `independent` and
+not-yet-rated (`""`) publishers, and Wikipedia, may stand alone
+(`independence.stands_alone()`). `state` and `limited` ones add support but
+never count toward `corroborated` or the publishing rule. An `unreliable`
+one's rows are dropped before anything is computed (`independence.counts()`).
+`EVIDENCE_FIELDS` carries the publisher's standing and `state_of`, so rows are
+8-tuples; `_row()` pads shorter ones with an empty standing.
 
 ## Status and confidence
 
@@ -197,8 +209,8 @@ Status, first match wins:
 | `unverified` | No evidence that supports or conflicts. |
 | `contested` | Some conflict, and conflict ≥ `contested_conflict` (0.3) or conflict ≥ support. |
 | `stale` | `recheck_after` is today or earlier. |
-| `corroborated` | At least `corroborated_min_witnesses` (2) witnesses with `supports` (not `partial`). |
-| `single_source` | Anything else that is supported. |
+| `corroborated` | At least `corroborated_min_witnesses` (2) witnesses that may stand alone with `supports` (not `partial`). |
+| `single_source` | Anything else that is supported (including support from `state` and `limited` witnesses only). |
 
 **Worked example.** An entry cites Wikipedia and Britannica, both legacy
 evidence. Wikipedia: 0.35 × 0.85 = 0.2975. Britannica: 0.5 × 0.85 = 0.425.
@@ -208,9 +220,13 @@ lowers confidence to 0.596 × 0.85 = 0.507 but doesn't contest it; a tier-1
 source that disagrees (0.6) does.
 
 Whether a claim rests on Wikipedia *alone* is a separate question,
-`wikipedia_only()`: supported, and every supporting row is Wikipedia. The
-publishing rule, the sweep and the report ask it; ADR 0009 says why it is not
-a status.
+`wikipedia_only()`: supported, and every supporting row is Wikipedia; the
+report asks it. The publishing rule, the sweep's `no_second_source` tasks and
+the `second_source` job ask the wider `lacks_qualified_source()`: supported,
+but by no witness besides Wikipedia that may stand alone. `corroborating_only()`
+names the `state` and `limited` publishers for messages. ADR 0009 says why
+neither is a status. `assess_detail()` also returns `corroborating_only`, the
+witnesses that added support but can't stand alone.
 
 `refresh(claim)` recomputes one claim. The legacy import recomputes the
 claims it touched with `evidence.sweep.reassess()`, the sweep's own code

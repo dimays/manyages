@@ -76,7 +76,9 @@ Becoming `published` is a separate step, with a rule
 2. **An event with no supporting source other than Wikipedia.** It applies
    when the event's `as_written` claim has no supporting evidence (stance
    `supports` or `partial`, the keys of `stance_factor` in
-   `evidence/policy.py`), or when every supporting citation is Wikipedia. An
+   `evidence/policy.py`), or when no supporting citation besides Wikipedia
+   may stand alone (`lacks_qualified_source()`: only Wikipedia, or Wikipedia
+   with `state` or `limited` outlets, ADR 0054; the message then names them). An
    event whose evidence all conflicts or is unrelated has no support, so it is
    blocked too. The exception: an event dated this year or last may be
    published on Wikipedia alone for `grace_days` (14, in
@@ -149,7 +151,7 @@ counts) unknown keys, which the build reports as a warning.
 | `geo` | `Location`, without null fields (`radius_km` → `r`) |
 | `images` | `Image` in `position` order (`width`/`height` → `w`/`h`, `license_url` → `licenseUrl`), without null fields; `alt` and `licenseUrl` only when not empty and `sensitive` only when true (ADR 0048, additive under ADR 0007: the older pictures' bytes are unchanged). The loader reads them back (absent: empty, false). |
 | `why`, `connections`, `whyCites` | only when `Entry.why` is set: the text, `Connection` rows in order, and the `why` claim's shown evidence |
-| event `singleSource` | `true` when `single_source_events()` finds one independent witness behind the event; absent otherwise |
+| event `singleSource` | `true` when `single_source_events()` finds at most one witness that may stand alone behind the event; absent otherwise |
 
 `t` is the title as the entry cites it (`Evidence.cited_title`), not the
 citation's stored title, so two entries can cite one URL under different
@@ -159,8 +161,11 @@ titles.
 event's record claim (`as_written`) and that claim's atomic parts (date,
 place, numbers, actors), maps each citation's publisher domain to its witness
 (`evidence/independence.py` `witness`: publishers sharing a registrable
-domain are one, and all of Wikipedia is one), and flags the events with
-exactly one. An event with no shown evidence at all isn't flagged. The flag
+domain are one, and all of Wikipedia is one), and flags the events with at
+most one witness that may stand alone: `state` and `limited` outlets don't
+count, and an `unreliable` one's evidence is skipped (ADR 0054). An event with
+no counting evidence at all isn't flagged. The note reads "Everything here
+rests on one independent source so far." The flag
 comes from the evidence rows alone, never from the date or a stored claim
 status, so the same database always gives the same snapshot. The page shows
 it as a quiet "Single source" note above the event's sources (see
