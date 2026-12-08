@@ -174,7 +174,7 @@ that Feed's `next_run_at` has come; each run sets `next_run_at` to now plus the 
 | `second_source` | `DAY` | plain |
 | `completeness_corpus` | `WEEK` | plain |
 | `completeness_quiz` | 60 | plain |
-| `completeness_wdqs` | 30 | plain |
+| `completeness_wdqs` | 10 | plain |
 | `completeness_score` | `DAY` | plain |
 | `gap_waves` | `DAY` | plain |
 | `completeness_rewrites` | `DAY` | plain |

@@ -97,7 +97,7 @@ request is a `QuizQuery` row that keeps its answer, and two jobs share the work:
 | Job | Every | Does | Services |
 |---|---|---|---|
 | `completeness_quiz` (`stages.run`) | 60 minutes | Plans the stalest branches (`plan`, at most `QUIZ_BRANCHES_PER_RUN`, 40, and none while `QUIZ_BACKLOG`, 400, query-service requests wait); answers `wiki` requests, the anchor's article and its links (`WIKI_PER_RUN`, 60); adds the `linked` requests the links call for; builds every quiz whose requests have all settled (`build`) | database, Wikibase API, MediaWiki API |
-| `completeness_wdqs` (`stages.wdqs_slice`) | 30 minutes | Asks waiting query-service requests one at a time, oldest first, without retries, for at most `WDQS_SLICE_SECONDS` (240) or `WDQS_SLICE_QUERIES` (80); stops at the first 429 | the query service only |
+| `completeness_wdqs` (`stages.wdqs_slice`) | 10 minutes | Asks waiting query-service requests one at a time, oldest first, without retries, for at most `WDQS_SLICE_SECONDS` (120) or `WDQS_SLICE_QUERIES` (80); stops at the first 429 | the query service only |
 
 - **Sharing.** A request's key is the hash of its lane and text, so branches with the same anchor and span share it.
   `want()` reuses an answer for `QUIZ_TTL_DAYS`; an older one, or one given up that long ago, is asked again.

@@ -16,7 +16,7 @@ QUIZ_BACKLOG = 400         # … and none while this many query-service requests
 
 # ── the query-service lane (job completeness_wdqs, ADR 0055) ──
 
-WDQS_SLICE_SECONDS = 240   # a run starts no request after this long: the worker runs one job at a time
+WDQS_SLICE_SECONDS = 120   # a run starts no request after this long: the worker runs one job at a time, every 10 minutes
 WDQS_SLICE_QUERIES = 80    # nor more than this many
 RETRY_HOURS = (1, 6, 24)   # a failed request (a timeout, a 5xx) is asked again after 1 hour, then 6, then 24 …
 MAX_ATTEMPTS = 4           # … and given up after its fourth failure: the quiz is built without it …
