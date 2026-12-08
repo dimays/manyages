@@ -1,6 +1,7 @@
 """A quiz for each branch, built from Wikidata by fixed SPARQL templates (ADR 0051). Deterministic: the same Wikidata
-answers give the same quiz. The pure part (parsing rows, choosing items, rendering questions) is separate from the
-part that asks Wikidata and writes QuizItem rows, so it can be tested without a network or a database."""
+answers give the same quiz. This module is the pure part (the templates, parsing rows, choosing items, rendering
+questions) and `build_for`, which asks every request at once for the dry run. The jobs build quizzes in stages, each
+request kept with its answer: completeness/stages.py (ADR 0055)."""
 
 from __future__ import annotations
 
@@ -57,7 +58,7 @@ LIFE = " OPTIONAL { ?item wdt:P569 ?born } OPTIONAL { ?item wdt:P570 ?died }"
 
 def queries(anchor: str, start: float, end: float) -> dict[str, str]:
     """name → SPARQL for one mapped item: one property each, no UNION, no labels (fetched afterwards for the chosen
-    items only, `labels_query`), each with a LIMIT. The query service times out on wider shapes."""
+    items only, from the Wikibase API), each with a LIMIT. The query service times out on wider shapes."""
     b = f"wd:{anchor}"
     lo, hi = int(start) - 41, int(end) + 1
     events = " ".join(f"wd:{q}" for q in rules.EVENT_CLASSES)
@@ -80,8 +81,10 @@ def queries(anchor: str, start: float, end: float) -> dict[str, str]:
         return (f"SELECT ?item ?sl ?born ?died WHERE {{ ?item wdt:{prop} {b} .{sl} FILTER(?sl >= {floor})"
                 f" ?item wdt:P569 ?born . FILTER(YEAR(?born) >= {lo} && YEAR(?born) <= {hi}) OPTIONAL {{ ?item wdt:P570 ?died }} }} LIMIT 1000")
 
-    signatory = (f"{{ SELECT ?item (COUNT(DISTINCT ?s) AS ?n) WHERE {{ ?item wdt:P1891 {b} . ?item wdt:P1891 ?s . }} GROUP BY ?item }}"
-                 f" FILTER(?n <= {rules.MAX_SIGNATORIES}) BIND(wd:Q131569 AS ?cls)")
+    # The optimizer otherwise starts from every signatory statement on Wikidata (65 s and a timeout for the Achaemenid
+    # Empire, December 8, 2026); written order starts from the anchor's own treaties.
+    signatory = (f"{{ SELECT ?item (COUNT(DISTINCT ?s) AS ?n) WHERE {{ hint:Query hint:optimizer \"None\" . ?item wdt:P1891 {b} ."
+                 f" ?item wdt:P1891 ?s . }} GROUP BY ?item }} FILTER(?n <= {rules.MAX_SIGNATORIES}) BIND(wd:Q131569 AS ?cls)")
 
     return {
         "leader": office("P1906"),          # people who held the office of its head of state
@@ -100,6 +103,14 @@ def queries(anchor: str, start: float, end: float) -> dict[str, str]:
         "person_religion": person("P140"),
         "person_movement": person("P135"),
     }
+
+
+LINKED_CHUNK = 200  # linked items a linked_query asks about
+
+
+def linked_queries(qids: list[str]) -> list[str]:
+    """The linked_query texts for an article's linked items, LINKED_CHUNK each."""
+    return [linked_query(qids[i:i + LINKED_CHUNK]) for i in range(0, len(qids), LINKED_CHUNK)]
 
 
 def linked_query(qids: list[str]) -> str:
@@ -135,7 +146,8 @@ def article_links(fetcher, title: str, *, counts=None) -> list[str]:
 
 
 def labels_query(qids: list[str]) -> str:
-    """English labels and articles for chosen items, and their offices' labels: one VALUES query."""
+    """English labels and articles for chosen items as a VALUES query (tests; the jobs read labels from the Wikibase
+    API, wikidata.entity_labels)."""
     values = " ".join(f"wd:{q}" for q in qids)
     return ("SELECT ?item ?label ?art WHERE {"
             f" VALUES ?item {{ {values} }}"
@@ -214,25 +226,37 @@ def parse(name: str, rows: list[dict], anchor: str) -> list[Candidate]:
 
 
 def apply_labels(chosen: list[Candidate], rows: list[dict]) -> list[Candidate]:
-    """Labels and articles from `labels_query` rows; offices named by their own label. An item with no English label
-    is dropped: no question a reader could answer."""
-    labels, arts = {}, {}
+    """`apply_label_map` from `labels_query` rows."""
+    labels: dict[str, tuple[str, str]] = {}
     for r in rows:
         q = qid_of(_v(r, "item"))
-        if _v(r, "label"):
-            labels.setdefault(q, _v(r, "label"))
-        if _v(r, "art"):
-            arts.setdefault(q, title_of(_v(r, "art")))
+        label, art = labels.get(q, ("", ""))
+        labels[q] = (label or _v(r, "label") or "", art or title_of(_v(r, "art")))
+    return apply_label_map(chosen, labels)
+
+
+def apply_label_map(chosen: list[Candidate], labels: dict[str, tuple[str, str]]) -> list[Candidate]:
+    """Labels and articles ({qid: (English label, English Wikipedia title)}); offices named by their own label. An item
+    with no English label is dropped: no question a reader could answer."""
     out = []
     for c in chosen:
-        c.label = labels.get(c.qid, "")
+        c.label, c.enwiki = labels.get(c.qid, ("", ""))
         if not c.label or QID_RE.match(c.label):
             continue
-        c.enwiki = arts.get(c.qid, "")
         if c.source.get("office_qid"):
-            c.source["office"] = labels.get(c.source["office_qid"], "") or c.source.get("office", "")
+            c.source["office"] = labels.get(c.source["office_qid"], ("", ""))[0] or c.source.get("office", "")
         out.append(c)
     return out
+
+
+def assemble(cands: list[Candidate], anchors_: list[str], start: float, end: float, labels_of) -> list[Candidate]:
+    """The quiz from every template's candidates: twice the caps chosen, labeled (`labels_of(qids)` → {qid: (label,
+    title)}, asked once, for those and their offices), then the caps."""
+    pre = choose(cands, start, end, exclude=set(anchors_), slack=2)
+    if not pre:
+        return []
+    offices = sorted({c.source["office_qid"] for c in pre if c.source.get("office_qid")})
+    return choose(apply_label_map(pre, labels_of([c.qid for c in pre] + offices)), start, end, exclude=set(anchors_))
 
 
 def _overlaps(c: Candidate, start: float, end: float) -> bool:
@@ -300,48 +324,35 @@ def anchors(branch) -> list[str]:
     return list(dict.fromkeys(rows))[: rules.MAX_ANCHORS]
 
 
-def build(fetcher, branch, *, today: date, counts=None) -> list[Candidate]:
-    """Ask Wikidata for one branch's candidates and choose its quiz. Raises on a failed query (the job counts it)."""
-    qs = anchors(branch)
-    start, end = span_of(branch.start, branch.end, today)
-    return build_for(fetcher, qs, start, end, counts=counts)
-
-
 def build_for(fetcher, anchors_: list[str], start: float, end: float, *, counts=None, errors=None) -> list[Candidate]:
-    """The quiz for these anchors and span: every template, twice the caps chosen, labeled, then the caps.
-    `errors`: a list to collect failed templates in instead of raising."""
+    """Every request for these anchors and span at once, then `assemble`: the dry run's way, with no database (the
+    jobs ask the same requests in stages, completeness/stages.py). `errors`: a list to collect failed requests in
+    instead of raising."""
     from ingest import wikidata
+
+    def ask(what, fn):
+        try:
+            return fn()
+        except Exception as exc:  # noqa: BLE001
+            if errors is None:
+                raise
+            errors.append(f"{what}: {exc}")
+            return None
 
     cands = []
     for a in anchors_:
         for name, q in queries(a, start, end).items():
-            try:
-                cands += parse(name, wikidata._sparql(fetcher, q), a)
-            except Exception as exc:  # noqa: BLE001
-                if errors is None:
-                    raise
-                errors.append(f"{a} {name}: {exc}")
+            cands += parse(name, ask(f"{a} {name}", lambda q=q: wikidata._sparql(fetcher, q)) or [], a)
             if counts is not None:
                 counts["sparql_queries"] += 1
-    for a in anchors_:  # the anchor's own Wikipedia article: who and what it links (thin Wikidata for older polities)
-        try:
-            arts = wikidata._sparql(fetcher, labels_query([a]))
-            title = next((title_of(_v(r, "art")) for r in arts if _v(r, "art")), "")
-            linked = article_links(fetcher, title, counts=counts) if title else []
-            for i in range(0, len(linked), 200):
-                cands += parse("linked", wikidata._sparql(fetcher, linked_query(linked[i:i + 200])), a)
-                if counts is not None:
-                    counts["sparql_queries"] += 1
-        except Exception as exc:  # noqa: BLE001
-            if errors is None:
-                raise
-            errors.append(f"{a} linked: {exc}")
-    pre = choose(cands, start, end, exclude=set(anchors_), slack=2)
-    offices = sorted({c.source["office_qid"] for c in pre if c.source.get("office_qid")})
-    rows = wikidata._sparql(fetcher, labels_query([c.qid for c in pre] + offices)) if pre else []
-    if counts is not None:
-        counts["sparql_queries"] += 1
-    return choose(apply_labels(pre, rows), start, end, exclude=set(anchors_))
+        # the anchor's own Wikipedia article: who and what it links (thin Wikidata for older polities)
+        title = (ask(f"{a} links", lambda a=a: wikidata.entity_labels(fetcher, [a], counts=counts)) or {}).get(a, ("", ""))[1]
+        linked = (ask(f"{a} links", lambda: article_links(fetcher, title, counts=counts)) or []) if title else []
+        for q in linked_queries(linked):
+            cands += parse("linked", ask(f"{a} linked", lambda q=q: wikidata._sparql(fetcher, q)) or [], a)
+            if counts is not None:
+                counts["sparql_queries"] += 1
+    return assemble(cands, anchors_, start, end, lambda qids: wikidata.entity_labels(fetcher, qids, counts=counts))
 
 
 def save(branch, chosen: list[Candidate], *, now) -> int:
@@ -360,40 +371,3 @@ def save(branch, chosen: list[Candidate], *, now) -> int:
                 sitelinks=c.sitelinks, weight=rules.weight(c.kind, c.sitelinks), question=question(c, branch.name)[:500],
                 source=c.source, quiz_version=rules.QUIZ_VERSION, generated_at=now, aliases=[]))
     return len(chosen)
-
-
-def stalest(limit: int, *, now, branches: list[str] | None = None):
-    """Published branches with a mapped item, the ones whose quiz is oldest (or missing) first."""
-    from datetime import timedelta
-
-    from django.db.models import Exists, Max, OuterRef, Q
-
-    from ingest.models import BranchEntity
-    from timeline.models import Branch
-
-    mapped = BranchEntity.objects.filter(branch=OuterRef("pk")).exclude(role="member")
-    qs = Branch.objects.filter(Exists(mapped), status="published")
-    if branches:
-        return list(qs.filter(slug__in=branches).order_by("slug"))
-    qs = qs.annotate(built=Max("quiz_items__generated_at"))
-    due = qs.filter(Q(built__isnull=True) | Q(built__lt=now - timedelta(days=rules.QUIZ_TTL_DAYS)))
-    return list(due.order_by("built", "slug")[:limit])
-
-
-def run(ctx, *, now, today) -> dict:
-    """The completeness_quiz job: rebuild the stalest quizzes. A branch whose query fails keeps its old quiz."""
-    branches = ctx.opt("branches")
-    branches = branches.split(",") if isinstance(branches, str) else branches
-    limit = int(ctx.opt("limit", rules.QUIZ_BRANCHES_PER_RUN))
-    done = {}
-    for b in stalest(limit, now=now, branches=branches):
-        ctx.check_stop()
-        try:
-            chosen = build(ctx.fetcher, b, today=today, counts=ctx.counts)
-        except Exception as exc:  # noqa: BLE001 — one branch's failure must not stop the others
-            ctx.error(f"{b.slug}: {exc}")
-            continue
-        done[b.slug] = save(b, chosen, now=now)
-        ctx.counts["branches"] += 1
-        ctx.counts["items"] += done[b.slug]
-    return done

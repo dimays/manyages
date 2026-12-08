@@ -75,6 +75,7 @@ things work now; an ADR says why, and what was given up.
 | [0052](0052-old-variable-names-removed.md) | The agents read only the MANYAGES_* variables; the fallback to the old names is removed | accepted |
 | [0053](0053-news-outlet-ratings.md) | A fifth batch of source ratings: world news outlets for current events | proposed |
 | [0054](0054-source-standing.md) | Source standing: state and slanted outlets corroborate, but never stand alone | proposed |
+| [0055](0055-quizzes-built-in-stages.md) | Quizzes built in stages: the Wikidata Query Service in a lane of its own | proposed |
 <!-- index:end -->
 
 ## Template

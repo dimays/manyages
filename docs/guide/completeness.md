@@ -7,6 +7,7 @@ covers:
   - "!completeness/migrations/*"
   - completeness/management/commands/completeness.py
   - tests/test_completeness_quiz.py
+  - tests/test_completeness_stages.py
   - tests/test_completeness_score.py
   - tests/test_completeness_rewrites.py
   - tests/test_completeness_judge.py
@@ -18,11 +19,12 @@ The content waves ([Content waves](content-waves.md)) find windows where a branc
 what a branch does show is what a well-read person would expect: its heads of state, its wars and treaties, its
 founders, ideas and best-known people. Completeness asks that, branch by branch, and asks of the whole site whether
 each major topic of history has a branch at all. The decision and its reasons are
-[ADR 0051](../adr/0051-completeness-quizzes-and-grades.md).
+[ADR 0051](../adr/0051-completeness-quizzes-and-grades.md); how quizzes are built in stages, with the query service in
+a lane of its own, is [ADR 0055](../adr/0055-quizzes-built-in-stages.md).
 
 Everything here is deterministic (ADR 0003): the same Wikidata answers give the same quiz and the same corpus. No
 job calls an LLM. Every request goes through `ingest.http.Fetcher` with `INGEST_USER_AGENT`, to Wikimedia's APIs
-only (Wikidata's query service and the English Wikipedia MediaWiki API, both `allowed`). Britannica is
+only (Wikidata's query service and Wikibase API, and the English Wikipedia MediaWiki API, all `allowed`). Britannica is
 `citation_only` and is never read; nothing here touches a `browser_only` page.
 
 ## The tables
@@ -45,8 +47,9 @@ number bumps its version, so a row always says which rules made it.
 
 ## A branch's quiz
 
-`completeness/quiz.py`, the daily `completeness_quiz` job. It rebuilds the quizzes of the 40 published branches whose
-quiz is oldest (older than `QUIZ_TTL_DAYS`, 30) or missing. A branch needs a mapped Wikidata item: its
+`completeness/quiz.py` holds the templates and the choosing; `completeness/stages.py` builds quizzes with them, in
+stages (below). A branch's quiz is rebuilt when it is missing, older than `QUIZ_TTL_DAYS` (30), or made by an older
+`QUIZ_VERSION`. A branch needs a mapped Wikidata item: its
 `BranchEntity` rows other than `role="member"`, best weight first, at most `MAX_ANCHORS` (3). A branch without one
 has no quiz; `seed_branch_entities` and `map_branch_entities` ([Ingestion](ingestion.md)) are how it gets one.
 Deep-time regions (`cosmos`, `life`, `humans`) are exempt, as in the content waves.
@@ -61,7 +64,7 @@ wider shapes (a combined query for France took more than 65 seconds; the split o
 | `leader_state`, `leader_head` | its own head of state and government statements (`P35`, `P6`) | `leader` |
 | `event_significant` | its significant events (`P793`) | `event` |
 | `event_country`, `event_participant`, `event_period` | wars, battles, sieges, treaties, revolutions, rebellions, coups, elections, earthquakes, famines and massacres (`EVENT_CLASSES`) located in it (`P17`), with it as a participant (`P710`), or in its time period (`P2348`: a dynasty, an era) | `event` |
-| `event_signatory` | treaties it signed (`P1891`) with at most `MAX_SIGNATORIES` (6) signatories: its own treaties, not world conventions (a sub-select counts them; the first trial gave Brazil the Metre Convention and the Safety of Life at Sea) | `event` |
+| `event_signatory` | treaties it signed (`P1891`) with at most `MAX_SIGNATORIES` (6) signatories: its own treaties, not world conventions (a sub-select counts them; the first trial gave Brazil the Metre Convention and the Safety of Life at Sea). `hint:optimizer "None"` keeps the written order, from the anchor's treaties: the optimizer's own order timed out at 65 s for the Achaemenid Empire, and the written one took 5 s (14 s for France) | `event` |
 | `founder`, `idea`, `idea_part` | its founders and creators (`P112`, `P170`), what influenced or inspired it (`P737`, `P941`), and movements, ideologies and religions that are part of it (`P361`) | `founder`, `idea` |
 | `person_citizen`, `person_religion`, `person_movement` | people with at least 80 sitelinks (25 for a branch starting before `OLD_BEFORE`, 1500) who were its citizens (`P27`), adherents (`P140`) or members of it as a movement (`P135`), born from 40 years before its start to its end | `person` |
 | `linked` | the people (`P31` human) and events (`EVENT_CLASSES`) among the articles the anchor's English Wikipedia article links, with at least 15 sitelinks: `article_links()` reads the links with their QIDs in one MediaWiki request per 500 (`generator=links`, `prop=pageprops`, at most `MAX_LINKS`, 1,000), `linked_query()` their classes and dates, 200 a query | `person`, `event` |
@@ -74,14 +77,43 @@ name their rulers and battles. It reads links only, never the article's text.
 sitelinks), `choose()` keeps those inside the branch's span (with the date tolerance; an undated leader, founder or
 idea is kept, an undated event or person is not), one per QID (the earlier kind in `KIND_ORDER` wins; a leader's
 terms are merged, first to last), best known first, twice each kind's cap. One more query (`labels_query`) reads the
-English labels and articles of those and of their offices; an item without an English label is dropped
-(`apply_labels`), and `choose()` applies the caps: 10 leaders, 3 founders, 15 events, 4 ideas, 8 people, 40 at most.
+English labels and articles of those and of their offices from the Wikibase API (`wikidata.entity_labels`,
+`wbgetentities`, 50 a request); an item without an English label is dropped (`apply_label_map`), and `choose()`
+applies the caps: 10 leaders, 3 founders, 15 events, 4 ideas, 8 people, 40 at most. `assemble()` does these steps.
 The anchors themselves are never asked about.
 
 Each item's **weight** is its kind's (1.0 for leaders, founders and events, 0.8 for ideas, 0.6 for people) × (1 +
 log₁₀(1 + sitelinks) / 3), and its **question** is rendered from its kind ("Who was President of France, from 1959
 to 1969?"). `save()` replaces the branch's quiz in one transaction, keeping the rows of items it still asks so their
-results stay linked. A branch whose query fails keeps its old quiz; the run counts the error and goes on.
+results stay linked.
+
+### Built in stages
+
+The query service is slow when it is busy, gives each client a budget of query time a minute, and answers 429 with
+`Retry-After` once that is spent. On December 8, 2026 four small queries took 17 to 54 seconds each, then it asked
+us to wait 2 minutes. The other steps (our database, the Wikibase and MediaWiki APIs) are quick and sturdy. So each
+request is a `QuizQuery` row that keeps its answer, and two jobs share the work:
+
+| Job | Every | Does | Services |
+|---|---|---|---|
+| `completeness_quiz` (`stages.run`) | 60 minutes | Plans the stalest branches (`plan`, at most `QUIZ_BRANCHES_PER_RUN`, 40, and none while `QUIZ_BACKLOG`, 400, query-service requests wait); answers `wiki` requests, the anchor's article and its links (`WIKI_PER_RUN`, 60); adds the `linked` requests the links call for; builds every quiz whose requests have all settled (`build`) | database, Wikibase API, MediaWiki API |
+| `completeness_wdqs` (`stages.wdqs_slice`) | 30 minutes | Asks waiting query-service requests one at a time, oldest first, without retries, for at most `WDQS_SLICE_SECONDS` (240) or `WDQS_SLICE_QUERIES` (80); stops at the first 429 | the query service only |
+
+- **Sharing.** A request's key is the hash of its lane and text, so branches with the same anchor and span share it.
+  `want()` reuses an answer for `QUIZ_TTL_DAYS`; an older one, or one given up that long ago, is asked again.
+- **The gate.** A 429 closes `JobState` `wdqs_gate` until its `Retry-After` (`WDQS_DEFAULT_WAIT`, 300 seconds,
+  without one; at most `WDQS_MAX_WAIT`, an hour). While it is closed, `wikidata._sparql` raises `WdqsBusy` for every
+  job that asks the query service, and the lane asks nothing. A 429 isn't counted against the request.
+- **Failures.** A timeout or a 5xx is an attempt (`failed()`): the request waits `RETRY_HOURS` (1, 6, 24) and is
+  given up after `MAX_ATTEMPTS` (4). A quiz is built without a given-up request, and `BranchQuiz.missing` names it.
+  If more than `MAX_GIVEN_UP_SHARE` (a third) of a branch's query-service requests were given up, its old quiz stays
+  and those requests are asked again a day later (`build` returns `held`).
+- **Cleaning.** Requests no quiz asked for in `QUIZ_UNIT_KEEP_DAYS` (60) are deleted.
+- **One branch now.** `manage.py completeness quiz --branch france --rebuild` (`stages.rebuild_now`) plans it and
+  asks its requests at once, still behind the gate. The dry run (`completeness dryrun`) has no database, so it asks
+  every request directly (`quiz.build_for`); its gate is held in the process.
+- **The console.** The Completeness page shows the requests by lane and status, whether the gate is closed, and the
+  branches waiting and built (`stages.status()`); a branch's page says when its quiz was built and without what.
 
 Dates: `year_of()` turns Wikidata's `xsd:dateTime` into a fractional year on the timeline's scale. Wikidata's RDF
 years before 1 CE are off by one against the BCE number; every tolerance there is 25 years or more, so it doesn't
@@ -261,7 +293,8 @@ The page that shows the grades is in [The operations console](operations-console
 
 | To change | Change | Then |
 |---|---|---|
-| A cap, a weight, a sitelinks floor, a class | `completeness/rules.py`, and `QUIZ_VERSION` or `CORPUS_VERSION` | `make test`; the next runs rebuild (`run_job completeness_quiz --opt branches=france` for one branch now) |
+| A cap, a weight, a sitelinks floor, a class | `completeness/rules.py`, and `QUIZ_VERSION` or `CORPUS_VERSION` | `make test`; the next runs rebuild (`manage.py completeness quiz --branch france --rebuild` for one branch now) |
+| How hard the query service is asked | `rules.WDQS_SLICE_SECONDS`, `WDQS_SLICE_QUERIES`, `RETRY_HOURS`, `MAX_ATTEMPTS`; the job's interval in `ingest/job_defs.py` | `tests/test_completeness_stages.py`; ADR 0055 amended |
 | A template | `quiz.queries()` and `quiz.parse()`, keeping one property a query and a `LIMIT` | time it against the largest branches (France, China, the United States) before merging |
 | How many proposals a run, which topics | `rules.PROPOSALS_PER_RUN`; `proposals.blocked()` | `tests/test_completeness_rewrites.py` (`ProposalTests`); ADR 0051 amended |
 | What a rewrite edit may change, or its review | `rewrite_edits.propose()`, `classify()`, `review_ops()`; the `REWRITE_EDIT` schema in `agentapi/schemas.py` | `RewriteEditTests`; the `fill-gaps` and `run-round` skills; ADR 0051 amended |

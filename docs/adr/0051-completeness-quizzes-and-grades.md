@@ -1,6 +1,6 @@
 # 0051 — Completeness: a quiz per branch and a corpus for the site, graded deterministically
 
-**Status:** proposed (December 2026; the owner asked for a completeness evaluation, and decided its open questions on December 6); amends [0026](0026-content-waves.md) (gap priority takes a branch's quiz grade into account); refines [0011](0011-branch-governance.md) (missing major topics become new-branch proposals) and [0046](0046-the-owners-review-queue.md) (rewrite edits that change existing text wait on the Review page)
+**Status:** proposed (December 2026; the owner asked for a completeness evaluation, and decided its open questions on December 6); amends [0026](0026-content-waves.md) (gap priority takes a branch's quiz grade into account); refines [0011](0011-branch-governance.md) (missing major topics become new-branch proposals) and [0046](0046-the-owners-review-queue.md) (rewrite edits that change existing text wait on the Review page); refined by [0055](0055-quizzes-built-in-stages.md) (quizzes built in stages, the query service in its own lane)
 
 ## Context
 

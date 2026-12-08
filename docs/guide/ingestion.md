@@ -58,7 +58,7 @@ the operations console show it, so it is one plain sentence saying what the job 
 | `fact-check` | check citations and claims: `link_health`, `facts_sweep`, `second_source`, `prefetch_sources` |
 | `governance` | branch structure: `entity_relations` (what the NEW-BRANCH rule reads), `branches_review` |
 | `waves` | content waves: `gap_waves`, `gap_pointers` |
-| `completeness` | completeness (ADR 0051): `completeness_corpus`, `completeness_quiz`, `completeness_score`, `completeness_rewrites` |
+| `completeness` | completeness (ADR 0051, 0055): `completeness_corpus`, `completeness_quiz`, `completeness_wdqs`, `completeness_score`, `completeness_rewrites` |
 | `maintenance` | set-up and upkeep: `seed_sources`, `seed_branch_entities`, `refresh_entities` |
 
 
@@ -198,7 +198,8 @@ seeded feed's `interval_minutes` (`ingest/seed.py` `FEEDS`), shown in the third 
 | `branches_review` | week | — | Branch governance's rules (`governance/review.py`, [ADR 0011](../adr/0011-branch-governance.md)). |
 | `second_source` | day | — | Suggested second sources for claims no source besides Wikipedia that may stand alone supports (ADR 0054). |
 | `completeness_corpus` | week | — | The site-wide corpus ([Completeness](completeness.md)): Wikidata class members above a sitelinks floor and Wikipedia's Vital articles, as `CorpusTopic` rows. About 70 requests, Wikimedia's APIs only. |
-| `completeness_quiz` | day | — | Quizzes ([Completeness](completeness.md)): the 40 branches whose quiz is oldest (or missing) get a new one from their mapped Wikidata items, as `QuizItem` rows. About 17 SPARQL and 1 to 2 MediaWiki requests a branch (its Wikipedia article's links). |
+| `completeness_quiz` | 60 min | — | Quizzes ([Completeness](completeness.md#built-in-stages), ADR 0055): plans the stalest branches' quizzes as `QuizQuery` requests, reads their anchors' Wikipedia links (Wikibase and MediaWiki APIs, 60 a run), and builds each quiz whose requests have all settled, as `QuizItem` rows. Asks the query service nothing. |
+| `completeness_wdqs` | 30 min | — | The quizzes' query-service lane: asks waiting `QuizQuery` SPARQL requests one at a time for at most 240 seconds or 80 requests, and stops at the first 429, closing the gate (`JobState` `wdqs_gate`) for every job until its `Retry-After`. |
 | `completeness_score` | day | — | Grades the live release against the quizzes and maps the corpus ([Completeness](completeness.md)); runs before `gap_waves`. Up to 2,000 Wikipedia titles resolved to QIDs a run (`WikiTitle`), 50 a request; nothing else is fetched. |
 | `gap_waves` | day | — | Content waves (`governance/waves.py`, [content waves](content-waves.md)): gaps in each branch's windows become `fill_gap` tasks (at most `FILL_GAP_TASKS_PER_DAY` new a day); the active wave advances. No requests. |
 | `completeness_rewrites` | day | — | Targeted rewrites ([Completeness](completeness.md#targeted-rewrites)): covered windows whose branch still misses quiz items become `fill_gap` tasks naming them, at most `COMPLETENESS_TASKS_PER_DAY` (3) new a day. No requests. |
@@ -241,7 +242,11 @@ requests it allows:
   (Crawl-delay capped at 30 s).
 - **Backoff.** A 429, 502, 503 or 504 that isn't a bot wall is retried up to `max_retries` (3) times. The wait is
   `Retry-After` when it is a number (clamped to 1–60 s), else 2, 4, 8 s. Network errors are retried the same number
-  of times with waits of 2, 4, 8 s (at most 30), then raise `FetchError`.
+  of times with waits of 2, 4, 8 s (at most 30), then raise `FetchError`. A caller may pass `retries=` (0 hands the
+  first answer back).
+- **The query service's gate.** `wikidata._sparql` is how every job asks the Wikidata Query Service. A 429 from it
+  closes a gate shared by all jobs (`JobState` `wdqs_gate`) until its `Retry-After`; while it is closed,
+  `_sparql` raises `WdqsBusy` without asking (ADR 0055).
 - **Timeouts.** 20 s by default; callers raise it where a service is slow (SPARQL 65 s, Library of Congress 90 s).
 - **Conditional requests.** Pass `etag=` / `last_modified=` and the Fetcher sends `If-None-Match` /
   `If-Modified-Since`; a 304 comes back with `not_modified` true. The `rss` job stores the feed's ETag and

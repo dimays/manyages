@@ -212,12 +212,109 @@ def sparql_queries(qids: list[str]) -> list[str]:
     ]
 
 
-def _sparql(fetcher, query: str) -> list:
+# ── the query service's gate (ADR 0055) ──
+# The Wikidata Query Service gives each client a budget of query time a minute and answers 429, with Retry-After, once
+# it is spent. Then every job of ours waits, not only the one that was told: the gate is a JobState, so the worker and
+# a one-off `run_job` see it, with a copy in this process for a run without a database (the completeness dry run).
+
+WDQS_GATE = "wdqs_gate"  # JobState: {"until": ISO time, "reason": str, "set_at": ISO time}
+WDQS_DEFAULT_WAIT = 300  # seconds, for a 429 without a usable Retry-After
+WDQS_MAX_WAIT = 3600
+_gate_here: dict = {}
+
+
+class WdqsBusy(RuntimeError):
+    """The query service asked us to slow down: no SPARQL request until `until`."""
+
+    def __init__(self, until, reason: str = ""):
+        self.until = until
+        super().__init__(f"Wikidata Query Service: wait until {until:%Y-%m-%d %H:%M:%S} UTC" + (f" ({reason})" if reason else ""))
+
+
+def wdqs_closed_until(now=None):
+    """When the gate opens again, or None if it is open."""
+    from datetime import datetime
+
+    now = now or timezone.now()
+    until = _gate_here.get("until")
+    try:
+        from .models import JobState
+
+        st = JobState.objects.filter(name=WDQS_GATE).values_list("state", flat=True).first() or {}
+        if st.get("until"):
+            stored = datetime.fromisoformat(st["until"])
+            until = max(until, stored) if until else stored
+    except Exception:  # noqa: BLE001 — no database (a dry run): the copy in this process is the gate
+        pass
+    return until if until and until > now else None
+
+
+def close_wdqs_gate(seconds: float, reason: str, now=None):
+    """Close the gate for `seconds` (capped at WDQS_MAX_WAIT); a gate already closed longer stays as it is. → until."""
+    from datetime import datetime
+
+    now = now or timezone.now()
+    until = now + timedelta(seconds=min(max(float(seconds), 1.0), WDQS_MAX_WAIT))
+    if (_gate_here.get("until") or now) < until:
+        _gate_here["until"] = until
+    try:
+        from django.db import transaction
+
+        from .models import JobState
+
+        with transaction.atomic():
+            st, _ = JobState.objects.select_for_update().get_or_create(name=WDQS_GATE)
+            have = (st.state or {}).get("until")
+            if not have or datetime.fromisoformat(have) < until:
+                st.state = {"until": until.isoformat(), "reason": reason[:300], "set_at": now.isoformat()}
+                st.save(update_fields=["state", "updated_at"])
+    except Exception:  # noqa: BLE001 — no database: the copy in this process holds it
+        pass
+    return until
+
+
+def _wait_seconds(value) -> float:
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return WDQS_DEFAULT_WAIT
+
+
+def _sparql(fetcher, query: str, *, retries: int | None = None) -> list:
+    """One SPARQL query's bindings. Raises WdqsBusy while the gate is closed, and closes it on a 429. `retries` as
+    Fetcher.get: the quiz's own lane passes 0, so a busy answer comes straight back instead of being waited out."""
+    if until := wdqs_closed_until():
+        raise WdqsBusy(until)
     # The query service can take tens of seconds when it is busy; its own limit is 60 s.
-    r = fetcher.get(SPARQL, params={"query": query, "format": "json"}, headers={"Accept": "application/sparql-results+json"}, timeout=65)
+    r = fetcher.get(SPARQL, params={"query": query, "format": "json"}, headers={"Accept": "application/sparql-results+json"},
+                    timeout=65, retries=retries)
+    if r.status == 429:
+        reason = "HTTP 429 Too Many Requests"
+        raise WdqsBusy(close_wdqs_gate(_wait_seconds(r.headers.get("retry-after")), reason), reason)
     if not r.ok:
         raise RuntimeError(f"Wikidata Query Service answered HTTP {r.status}")
     return r.json()["results"]["bindings"]
+
+
+def entity_labels(fetcher, qids, *, counts=None) -> dict[str, tuple[str, str]]:
+    """{qid: (English label, English Wikipedia title)} from the Wikibase API (`wbgetentities`, 50 a request), not the
+    query service: the API is the sturdier service, with maxlag. A redirected item answers for the id asked; a missing
+    one is left out."""
+    qids = list(dict.fromkeys(q for q in qids if q and re.match(r"^Q\d+$", q)))
+    out = {}
+    for i in range(0, len(qids), 50):
+        batch = qids[i:i + 50]
+        data = api_get(fetcher, {"action": "wbgetentities", "ids": "|".join(batch), "props": "labels|sitelinks",
+                                 "languages": "en", "sitefilter": "enwiki"}, url=WD_API)
+        if counts is not None:
+            counts["wikibase_requests"] += 1
+        for key, e in (data.get("entities") or {}).items():
+            if not isinstance(e, dict) or "missing" in e:
+                continue
+            label = ((e.get("labels") or {}).get("en") or {}).get("value", "")
+            title = ((e.get("sitelinks") or {}).get("enwiki") or {}).get("title", "")
+            out[(e.get("redirects") or {}).get("from") or key] = (label, title)
+    return out
 
 
 def fetch_entities(fetcher, qids, *, refresh=False, counts=None, titles: dict | None = None) -> dict[str, Entity]:

@@ -114,8 +114,10 @@ class Command(BaseCommand):
         if b is None:
             raise CommandError(f"no branch {branch}")
         if rebuild:
+            from completeness import stages
+
             with _fetcher(False) as f:
-                quiz.save(b, quiz.build(f, b, today=timezone.localdate()), now=timezone.now())
+                self.stdout.write(json.dumps(stages.rebuild_now(f, b, today=timezone.localdate(), log=self.stdout.write)))
         for i in QuizItem.objects.filter(branch=b).order_by("kind", "-weight"):
             self.stdout.write(f"{i.kind:7} {i.weight:4.2f} {i.qid:10} {i.label} — {i.question}")
 

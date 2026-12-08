@@ -38,6 +38,66 @@ class QuizItem(models.Model):
         return f"{self.branch_id}: {self.kind} {self.qid} {self.label}"
 
 
+class QuizQuery(models.Model):
+    """One request a quiz needs, with its answer (ADR 0055): a SPARQL template on one anchor, the details of the items
+    an anchor's Wikipedia article links, or that article's links. Shared by every branch whose quiz asks the same
+    thing, and kept, so a slow or failed request is asked again on its own instead of with its whole quiz."""
+
+    class Lane(models.TextChoices):
+        WDQS = "wdqs", "the Wikidata Query Service (rate-limited: job completeness_wdqs)"
+        WIKI = "wiki", "the MediaWiki and Wikibase APIs (job completeness_quiz)"
+
+    class Status(models.TextChoices):
+        PENDING = "pending"
+        OK = "ok"
+        GIVEN_UP = "given_up", "given up (the quiz is built without it)"
+
+    key = models.CharField(max_length=40, unique=True, help_text="sha1 of the lane and the request.")
+    lane = models.CharField(max_length=4, choices=Lane.choices)
+    anchor = models.CharField(max_length=20, help_text="The mapped Wikidata item it is about.")
+    template = models.CharField(max_length=40, help_text="The quiz template (quiz.queries), or links / linked.")
+    text = models.TextField(help_text="The SPARQL query; for links, the anchor's QID.")
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING, db_index=True)
+    rows = models.JSONField(default=list, blank=True, help_text="The answer: SPARQL bindings, or for links the linked QIDs.")
+    attempts = models.PositiveSmallIntegerField(default=0, help_text="Failed attempts since its last answer.")
+    last_error = models.CharField(max_length=300, blank=True)
+    last_ms = models.PositiveIntegerField(null=True, blank=True)
+    next_try_at = models.DateTimeField(null=True, blank=True, db_index=True, help_text="A failed request waits until then.")
+    settled_at = models.DateTimeField(null=True, blank=True, help_text="When it got its answer, or was given up.")
+    wanted_at = models.DateTimeField(db_index=True, help_text="When a quiz last asked for it; unwanted rows are deleted.")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["id"]
+        indexes = [models.Index(fields=["lane", "status", "next_try_at"], name="quizquery_lane_due")]
+
+    def __str__(self):
+        return f"{self.lane} {self.anchor} {self.template} ({self.status})"
+
+
+class BranchQuiz(models.Model):
+    """Where a branch's quiz stands (ADR 0055): the requests it waits on, and its last build."""
+
+    class Status(models.TextChoices):
+        WAITING = "waiting", "waiting on its requests"
+        BUILT = "built"
+
+    branch = models.OneToOneField("timeline.Branch", on_delete=models.CASCADE, related_name="quiz_state")
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.WAITING, db_index=True)
+    anchors = models.JSONField(default=list, blank=True)
+    start = models.FloatField()
+    end = models.FloatField()
+    keys = models.JSONField(default=list, blank=True, help_text="The QuizQuery keys this build needs.")
+    planned_at = models.DateTimeField(help_text="When this build was planned.")
+    built_at = models.DateTimeField(null=True, blank=True, db_index=True, help_text="When its QuizItem rows were last written.")
+    items = models.PositiveSmallIntegerField(default=0)
+    missing = models.JSONField(default=list, blank=True, help_text='Requests it was built without: ["Q142 leader_gov: HTTP 504", …].')
+    quiz_version = models.CharField(max_length=20, blank=True)
+
+    def __str__(self):
+        return f"{self.branch_id} quiz ({self.status})"
+
+
 class EvalRun(models.Model):
     """One grading of the live release: every branch (scope "full") or one ("branch:<slug>")."""
 

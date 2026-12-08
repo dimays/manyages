@@ -498,8 +498,12 @@ records them.
 ## Completeness
 
 `/ops/completeness/` (`views.completeness`, `opsconsole/completeness.py`, `completeness.html`) shows the newest full
-grading of the live release ([Completeness](completeness.md), [ADR 0051](../adr/0051-completeness-quizzes-and-grades.md)):
-the site-wide letter and score with the release and rules versions it was graded on; how many branches are graded and
+grading of the live release ([Completeness](completeness.md), [ADR 0051](../adr/0051-completeness-quizzes-and-grades.md)).
+A first card, **Quizzes being built**, shows the quiz pipeline whether or not a grading exists (`completeness.stages.status()`,
+[ADR 0055](../adr/0055-quizzes-built-in-stages.md)): branches built and waiting, and how many were built without a
+request that was given up; the requests of each lane (`completeness_wdqs` for the query service, `completeness_quiz`
+for the Wikipedia links) waiting, answered and given up; and whether the query service has closed the gate, until
+when, with how many failed requests wait to be asked again. Then the grading: the site-wide letter and score with the release and rules versions it was graded on; how many branches are graded and
 how many have no quiz (no mapped Wikidata item), with the letter distribution as bars linking to `?letter=`; the corpus
 topics by status (missing, mentioned, split, merged, present), all and major. Below, the branches weakest first (letter,
 score, change since the previous full run, items, outcomes), and the corpus mapping, missing majors first, filtered by
@@ -507,7 +511,9 @@ score, change since the previous full run, items, outcomes), and the corpus mapp
 `completeness_score`.
 
 `/ops/completeness/<slug>/` (`views.completeness_branch`, `completeness_branch.html`) is a branch's page: its grade
-and history (the last 12 full runs), the corpus topics mapped to it, and its quiz, every question with its answer
+and history (the last 12 full runs), the corpus topics mapped to it, a line on its quiz's build (its `BranchQuiz`: not
+planned, waiting on its requests, or built when, from which anchors and rules, and without which given-up requests),
+and its quiz, every question with its answer
 (linking to Wikipedia and Wikidata, opened in a new tab), kind, weight, outcome, how it matched and the entry it
 matched (or, for residue, the candidates). Both pages read only the `completeness` app's rows, in a fixed number of
 queries.

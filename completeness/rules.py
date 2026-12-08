@@ -3,7 +3,7 @@ changing a scoring number or band bumps SCORING_VERSION, so a grade always says 
 
 import math
 
-QUIZ_VERSION = "q2"
+QUIZ_VERSION = "q3"  # q3: built in stages (ADR 0055); labels from the Wikibase API; a request given up is left out
 SCORING_VERSION = "s2"
 CORPUS_VERSION = "c2"
 
@@ -11,7 +11,18 @@ CORPUS_VERSION = "c2"
 
 MAX_ANCHORS = 3            # mapped Wikidata items per branch the quiz is built from (best weight first)
 QUIZ_TTL_DAYS = 30         # a branch's quiz is rebuilt after this
-QUIZ_BRANCHES_PER_RUN = 40  # completeness_quiz rebuilds the stalest N branches a run
+QUIZ_BRANCHES_PER_RUN = 40  # completeness_quiz plans at most N stale branches a run …
+QUIZ_BACKLOG = 400         # … and none while this many query-service requests wait: branches finish one after another
+
+# ── the query-service lane (job completeness_wdqs, ADR 0055) ──
+
+WDQS_SLICE_SECONDS = 240   # a run starts no request after this long: the worker runs one job at a time
+WDQS_SLICE_QUERIES = 80    # nor more than this many
+RETRY_HOURS = (1, 6, 24)   # a failed request (a timeout, a 5xx) is asked again after 1 hour, then 6, then 24 …
+MAX_ATTEMPTS = 4           # … and given up after its fourth failure: the quiz is built without it …
+MAX_GIVEN_UP_SHARE = 1 / 3  # … unless more than this share of its query-service requests was given up: those wait a day
+WIKI_PER_RUN = 60          # links requests (MediaWiki and Wikibase APIs) completeness_quiz makes a run
+QUIZ_UNIT_KEEP_DAYS = 60   # a request no quiz asked for in this long is deleted
 EXEMPT_REGIONS = ("cosmos", "life", "humans")  # deep time: no Wikidata quiz fits (as the content waves exempt them)
 MIN_SITELINKS = {"event": 10, "person": 80, "person_old": 25, "idea": 10, "founder": 0, "leader": 0, "election": 30, "linked": 15}
 OLD_BEFORE = 1500          # a branch starting before this asks about people with person_old sitelinks (Wikidata is thinner)
