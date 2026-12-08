@@ -50,7 +50,7 @@ class PublishingRuleTwoTests(TestCase):
 
         import_content(small())
         entry = Entry.objects.get(slug="un-charter")
-        others = Publisher.objects.filter(citation__evidence__claim__entry=entry).exclude(domain__endswith="wikipedia.org").distinct()
+        others = Publisher.objects.filter(citations__evidence__claim__entry=entry).exclude(domain__endswith="wikipedia.org").distinct()
         self.assertTrue(others.exists())
         with revising("human:test", reason="standing"):
             for p in others:
