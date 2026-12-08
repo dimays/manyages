@@ -191,7 +191,7 @@ def completeness_quiz(ctx):
     stages.run(ctx, now=now, today=timezone.localtime(now).date())
 
 
-@job("completeness_wdqs", interval=30, tags="completeness")
+@job("completeness_wdqs", interval=10, tags="completeness")
 def completeness_wdqs(ctx):
     """Asks the Wikidata Query Service the quiz requests that wait, one at a time for a few minutes, and stops when it says to slow down (completeness/stages.py, ADR 0055)."""
     from completeness import stages

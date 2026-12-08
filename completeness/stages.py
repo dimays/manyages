@@ -13,7 +13,7 @@ So each request is a `QuizQuery` row that keeps its answer, and two jobs share t
 - `completeness_quiz` (hourly, `run`): plans the stalest branches (`plan`), reads their links (the `wiki` lane), adds
   the `linked` requests those links call for, and builds every quiz whose requests have all settled (`build`). It
   makes no query-service request, so it is quick and nothing it does waits on that service.
-- `completeness_wdqs` (every 30 minutes, `wdqs_slice`): asks the waiting query-service requests one at a time, for
+- `completeness_wdqs` (every 10 minutes, `wdqs_slice`): asks the waiting query-service requests one at a time, for
   at most WDQS_SLICE_SECONDS, and stops at once when the service says to slow down, closing the shared gate
   (ingest.wikidata.WdqsBusy) for every job until its Retry-After has passed.
 

@@ -1,6 +1,6 @@
 # 0055 — Quizzes built in stages: the Wikidata Query Service in a lane of its own
 
-**Status:** proposed (December 2026; the owner asked on December 8 to pause and fix the quiz job, and to isolate the rate-limited steps); refines [0051](0051-completeness-quizzes-and-grades.md)
+**Status:** proposed (December 2026; the owner asked on December 8 to pause and fix the quiz job, and to isolate the rate-limited steps; on the same day, after the first slices in production, the owner moved the lane from every 30 minutes to every 10); refines [0051](0051-completeness-quizzes-and-grades.md)
 
 ## Context
 
@@ -51,9 +51,10 @@ The steps of a quiz don't all depend on that service:
   3. adds the `linked` requests those links call for;
   4. builds every waiting quiz whose requests have all settled: candidates from the stored answers, labels from
      `wbgetentities` (50 a request), `choose()`, `save()`.
-- **`completeness_wdqs`** (every 30 minutes, `stages.wdqs_slice`) asks the waiting query-service requests one at a
-  time, oldest first, with no retries of its own. It starts no request after `WDQS_SLICE_SECONDS` (240) or
-  `WDQS_SLICE_QUERIES` (80), so it holds the worker for 5 minutes at most.
+- **`completeness_wdqs`** (every 10 minutes, `stages.wdqs_slice`) asks the waiting query-service requests one at a
+  time, oldest first, with no retries of its own. It starts no request after `WDQS_SLICE_SECONDS` (120) or
+  `WDQS_SLICE_QUERIES` (80), so it holds the worker for 3 minutes at most (the last request may take the service's
+  60 seconds).
 - **One gate for every job.** A 429 closes the gate (`JobState` `wdqs_gate`) until its `Retry-After` (300 seconds
   without one, at most an hour). While it is closed, `ingest.wikidata._sparql` raises `WdqsBusy` for every caller:
   this lane, the corpus, entity facts, images, prefetch, and a one-off `run_job`. The lane stops at the first 429.
@@ -79,10 +80,13 @@ Achaemenid Empire, 14 for France.
 
 ## Consequences
 
-- The worker is never held for more than about 5 minutes by the quiz. Every other job runs between slices.
+- The worker is never held for more than about 3 minutes by the quiz. Every other job runs between slices.
 - A refusal is honoured by every job of ours, not only the one that was told, and for as long as the service asked.
 - A busy afternoon slows quizzes down; it no longer loses them. About 435 anchors need about 8,000 query-service
-  requests a month; at 80 a slice and 48 slices a day the lane has 15 times that.
+  requests a month. The first slice in production got 6 answers before a 429 that asked for a minute's wait; at
+  that pace, 48 slices a day (every 30 minutes) would answer about 290 requests a day, barely enough. So the lane
+  runs every 10 minutes: 144 slices a day, about 860 answers at that pace, and far more when the service is quiet.
+  The gate still holds every slice back while a refusal lasts.
 - A quiz may lack a template that the service could not answer. It says which, so a grade can be read with that in
   mind.
 - New tables, `QuizQuery` and `BranchQuiz`. Requests no quiz asked for in 60 days are deleted.
