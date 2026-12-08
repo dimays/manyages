@@ -57,7 +57,11 @@ BATCH_3 = Batch("2026-11-28c", "ratings_2026_11_28c", "ADR 0049", (_DIR / "2026-
 # The fourth batch (ADR 0048): the two image sources the image_search job reads that had no rating of their own, the
 # Commons API and NASA's Image and Video Library API. Same record format and rules.
 BATCH_4 = Batch("2026-11-28d", "ratings_2026_11_28d", "ADR 0048", (_DIR / "2026-11-28d-images.json",))
-BATCHES = (BATCH_1, BATCH_2, BATCH_3, BATCH_4)
+# The fifth batch (ADR 0053): world news outlets for current-events claims. robots.txt was read with our own bot, terms for
+# every outlet whose robots.txt let us in. Same format and rules; records also carry clause_kind, rss and wire_share.
+# Outlets held for an owner decision are `browser_only`, their note starting "HELD for the owner".
+BATCH_5 = Batch("2026-12-07", "ratings_2026_12_07", "ADR 0053", (_DIR / "2026-12-07-news.json",))
+BATCHES = (BATCH_1, BATCH_2, BATCH_3, BATCH_4, BATCH_5)
 RATED_ON, STATE, FILES = BATCH_1.rated_on, BATCH_1.state, list(BATCH_1.files)
 RESTRICTIVE = ("browser_only", "citation_only", "forbidden")
 PERMISSIVE = ("allowed", "api_only")
@@ -76,7 +80,11 @@ POLICY_FOR = {"forbidden": "citation_only"}
 # Reliability tiers for confident permissive ratings (1 primary, official; 2 scholarly or institutional; 3 general).
 TIERS = {"api.semanticscholar.org": 2, "loc.gov": 1, "plato.stanford.edu": 2, "wikidata.org": 3, "govinfo.gov": 1, "congress.gov": 1,
          "archives.gov": 1, "nasa.gov": 1, "usgs.gov": 1, "ourworldindata.org": 2, "open.canada.ca": 1,
-         "itu.int": 1, "nps.gov": 1, "worldbank.org": 1, "penelope.uchicago.edu": 2, "ccel.org": 3, "doi.org": 3}
+         "itu.int": 1, "nps.gov": 1, "worldbank.org": 1, "penelope.uchicago.edu": 2, "ccel.org": 3, "doi.org": 3,
+         # batch 5 news outlets: general reporting (ADR 0053)
+         **dict.fromkeys(("pbs.org", "globalnews.ca", "insightcrime.org", "koreaherald.com", "focustaiwan.tw", "ukrinform.net", "meduza.io",
+                          "svt.se", "arabnews.com", "middleeasteye.net", "allafrica.com", "rferl.org", "premiumtimesng.com",
+                          "notesfrompoland.com"), 3)}
 # The API base a job may use for a confident api_only rating: a URL prefix, optionally a required query parameter.
 API_BASES = {
     "Semantic Scholar API": "https://api.semanticscholar.org/graph/v1/",
@@ -95,6 +103,10 @@ API_BASES = {
 # Settings holding a key for a keyed API (none of the confident keyed ones has one: they stay off).
 KEY_SETTINGS: dict[str, str] = {}
 ORDER = {"forbidden": 0, "citation_only": 1, "browser_only": 2, "api_only": 3, "allowed": 4}  # strictest first
+# Editorial standing (ADR 0054), strictest first. A record may carry `standing`, `state_of`, `standing_confidence` and
+# `standing_basis`. "independent" lets a publisher stand alone, so it is applied only at high confidence; anything
+# less becomes "limited" (corroboration only). The other standings only restrict and apply whatever the confidence.
+STANDING_ORDER = {"unreliable": 0, "state": 1, "limited": 2, "independent": 3}
 
 
 @dataclass
@@ -112,6 +124,8 @@ class Decision:
     corpus: bool = False
     record: dict = field(default_factory=dict)
     batch: Batch = BATCH_1
+    standing: str | None = None
+    state_of: str = ""
 
     @property
     def note(self) -> str:
@@ -171,6 +185,12 @@ def decide(r: dict, batch: Batch = BATCH_1) -> Decision:
     ds = domains(r.get("domains") or [])
     d = Decision(name=r["name"], verdict=verdict, domains=ds, confident=not flags, flags=flags, apply_policy=False, record=r,
                  corpus=r["name"] in CORPORA, batch=batch)
+    standing = (r.get("standing") or "").strip()
+    if standing in STANDING_ORDER:
+        if standing == "independent" and (r.get("standing_confidence") or "").strip().lower() != "high":
+            standing = "limited"
+        d.standing = standing
+        d.state_of = (r.get("state_of") or "").strip().upper() if standing == "state" else ""
     if d.corpus:
         return d
     if verdict in RESTRICTIVE:
@@ -194,11 +214,15 @@ def decisions(batch: Batch = BATCH_1) -> list[Decision]:
 def merged(batch: Batch = BATCH_1) -> dict[str, dict]:
     """domain → what to write: the strictest applied verdict wins; API bases of applied api_only ratings join with
     " | "; every record's note is kept."""
-    out = defaultdict(lambda: {"notes": [], "policy": None, "tier": None, "api_base": [], "needs_key": False, "key_setting": ""})
+    out = defaultdict(lambda: {"notes": [], "policy": None, "tier": None, "api_base": [], "needs_key": False, "key_setting": "",
+                               "standing": None, "state_of": "", "standing_basis": ""})
     for dec in decisions(batch):
         for dom in dec.domains:
             w = out[dom]
             w["notes"].append(dec.note)
+            if dec.standing and (w["standing"] is None or STANDING_ORDER[dec.standing] < STANDING_ORDER[w["standing"]]):
+                w["standing"], w["state_of"] = dec.standing, dec.state_of
+                w["standing_basis"] = f"Rated {batch.rated_on} ({batch.adr}): " + _short(dec.record.get("standing_basis"), 900)
             if not dec.apply_policy:
                 continue
             pol = POLICY_FOR.get(dec.verdict, dec.verdict)
@@ -253,6 +277,9 @@ def apply(actor: str = "job:seed_sources", *, force: bool = False, batch: Batch 
                 counts[f"policy_{w['policy']}"] += 1
             else:
                 counts["notes_only"] += 1
+            if w["standing"] is not None:  # editorial standing (ADR 0054), written whatever the fetch policy
+                values |= {"standing": w["standing"], "state_of": w["state_of"], "standing_basis": w["standing_basis"]}
+                counts[f"standing_{w['standing']}"] += 1
             if apply_changes(p, values) != "unchanged":
                 counts["updated"] += 1
     state.state = {"applied": True, **counts}

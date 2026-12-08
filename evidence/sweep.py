@@ -27,7 +27,7 @@ from work.queue import enqueue
 
 from . import claims as splitter
 from . import conflicts, policy, staleness
-from .confidence import EVIDENCE_FIELDS, assess_detail, wikipedia_only
+from .confidence import EVIDENCE_FIELDS, assess_detail, lacks_qualified_source
 from .models import Claim, Evidence
 
 ACTOR = "job:facts_sweep"
@@ -239,7 +239,7 @@ def task_payload(claim: Claim, reason: str, today: date) -> dict:
         c = ev.citation
         evidence.append({
             "id": ev.pk, "position": ev.position, "stance": ev.stance, "url": c.url, "cited_title": ev.cited_title,
-            "publisher": c.publisher.domain, "tier": c.publisher.tier, "fetch_policy": c.publisher.fetch_policy,
+            "publisher": c.publisher.domain, "tier": c.publisher.tier, "fetch_policy": c.publisher.fetch_policy, "standing": c.publisher.standing,
             "excerpt": ev.excerpt or None, "found_value": ev.found_value, "method": ev.method, "checked_at": ev.checked_at.isoformat() if ev.checked_at else None,
             "http_status": c.http_status, "archive_url": c.archive_url or None,
             "page_changed": bool(ev.content_hash and c.content_hash and ev.content_hash != c.content_hash),
@@ -264,7 +264,7 @@ def task_payload(claim: Claim, reason: str, today: date) -> dict:
         "dead_link": "A cited page is dead: find the archived copy or a replacement source that supports the claim, and record what you read.",
         "content_changed": "A cited page changed: re-read it (see page_changes) and record whether it still supports the claim.",
         "value_changed": "The entry's wording changed since this part was checked: re-read the evidence against the new value.",
-        "no_second_source": "This rests on Wikipedia alone: find a reputable non-Wikipedia source that explicitly supports it (SCHEMA.md citation rules) and add it.",
+        "no_second_source": "This rests on Wikipedia alone, or on Wikipedia with only state or limited outlets, which can't stand alone (ADR 0054): find an independent, reputable non-Wikipedia source that explicitly supports it (SCHEMA.md citation rules) and add it.",
         "scheduled": "Due for its scheduled recheck: re-read the cited pages and record what they say.",
     }.get(reason, "Re-read the cited pages and record what they say.")
     return payload
@@ -288,7 +288,7 @@ def queue_tasks(today: date, actor: str = ACTOR) -> dict:
     recent = {pk for pk, y in Event.objects.values_list("pk", "y") if y >= today.year - 1}
     for c in Claim.objects.filter(field="as_written", key="", entry__kind="event", entry_id__in=published).exclude(status__in=["stale", "contested"]).only("pk", "entry_id", "created_at").order_by("pk"):
         rows = ev_rows.get(c.pk, [])
-        if rows and not wikipedia_only(rows):
+        if rows and not lacks_qualified_source(rows):
             continue
         if c.entry_id in recent and (today - c.created_at.date()).days <= grace:
             continue

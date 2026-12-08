@@ -19,8 +19,11 @@ TWO_LABEL_SUFFIXES = {
 PLATFORMS = {"github.io", "blogspot.com", "wordpress.com", "substack.com", "medium.com", "tumblr.com", "wixsite.com", "weebly.com"}
 
 
-def witness(domain: str) -> str:
-    """The independence key of a publisher's domain."""
+def witness(domain: str, standing: str = "", state_of: str = "") -> str:
+    """The independence key of a publisher's domain. Outlets of standing "state" are one witness per government
+    (ADR 0054): VOA and RFE/RL are both "state:US", however many of their pages are cited."""
+    if standing == "state" and state_of:
+        return f"state:{state_of.upper()}"
     domain = (domain or "").lower().strip(".")
     if domain == "wikipedia.org" or domain.endswith(".wikipedia.org"):
         return "wikipedia.org"
@@ -37,3 +40,18 @@ def witness(domain: str) -> str:
 
 def is_wikipedia(domain: str) -> bool:
     return witness(domain) == "wikipedia.org"
+
+
+# Standings whose witness may be the one an entry rests on besides Wikipedia (ADR 0054). "" is a publisher not yet
+# rated: it keeps the weight it had before standings existed. Every news outlet is rated when it is opened.
+STANDS_ALONE = {"", "independent"}
+
+
+def stands_alone(domain: str, standing: str = "") -> bool:
+    """Wikipedia, an independent publisher, or one not yet rated."""
+    return is_wikipedia(domain) or (standing or "") in STANDS_ALONE
+
+
+def counts(standing: str = "") -> bool:
+    """Whether a publisher's evidence counts at all: not for an unreliable one."""
+    return (standing or "") != "unreliable"

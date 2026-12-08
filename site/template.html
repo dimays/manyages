@@ -1874,7 +1874,7 @@ function renderPanel() {
     html += whyBlock(ev);
     html += `<h3>Sources</h3>`;
     // Set at publish time when everything behind the event comes from one publisher (Wikipedia counts as one).
-    if (ev.singleSource) html += `<div class="single"><b>Single source</b>Everything here rests on one publisher so far.</div>`;
+    if (ev.singleSource) html += `<div class="single"><b>Single source</b>Everything here rests on one independent source so far.</div>`;
     html += citeList([...ev.cites, ...(ev.whyCites || [])]);
   } else if (ev.kind === "pos") {
     html += `<div class="synthetic-note">You're on this branch at a moment between its recorded events. Use ← → to step to its nearest events.</div>`;

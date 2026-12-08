@@ -20,24 +20,34 @@ Status, in order of precedence:
 - unverified:    no evidence that supports or conflicts
 - contested:     conflict ≥ contested_conflict (0.3), or any conflict at least as strong as the support
 - stale:         `recheck_after` is today or earlier
-- corroborated:  at least two independent witnesses fully support it (Wikipedia counting as one, at most)
-- single_source: supported, but by only one independent witness (or only partly)
+- corroborated:  at least two independent witnesses that may stand alone fully support it (Wikipedia counting as
+                 one, at most)
+- single_source: supported, but by only one such witness (or only partly)
 
-Whether a claim rests on Wikipedia alone (the publishing rule's question) is a separate axis: `wikipedia_only()`.
+Standing (ADR 0054). A publisher's `standing` decides what its witness is worth. An "unreliable" one's evidence is
+ignored. A "state" outlet is one witness per government (`independence.witness`). "state" and "limited" witnesses
+add to support and confidence, but never count toward corroboration or toward the publishing rule's source besides
+Wikipedia: only Wikipedia, "independent" and not-yet-rated publishers stand alone (`independence.stands_alone`).
+
+Whether a claim rests on Wikipedia alone is a separate axis: `wikipedia_only()`. The publishing rule's question is
+`lacks_qualified_source()`: no supporting witness besides Wikipedia that may stand alone.
 """
 
 from datetime import date, datetime
 
 from . import policy
-from .independence import is_wikipedia, witness
+from .independence import counts, is_wikipedia, stands_alone, witness
 
-EVIDENCE_FIELDS = ("stance", "citation__publisher__domain", "citation__publisher__tier", "method", "checked_at", "found_value")
+EVIDENCE_FIELDS = ("stance", "citation__publisher__domain", "citation__publisher__tier", "method", "checked_at", "found_value",
+                   "citation__publisher__standing", "citation__publisher__state_of")
 
 
 def _row(r):
-    """Evidence as (stance, domain, tier, method, checked_at, found_value); shorter tuples are padded with None."""
+    """Evidence as (stance, domain, tier, method, checked_at, found_value, standing, state_of); shorter tuples are
+    padded (None, and "" for the standing and its country)."""
     r = tuple(r) + (None,) * (6 - len(r))
-    return r[:6]
+    r = r[:8] + ("",) * (8 - len(r[:8]))
+    return r[:6] + (r[6] or "", r[7] or "")
 
 
 def freshness(checked_at, interval_days: int | None, today: date) -> float:
@@ -55,7 +65,7 @@ def freshness(checked_at, interval_days: int | None, today: date) -> float:
 def _agreement(rows, claim_y, tolerance) -> float:
     if claim_y is None or tolerance is None:
         return 1.0
-    found = [fv["y"] for (*_, fv) in rows if isinstance(fv, dict) and isinstance(fv.get("y"), (int, float))]
+    found = [r[5]["y"] for r in rows if isinstance(r[5], dict) and isinstance(r[5].get("y"), (int, float))]  # r[5]: found_value
     if not found:
         return 1.0
     share = sum(abs(y - claim_y) <= tolerance for y in found) / len(found)
@@ -67,14 +77,16 @@ def assess_detail(evidence_rows, recheck_after=None, today=None, *, interval_day
     """The status, confidence and the numbers behind them (for reports and task payloads)."""
     today = today or date.today()
     tiers, stances, methods = policy.get("tier_weight"), policy.get("stance_factor"), policy.get("method_factor")
-    rows = [_row(r) for r in evidence_rows]
-    support, full, conflict = {}, set(), {}
-    for stance, domain, tier, method, checked_at, _ in rows:
+    rows = [r for r in map(_row, evidence_rows) if counts(r[6])]  # an unreliable publisher's evidence counts for nothing
+    support, full, conflict, limited = {}, set(), {}, set()
+    for stance, domain, tier, method, checked_at, _, standing, state_of in rows:
         w = tiers.get(tier, tiers[None]) * methods.get(method or "legacy", 1.0) * freshness(checked_at, interval_days, today)
-        key = witness(domain)
+        key = witness(domain, standing, state_of)
         if stance in stances:
             support[key] = max(support.get(key, 0.0), w * stances[stance])
-            if stance == "supports":
+            if not stands_alone(domain, standing):
+                limited.add(key)
+            elif stance == "supports":
                 full.add(key)
         elif stance == "conflicts":
             conflict[key] = max(conflict.get(key, 0.0), w)
@@ -99,6 +111,7 @@ def assess_detail(evidence_rows, recheck_after=None, today=None, *, interval_day
     return {
         "status": status, "confidence": confidence, "support": round(s, 3), "conflict": round(c, 3), "agreement": round(agreement, 3),
         "witnesses": sorted(support), "full_witnesses": sorted(full), "conflicting": sorted(conflict),
+        "corroborating_only": sorted(limited),
     }
 
 
@@ -113,6 +126,21 @@ def wikipedia_only(evidence_rows) -> bool:
     stances = policy.get("stance_factor")
     sup = [r[1] for r in map(_row, evidence_rows) if r[0] in stances]
     return bool(sup) and all(is_wikipedia(d) for d in sup)
+
+
+def lacks_qualified_source(evidence_rows) -> bool:
+    """Supported, but by no publisher besides Wikipedia that may stand alone (ADR 0054): Wikipedia only, or Wikipedia
+    with state or limited outlets only, or such outlets alone. The publishing rule and the second-source search ask
+    this; `wikipedia_only` is its narrower old form."""
+    stances = policy.get("stance_factor")
+    sup = [r for r in map(_row, evidence_rows) if r[0] in stances and counts(r[6])]
+    return bool(sup) and not any(not is_wikipedia(r[1]) and stands_alone(r[1], r[6]) for r in sup)
+
+
+def corroborating_only(evidence_rows) -> list[str]:
+    """The supporting publishers that may not stand alone (state, limited), for messages."""
+    stances = policy.get("stance_factor")
+    return sorted({r[1] for r in map(_row, evidence_rows) if r[0] in stances and counts(r[6]) and not stands_alone(r[1], r[6])})
 
 
 def refresh(claim, today=None) -> str:

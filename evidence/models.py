@@ -39,6 +39,19 @@ class Publisher(models.Model):
     api_base = models.CharField(max_length=500, blank=True, help_text='api_only: the URL prefix a job may request, optionally with a required query parameter after a space ("https://www.loc.gov/ ?fo=json"). Several, separated by " | ".')
     api_needs_key = models.BooleanField(default=False, help_text="api_only: the API needs a key; a job uses it only when api_key_setting names a setting that is set.")
     api_key_setting = models.CharField(max_length=60, blank=True, help_text='The setting holding the key (e.g. "SMITHSONIAN_API_KEY"); empty: no key exists, so the API stays off.')
+
+    class Standing(models.TextChoices):
+        """Whether this publisher may be the one source an entry rests on besides Wikipedia (ADR 0054)."""
+        UNRATED = "", "not rated (counts as before: a witness that may stand alone)"
+        INDEPENDENT = "independent", "independent and reliable: may stand alone"
+        STATE = "state", "state-controlled or state-funded to present a government's view: corroborates only, one witness per government"
+        LIMITED = "limited", "slanted, advocacy, aggregator or not assessed: corroborates only"
+        UNRELIABLE = "unreliable", "generally unreliable or deprecated: not evidence"
+
+    standing = models.CharField(max_length=12, choices=Standing.choices, blank=True, default="",
+                                help_text="Editorial standing (ADR 0054). Every news outlet is rated when it is opened.")
+    state_of = models.CharField(max_length=2, blank=True, help_text='For standing "state": the ISO country code of the government ("US", "RU").')
+    standing_basis = models.TextField(blank=True, help_text="Why: the reliability assessment and ownership fact relied on, with where they were read.")
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -47,6 +60,9 @@ class Publisher(models.Model):
             models.CheckConstraint(condition=Q(tier__isnull=True) | Q(tier__gte=1, tier__lte=4), name="publisher_tier_1_to_4"),
             models.CheckConstraint(condition=Q(fetch_policy__in=["allowed", "api_only", "browser_only", "citation_only", "forbidden"]), name="publisher_fetch_policy_valid"),
             models.CheckConstraint(condition=~Q(domain__regex=r"(^|\.)openstax\.org$") | Q(fetch_policy="forbidden"), name="publisher_openstax_forbidden"),
+            models.CheckConstraint(condition=Q(standing__in=["", "independent", "state", "limited", "unreliable"]), name="publisher_standing_valid"),
+            models.CheckConstraint(condition=Q(standing="state", state_of__regex=r"^[A-Z]{2}$") | (~Q(standing="state") & Q(state_of="")),
+                                   name="publisher_state_of_iff_state"),
         ]
 
     def __str__(self):

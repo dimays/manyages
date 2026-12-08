@@ -208,11 +208,13 @@ ADR 0013, since archive.org has no verdict entry. "Fetched by" names the job or 
 | Smithsonian Open Access | Search with a key; store metadata only. | CC0 metadata; an api.data.gov key. |
 | Europeana | Search with a key in a header; metadata only. | Metadata CC0, media per `edm:rights`; personal key for non-production only. |
 | World Bank Indicators | Reasonable volume; attribute "The World Bank: <dataset>: <source>". | CC BY 4.0. |
+| News outlets of ratings batch 5 (PBS NewsHour, Global News, InSight Crime, Korea Herald, Focus Taiwan, Ukrinform, Meduza, SVT, Arab News, Middle East Eye, allAfrica, RFE/RL, Premium Times, Notes from Poland) | Their RSS feeds every 120 minutes (`rss`, `max_items` 40), and their article pages for evidence. Wire copy they carry counts as the wire's. | Terms bar reproduction or commercial use only, or the publisher's `Content-Signal: ai-input=yes` (SVT, Focus Taiwan); robots.txt allows our bot ([ADR 0053](../adr/0053-news-outlet-ratings.md)). |
+| VOA language services (Persian, Russian, Ukrainian, Mandarin, Korean, Dari, Pashto, Kurdish, in English) | Their RSS feeds every 120 minutes (`rss`). Skip items credited to AP, AFP or Reuters. | Public domain (VOA terms); its English regional desks stopped in March 2025. |
 | UN News, UN press releases | Headline, date and link only, if ever enabled. Feeds seeded disabled; publishers `browser_only`. | un.org terms: personal, non-commercial use, no right to compile; Crawl-delay 10. |
 | UNESCO World Heritage list RSS | Headline and link only, if ever enabled. Feed seeded disabled; publisher `browser_only`. | robots.txt `Content-Signal: ai-train=no, use=reference`; tdmrep.json `tdm-reservation: 1`. |
 | The Guardian | Nothing. Citation only. | Open Platform terms 6(g) and 5. |
 | BBC News | Nothing. Links only. | Terms of use §15; robots.txt bans TDM and AI. |
-| NPR | Nothing. Links only. | Feed copyright: for personal use only. |
+| NPR | Nothing. Links only. | Feed copyright: for personal use only; robots.txt bars Claude's agents (batch 5). |
 | Al Jazeera | Nothing. Links only. | robots.txt notice. |
 | Associated Press | Nothing. Links only. | No public feed or API; robots.txt disallows its feeds. |
 | Olympedia | Nothing. Links and names only. | No published terms for automated reuse; Crawl-delay 10. |
@@ -225,7 +227,7 @@ jobs off it.
 
 ## The November 28 ratings
 
-[ingest/ratings.py](../../ingest/ratings.py) ([ADR 0037](../adr/0037-source-ratings-2026-11-28.md), a second batch, [ADR 0044](../adr/0044-source-ratings-batch-2.md), and a third, [ADR 0049](../adr/0049-source-ratings-batch-3.md); see the end of this section). Each record of
+[ingest/ratings.py](../../ingest/ratings.py) ([ADR 0037](../adr/0037-source-ratings-2026-11-28.md), a second batch, [ADR 0044](../adr/0044-source-ratings-batch-2.md), a third, [ADR 0049](../adr/0049-source-ratings-batch-3.md), and the news batch, [ADR 0053](../adr/0053-news-outlet-ratings.md); see the end of this section). Each record of
 the round names a source, its domains, a verdict, whether a key is needed, the license, what robots.txt said, the
 terms URL and clause, rate limits, eras, regions and notes. `decide()` makes each one a `Decision`:
 
@@ -245,7 +247,7 @@ through `timeline.services.apply_changes`: a missing row is created from `defaul
 robots.txt: … API: …") is appended to `access_notes`; a `forbidden` row is never changed. On the scratch database:
 117 domains, 6 `allowed`, 5 `api_only`, 26 `browser_only`, 26 `citation_only`, 54 notes only.
 
-**Batches.** Each round is a `Batch` (`BATCH_1`, `BATCH_2`, `BATCH_3`, `BATCHES`): its label in the notes, its own JobState (a
+**Batches.** Each round is a `Batch` (`BATCH_1` … `BATCH_5`, `BATCHES`): its label in the notes, its own JobState (a
 database that applied the first still applies the second once), its ADR and its files. `seed_sources` calls
 `apply_all`, which applies each batch in order; `decisions`, `merged`, `apply` and `follow_ups` take a batch and
 default to the first. A later rating never loosens a restrictive policy a row already has: `citation_only` stays
@@ -280,6 +282,28 @@ already: the Library of Congress (`api_only`, `?fo=json`, ADR 0037), Smithsonian
 the 2026-11-28 api_only rating was low confidence) and Wikidata. The Met's, the Art Institute of Chicago's,
 Cleveland's and the Rijksmuseum's APIs stay unused: their ratings were low confidence, and metmuseum.org is
 `browser_only` (ADR 0044), so its terms wait for the owner's read.
+
+**Batch 5** (`ingest/ratings/2026-12-07-news.json`, label "2026-12-07", JobState "ratings_2026_12_07"; ADR 0053)
+rates 91 world news outlets for current-events claims (93 records with the standing-only ones for VOA and Wikinews). robots.txt was fetched with our own bot; an outlet whose
+robots.txt bars Claude's agents (ClaudeBot, Claude-User, anthropic-ai and the like) or every bot is `citation_only`
+for our scraper too. Terms were read for the 52 that let us in, and every permissive verdict's page was re-read and
+its quote checked. Records also carry `clause_kind`, `rss` and `wire_share`. Counts: 14 `allowed` (PBS NewsHour,
+Global News, InSight Crime, The Korea Herald, Focus Taiwan, Ukrinform, Meduza, SVT, Arab News, Middle East Eye,
+allAfrica, RFE/RL, Premium Times, Notes from Poland; tier 3, each with an RSS feed in `ingest/seed.py`), 46
+`citation_only`, 31 `browser_only`. Seven of the `browser_only` are held for the owner, their notes starting "HELD
+for the owner": their terms bar storing content (swissinfo.ch, The National, Euronews, Africanews, Yonhap, The Tico
+Times, The Times of Israel). Records also carry a `standing` ([ADR 0054](../adr/0054-source-standing.md)): readable
+is not the same as trusted alone. SVT and Focus
+Taiwan rest on their robots.txt `Content-Signal: ai-input=yes`. Eight English feeds of VOA's language services join
+the existing `allowed` VOA rating (its English regional desks stopped in March 2025). Wire copy (AP, Reuters, AFP,
+Canadian Press, Yonhap) carried by an allowed outlet is still the wire's, not an independent source.
+
+**Standing in a record** ([ADR 0054](../adr/0054-source-standing.md)). A record may carry `standing`, `state_of`,
+`standing_confidence` and `standing_basis`. `decide()` keeps `independent` only at `standing_confidence` "high"
+(anything less becomes `limited`); `state`, `limited` and `unreliable` apply whatever the confidence. `merged()` keeps
+the strictest per domain (`STANDING_ORDER`), and `apply()` writes `standing`, `state_of` and `standing_basis`
+("Rated <date> (<ADR>): …") whatever the fetch policy, counting `standing_<value>`. Batch 5 has two standing-only
+records (VOA, Wikinews) whose verdicts repeat batch 1's.
 
 ## Citation-only sources and browser_only publishers
 

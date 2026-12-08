@@ -182,7 +182,7 @@ seeded feed's `interval_minutes` (`ingest/seed.py` `FEEDS`), shown in the third 
 | `seed_branch_entities` | week | — | Maps branches to Wikidata items by exact match; the rest become `map_branch_entities` tasks. |
 | `portal` | 60 min (feed) | 60 min | Wikipedia's Current events portal, the last 3 days. |
 | `year_pages` | day (feed) | 1 day | "<Year> in <Country>" pages, 25 a run. |
-| `rss` | 60 min (feed) | UN News 60, UN press 120, UNESCO 1 week; all three seeded **disabled** | RSS / Atom feeds whose terms allow it. |
+| `rss` | 60 min (feed) | 120 min for the fourteen news outlets of ratings batch 5 and eight VOA language services (`max_items` 40, ADR 0053); UN News 60, UN press 120, UNESCO 1 week, those three seeded **disabled** | RSS / Atom feeds whose terms allow it. |
 | `who_don` | 360 min (feed) | 360 min | WHO Disease Outbreak News. |
 | `federal_register` | 360 min (feed) | 360 min | Federal Register presidential documents. |
 | `gazette` | 720 min (feed) | 720 min | The Gazette (UK) state notices. |
@@ -196,7 +196,7 @@ seeded feed's `interval_minutes` (`ingest/seed.py` `FEEDS`), shown in the third 
 | `link_health` | day | — | Re-checks 200 cited URLs. |
 | `facts_sweep` | day | — | The fact base's sweep (`evidence/sweep.py`, [ADR 0009](../adr/0009-fact-base.md)); runs right after `link_health`. |
 | `branches_review` | week | — | Branch governance's rules (`governance/review.py`, [ADR 0011](../adr/0011-branch-governance.md)). |
-| `second_source` | day | — | Suggested second sources for claims only Wikipedia supports. |
+| `second_source` | day | — | Suggested second sources for claims no source besides Wikipedia that may stand alone supports (ADR 0054). |
 | `completeness_corpus` | week | — | The site-wide corpus ([Completeness](completeness.md)): Wikidata class members above a sitelinks floor and Wikipedia's Vital articles, as `CorpusTopic` rows. About 70 requests, Wikimedia's APIs only. |
 | `completeness_quiz` | day | — | Quizzes ([Completeness](completeness.md)): the 40 branches whose quiz is oldest (or missing) get a new one from their mapped Wikidata items, as `QuizItem` rows. About 17 SPARQL and 1 to 2 MediaWiki requests a branch (its Wikipedia article's links). |
 | `completeness_score` | day | — | Grades the live release against the quizzes and maps the corpus ([Completeness](completeness.md)); runs before `gap_waves`. Up to 2,000 Wikipedia titles resolved to QIDs a run (`WikiTitle`), 50 a request; nothing else is fetched. |
@@ -625,7 +625,8 @@ the terms behind them are in [sources and terms](sources-and-terms.md#lookup-ada
   to 12) found in the hit's title and snippet, plus 0.15 when its year is within 2 years of the query's. A hit needs
   at least 2 keywords and `MIN_SCORE` (0.5). Adapters run in `ADAPTERS` order, each only when it applies (by year
   range or subject) and is enabled, and the search stops at `MAX_HITS` (3).
-- **`second_source`** (daily) walks claims whose supporting evidence is all Wikipedia, 60 a run, from a bookmark in
+- **`second_source`** (daily) walks claims with no supporting source besides Wikipedia that may stand alone
+  (`lacks_qualified_source`: Wikipedia only, or with `state` or `limited` outlets only; ADR 0054), 60 a run, from a bookmark in
   `JobState` "second_source" (wrapping around). Hits become `SuggestedSource` rows, and the top 5 go into a
   `verify_claim` task (dedupe key `claim:<id>`, priority 2), or into the open one the fact sweep already queued. It
   never writes Evidence or changes a claim's status.

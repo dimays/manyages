@@ -134,7 +134,8 @@ in the admin (Ingest › Link checks) for the owner.
 The `second_source` job searched OpenAlex, Crossref, the Library of Congress, Chronicling America, the
 Smithsonian, Europeana, the World Bank, the Nobel Prize API and the Office of the Historian for the claim's
 subject. Each suggestion has a `url`, `title`, `adapter`, a keyword `score` and a short `snippet`. **A
-suggestion is not evidence.** The job matched words, not meaning.
+suggestion is not evidence.** The job matched words, not meaning. A suggestion from a `state` or `limited`
+publisher (ADR 0054) may corroborate but doesn't settle the task: the claim still needs a source that may stand alone.
 
 1. Open each suggestion, best score first. A DOI resolves to the publisher's page: read the abstract or the
    text you can reach. A paywalled abstract that doesn't state the claim doesn't count.

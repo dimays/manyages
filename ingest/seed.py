@@ -97,6 +97,33 @@ FEEDS = [
     ("Nobel Prize announcements", "https://api.nobelprize.org/2.1/nobelPrizes", "api", "api.nobelprize.org", 1440, True, {"job": "nobel"}),
     ("UNESCO World Heritage list (RSS)", "https://whc.unesco.org/en/list/rss/", "rss", "whc.unesco.org", 10080, False,
      {"job": "rss", "headline_only": True, "disabled_reason": "publisher whc.unesco.org is browser_only (often blocks automated readers)"}),
+    # News outlets rated `allowed` by ratings batch 5 (ADR 0053), and VOA (batch 1: public domain). VOA's English regional
+    # desks stopped updating in March 2025; its language services still publish English feeds of their own reporting.
+    # Items credited to AP, AFP or Reuters are wire copy, not an independent source (docs/guide/sources-and-terms.md).
+    *[(name, url, "rss", dom, 120, True, {"job": "rss", "max_items": 40}) for name, url, dom in (
+        ("PBS NewsHour: world", "https://www.pbs.org/newshour/feeds/rss/world", "pbs.org"),
+        ("Global News: world", "https://globalnews.ca/world/feed/", "globalnews.ca"),
+        ("InSight Crime", "https://insightcrime.org/feed/", "insightcrime.org"),
+        ("The Korea Herald: all", "https://www.koreaherald.com/rss/newsAll", "koreaherald.com"),
+        ("Focus Taiwan (CNA English)", "https://feeds.feedburner.com/rsscna/engnews/", "focustaiwan.tw"),
+        ("Ukrinform: latest", "https://www.ukrinform.net/rss/block-lastnews", "ukrinform.net"),
+        ("Meduza (English)", "https://meduza.io/rss/en/all", "meduza.io"),
+        ("SVT Nyheter", "https://www.svt.se/nyheter/rss.xml", "svt.se"),
+        ("Arab News", "https://www.arabnews.com/rss.xml", "arabnews.com"),
+        ("Middle East Eye", "https://www.middleeasteye.net/rss", "middleeasteye.net"),
+        ("allAfrica: latest headlines", "https://allafrica.com/tools/headlines/rdf/latest/headlines.rdf", "allafrica.com"),
+        ("RFE/RL: latest", "https://www.rferl.org/api/zrqiteuuir", "rferl.org"),
+        ("Premium Times (Nigeria)", "https://www.premiumtimesng.com/feed", "premiumtimesng.com"),
+        ("Notes from Poland", "https://notesfrompoland.com/feed/", "notesfrompoland.com"),
+        ("VOA Persian (English)", "https://www.voanews.com/api/z_roo_l-vomx-tpevtpo_", "voanews.com"),
+        ("VOA Russian (English)", "https://www.voanews.com/api/zmroopl-vomx-tpeytpom", "voanews.com"),
+        ("VOA Ukrainian (English)", "https://www.voanews.com/api/zrrootl-vomx-tpeotpor", "voanews.com"),
+        ("VOA Mandarin (English)", "https://www.voanews.com/api/ziroool-vomx-tpemtpoi", "voanews.com"),
+        ("VOA Korean (English)", "https://www.voanews.com/api/zprooil-vomx-tpe_tpop", "voanews.com"),
+        ("VOA Dari (English)", "https://www.voanews.com/api/zqroorl-vomx-tpeitpoq", "voanews.com"),
+        ("VOA Pashto (English)", "https://www.voanews.com/api/zorooql-vomx-tpeptpoo", "voanews.com"),
+        ("VOA Kurdish (English)", "https://www.voanews.com/api/z-bqoyl-vomx-tpertpov", "voanews.com"),
+    )],
     ("Office of the Historian: Milestones (TEI, GitHub)", "https://github.com/HistoryAtState/milestones", "api", "history.state.gov", 10080, True,
      {"job": "historian_sync", "raw_base": "https://raw.githubusercontent.com/HistoryAtState/milestones/master/chapters/"}),
     # Lookup adapters (ingest/lookup.py): not scheduled themselves; the second-source and task-enrichment jobs call them.

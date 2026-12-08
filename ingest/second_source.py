@@ -21,16 +21,17 @@ from .models import BranchEntity, Candidate, Entity, JobState, SuggestedSource
 
 
 def wikipedia_only_claims() -> list[int]:
-    """Claims whose supporting evidence is all Wikipedia (the publishing rule's question, evidence.confidence)."""
+    """Claims with no supporting source besides Wikipedia that may stand alone (the publishing rule's question,
+    evidence.confidence.lacks_qualified_source; ADR 0054)."""
     from collections import defaultdict
 
-    from evidence.confidence import EVIDENCE_FIELDS, wikipedia_only
+    from evidence.confidence import EVIDENCE_FIELDS, lacks_qualified_source
     from evidence.models import Evidence
 
     rows = defaultdict(list)
     for row in Evidence.objects.values_list("claim_id", *EVIDENCE_FIELDS).order_by("claim_id", "position"):
         rows[row[0]].append(row[1:])
-    return sorted(cid for cid, r in rows.items() if wikipedia_only(r))
+    return sorted(cid for cid, r in rows.items() if lacks_qualified_source(r))
 
 
 def claim_query(fetcher, claim, counts) -> lookup.Query:

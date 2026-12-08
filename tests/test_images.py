@@ -499,7 +499,7 @@ class Ratings(FreshStorage, TestCase):
         from ingest import ratings
         from ingest.models import JobState
 
-        self.assertEqual(ratings.BATCHES[-1], ratings.BATCH_4)
+        self.assertIn(ratings.BATCH_4, ratings.BATCHES)
         by = {d.name: d for d in ratings.decisions(ratings.BATCH_4)}
         self.assertEqual(len(by), 2)
         self.assertTrue(all(d.apply_policy and d.confident for d in by.values()))

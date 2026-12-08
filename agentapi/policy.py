@@ -39,6 +39,7 @@ from django.http import JsonResponse
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
+from evidence.independence import stands_alone
 from evidence.publishers import defaults_for, domain_of
 from ingest import policy as source_policy
 from ingest import prefetch
@@ -94,7 +95,8 @@ def decide(url: str) -> dict:
     domain = domain_of(url)
     pub = _nearest_publisher(domain)
     fetch_policy = pub.fetch_policy if pub else defaults_for(domain).get("fetch_policy", "allowed")
-    out = {"url": url, "publisher": {"domain": pub.domain, "name": pub.name, "tier": pub.tier, "fetch_policy": pub.fetch_policy} if pub else None}
+    out = {"url": url, "publisher": {"domain": pub.domain, "name": pub.name, "tier": pub.tier, "fetch_policy": pub.fetch_policy,
+                                     "standing": pub.standing, "state_of": pub.state_of, "stands_alone": stands_alone(pub.domain, pub.standing)} if pub else None}
 
     def no(policy: str, why: str, browser_read: bool = True, **extra) -> dict:
         return out | {"policy": policy, "may_fetch": False, "browser_read": browser_read, "why": why} | extra
