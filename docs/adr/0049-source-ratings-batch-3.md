@@ -1,6 +1,6 @@
 # 0049 — A third batch of source ratings: thirty-three more records for the domains agents were refused
 
-**Status:** proposed (November 2026); amends [0044](0044-source-ratings-batch-2.md) (a third `Batch`, with the same rules)
+**Status:** proposed (November 2026); amends [0044](0044-source-ratings-batch-2.md) (a third `Batch`, with the same rules); amended by [0053](0053-news-outlet-ratings.md)
 
 ## Context
 
