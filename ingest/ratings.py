@@ -57,7 +57,11 @@ BATCH_3 = Batch("2026-11-28c", "ratings_2026_11_28c", "ADR 0049", (_DIR / "2026-
 # The fourth batch (ADR 0048): the two image sources the image_search job reads that had no rating of their own, the
 # Commons API and NASA's Image and Video Library API. Same record format and rules.
 BATCH_4 = Batch("2026-11-28d", "ratings_2026_11_28d", "ADR 0048", (_DIR / "2026-11-28d-images.json",))
-BATCHES = (BATCH_1, BATCH_2, BATCH_3, BATCH_4)
+# The fifth batch (ADR 0053): world news outlets for current-events claims. robots.txt was read with our own bot, terms for
+# every outlet whose robots.txt let us in. Same format and rules; records also carry clause_kind, rss and wire_share.
+# Outlets held for an owner decision are `browser_only`, their note starting "HELD for the owner".
+BATCH_5 = Batch("2026-12-07", "ratings_2026_12_07", "ADR 0053", (_DIR / "2026-12-07-news.json",))
+BATCHES = (BATCH_1, BATCH_2, BATCH_3, BATCH_4, BATCH_5)
 RATED_ON, STATE, FILES = BATCH_1.rated_on, BATCH_1.state, list(BATCH_1.files)
 RESTRICTIVE = ("browser_only", "citation_only", "forbidden")
 PERMISSIVE = ("allowed", "api_only")
@@ -76,7 +80,10 @@ POLICY_FOR = {"forbidden": "citation_only"}
 # Reliability tiers for confident permissive ratings (1 primary, official; 2 scholarly or institutional; 3 general).
 TIERS = {"api.semanticscholar.org": 2, "loc.gov": 1, "plato.stanford.edu": 2, "wikidata.org": 3, "govinfo.gov": 1, "congress.gov": 1,
          "archives.gov": 1, "nasa.gov": 1, "usgs.gov": 1, "ourworldindata.org": 2, "open.canada.ca": 1,
-         "itu.int": 1, "nps.gov": 1, "worldbank.org": 1, "penelope.uchicago.edu": 2, "ccel.org": 3, "doi.org": 3}
+         "itu.int": 1, "nps.gov": 1, "worldbank.org": 1, "penelope.uchicago.edu": 2, "ccel.org": 3, "doi.org": 3,
+         # batch 5 news outlets: general reporting (ADR 0053)
+         **dict.fromkeys(("pbs.org", "globalnews.ca", "insightcrime.org", "koreaherald.com", "focustaiwan.tw", "ukrinform.net", "meduza.io",
+                          "svt.se", "arabnews.com", "middleeasteye.net", "allafrica.com"), 3)}
 # The API base a job may use for a confident api_only rating: a URL prefix, optionally a required query parameter.
 API_BASES = {
     "Semantic Scholar API": "https://api.semanticscholar.org/graph/v1/",

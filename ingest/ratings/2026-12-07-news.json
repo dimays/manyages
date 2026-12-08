@@ -1,0 +1,1731 @@
+[
+ {
+  "name": "PBS NewsHour / PBS",
+  "domains": [
+   "pbs.org"
+  ],
+  "verdict": "allowed",
+  "needs_key": false,
+  "license": "All rights reserved (copyright; no open license)",
+  "robots": "robots.txt for * has Crawl-delay: 1 and path-specific Disallows only (no site-wide block); GPTBot, CCBot, PerplexityBot, Bytespider fully disallowed; no ClaudeBot/Claude-User/anthropic-ai rule; no Content-Signal.",
+  "terms_url": "https://www.pbs.org/about/about-pbs/terms-of-use/",
+  "clause": "shall not post, publish, transmit, reproduce, distribute or in any way use or exploit any Information for commercial purposes (Terms of Use, section 1)",
+  "rate_limit": "Crawl-delay: 1",
+  "eras": "current",
+  "regions": "US, world",
+  "notes": "Terms of Use re-read in full with our bot: no clause on robots, scraping, text and data mining or AI; section 1 bars commercial use and reproduction. World feed carries much AP/Reuters copy, which is not independent: count only PBS NewsHour's own reporting.",
+  "clause_kind": "no_reproduction_only",
+  "rss": "https://www.pbs.org/newshour/feeds/rss/world",
+  "wire_share": "mixed"
+ },
+ {
+  "name": "TIME",
+  "domains": [
+   "time.com"
+  ],
+  "verdict": "citation_only",
+  "needs_key": false,
+  "license": "All rights reserved",
+  "robots": "robots.txt for * is Allow: / except Disallow: /c/; Googlebot has extra query-string disallows; no ClaudeBot/Claude-User/anthropic-ai rule; no Content-Signal.",
+  "terms_url": "https://legal.time.com/terms-of-service/",
+  "clause": "use any automated means, including, without limitation, agents, robots, scripts, or spiders (Terms of Service, section 5(v)); also bars \"training a machine learning or artificial intelligence (AI) system\" (5(xix))",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "US, world",
+  "notes": "Terms read via WebFetch summary (fragments of 5(v) quoted; full sentence not seen, so exact wording unverified). robots.txt permits but terms bar automated means. The /terms-of-use/ path 404s; legal.time.com is the live page.",
+  "clause_kind": "no_automated_access",
+  "rss": "https://time.com/feed/",
+  "wire_share": "low"
+ },
+ {
+  "name": "CBS News",
+  "domains": [
+   "cbsnews.com"
+  ],
+  "verdict": "citation_only",
+  "needs_key": false,
+  "license": "All rights reserved (Paramount)",
+  "robots": "robots.txt for * disallows /search, /stories, /sections, */feed/ and numbered routes, not the whole site; GPTBot disallowed; no ClaudeBot/Claude-User/anthropic-ai rule; no Content-Signal.",
+  "terms_url": "https://legal.paramount.com/us/en/cbsi/terms-of-use",
+  "clause": "Engage in unauthorized spidering, scraping, data mining or harvesting of Content ... or use any other unauthorized automated means to gather data from or about the Services. (Terms of Use, section 10)",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "US, world",
+  "notes": "Terms read via WebFetch summary; wording is 'unauthorized' so arguably open to authorization, but treated as barring automated access. No AI clause. Mostly own reporting, some AP/Reuters.",
+  "clause_kind": "no_automated_access",
+  "rss": "https://www.cbsnews.com/latest/rss/world",
+  "wire_share": "mixed"
+ },
+ {
+  "name": "Fox Business",
+  "domains": [
+   "foxbusiness.com"
+  ],
+  "verdict": "citation_only",
+  "needs_key": false,
+  "license": "All rights reserved (Fox)",
+  "robots": "robots.txt for * disallows /search, /topics/, /xid, /fox-money/a/*; no ClaudeBot/Claude-User/anthropic-ai rule; no Content-Signal.",
+  "terms_url": "https://www.foxbusiness.com/terms-of-use",
+  "clause": "copy, data mine, scrape or in any way extract or use the Content (section 4); also bars use \"for the purpose of training any artificial intelligence algorithm\"; community guidelines bar scripts, spiders, bots",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "US business",
+  "notes": "Terms read via WebFetch summary, first 100000 of 120790 characters only; remaining part not read. Quotes are fragments (exact full sentences unverified). Business focus, limited use for history.",
+  "clause_kind": "no_automated_access",
+  "rss": "https://moxie.foxbusiness.com/google-publisher/latest.xml",
+  "wire_share": "mixed"
+ },
+ {
+  "name": "Axios",
+  "domains": [
+   "axios.com"
+  ],
+  "verdict": "browser_only",
+  "needs_key": false,
+  "license": "Unknown",
+  "robots": "robots.txt for * disallows /core/*, /admin/, /login/, /sso/, /api/; CCBot, Bytespider, Diffbot, FacebookBot, ImagesiftBot, Scrapy, Amazonbot disallowed; no ClaudeBot/Claude-User/anthropic-ai rule; no Content-Signal.",
+  "terms_url": "https://www.axios.com/terms",
+  "clause": "",
+  "rate_limit": "Crawl-delay: 1 (Twitterbot only)",
+  "eras": "current",
+  "regions": "US",
+  "notes": "Terms not read. WebFetch got HTTP 403 and one curl with our User-Agent got a 403 'Just a moment...' challenge page. Treated as a refusal; not retried. Terms unverified.",
+  "clause_kind": "unread",
+  "rss": "",
+  "wire_share": "low"
+ },
+ {
+  "name": "ProPublica",
+  "domains": [
+   "propublica.org"
+  ],
+  "verdict": "browser_only",
+  "needs_key": false,
+  "license": "Creative Commons BY-NC-ND for republishing (per republishing page; unverified)",
+  "robots": "robots.txt for * is empty Disallow (all allowed); no ClaudeBot/Claude-User/anthropic-ai rule; no Content-Signal.",
+  "terms_url": "https://www.propublica.org/steal-our-stories",
+  "clause": "You can't republish our material wholesale, or automatically; you need to select stories to be republished individually. (Republishing guidelines)",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "US",
+  "notes": "No terms-of-service page found: /legal/item/terms-of-service 404s and /legal is the privacy policy. Only the republishing guidelines and privacy policy were read; AI Principles page not read. Republishing rules bar automatic wholesale republication, not reading. Unverified whether a separate ToS exists.",
+  "clause_kind": "unread",
+  "rss": "https://feeds.propublica.org/propublica/main",
+  "wire_share": "low"
+ },
+ {
+  "name": "Global News",
+  "domains": [
+   "globalnews.ca"
+  ],
+  "verdict": "allowed",
+  "needs_key": false,
+  "license": "All rights reserved (Corus Entertainment)",
+  "robots": "robots.txt for * disallows /wp-json/, /wp-admin/ and a few paths only; no ClaudeBot/Claude-User/anthropic-ai rule; no Content-Signal.",
+  "terms_url": "https://www.corusent.com/terms-of-use/",
+  "clause": "you agree not to sell, license, rent, modify, distribute, copy, reproduce, transmit, publicly display, publicly perform, publish, adapt, edit or create derivative works (Corus Terms of Use)",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "Canada, world",
+  "notes": "Global News is a Corus Entertainment property; the Corus Terms of Use were read in full with our bot (the summary tool was refused, so it was not used): no clause on robots, scraping, automated access, data mining or AI. Uses Canadian Press and other wire copy for some stories.",
+  "clause_kind": "no_reproduction_only",
+  "rss": "https://globalnews.ca/world/feed/",
+  "wire_share": "mixed"
+ },
+ {
+  "name": "MercoPress",
+  "domains": [
+   "mercopress.com"
+  ],
+  "verdict": "browser_only",
+  "needs_key": false,
+  "license": "Copyright MercoPress; feed page invites webmasters to reuse news with a link back",
+  "robots": "robots.txt for * is empty Disallow (all allowed); no ClaudeBot/Claude-User/anthropic-ai rule; no Content-Signal.",
+  "terms_url": "https://en.mercopress.com/feeds",
+  "clause": "We only require ask to preserve the link back to the original article on this site. (RSS feeds page)",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "South Atlantic, Mercosur, Latin America",
+  "notes": "No terms of use page found anywhere (footer has only About, RSS Feeds, Contact, Advertise; /terms-and-conditions 404s). Marked unread. The feeds-page line permits reuse with a link back, which suggests low risk.",
+  "clause_kind": "unread",
+  "rss": "https://en.mercopress.com/rss/",
+  "wire_share": "low"
+ },
+ {
+  "name": "Buenos Aires Times",
+  "domains": [
+   "batimes.com.ar"
+  ],
+  "verdict": "browser_only",
+  "needs_key": false,
+  "license": "Unknown (footer: (c) Perfil.com, all rights reserved)",
+  "robots": "robots.txt for * is Allow: / with Crawl-delay: 10; no ClaudeBot/Claude-User/anthropic-ai rule; no Content-Signal.",
+  "terms_url": "",
+  "clause": "",
+  "rate_limit": "Crawl-delay: 10",
+  "eras": "current",
+  "regions": "Argentina",
+  "notes": "No terms link in the footer; guessed perfil.com terms URL 404s. Terms not read. Honour Crawl-delay 10.",
+  "clause_kind": "unread",
+  "rss": "https://www.batimes.com.ar/feed",
+  "wire_share": "low"
+ },
+ {
+  "name": "Mexico News Daily",
+  "domains": [
+   "mexiconewsdaily.com"
+  ],
+  "verdict": "browser_only",
+  "needs_key": false,
+  "license": "Unknown",
+  "robots": "robots.txt for * disallows only /wp-admin/, /wp-json/, search and cart query paths; no ClaudeBot/Claude-User/anthropic-ai rule; no Content-Signal.",
+  "terms_url": "",
+  "clause": "",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "Mexico",
+  "notes": "Terms not read. Guessed /terms-and-conditions/ 404'd; one curl of the homepage with our User-Agent returned 403, treated as a refusal and not retried. Terms unverified.",
+  "clause_kind": "unread",
+  "rss": "",
+  "wire_share": "low"
+ },
+ {
+  "name": "The Tico Times",
+  "domains": [
+   "ticotimes.net"
+  ],
+  "verdict": "browser_only",
+  "needs_key": false,
+  "license": "All rights reserved (PMSA)",
+  "robots": "robots.txt for * disallows /wp-admin/, /search/, /author/, query paths; Crawl-delay 10 only for SEO bots; no ClaudeBot/Claude-User/anthropic-ai rule; no Content-Signal.",
+  "terms_url": "https://ticotimes.net/tos",
+  "clause": "Copying or storing of any Content for other than personal use is expressly prohibited (Terms of Service, section 2.3)",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "Costa Rica, Central America",
+  "notes": "HELD for the owner (2026-12-07): its terms bar storing its content without written consent, and the evidence pipeline keeps fetched text; readable once a no-store mode exists or the owner decides. Terms read via WebFetch summary. No robots, scraping or AI clause, but 'storing of any Content for other than personal use' conflicts with keeping article text privately as evidence, so held at browser_only; owner to decide. Quote is a fragment.",
+  "clause_kind": "no_reproduction_only",
+  "rss": "https://ticotimes.net/feed",
+  "wire_share": "low"
+ },
+ {
+  "name": "InSight Crime",
+  "domains": [
+   "insightcrime.org"
+  ],
+  "verdict": "allowed",
+  "needs_key": false,
+  "license": "All rights reserved (copyright; no open license found)",
+  "robots": "robots.txt has no active rules: every line, including ClaudeBot, Claude-User, Claude-SearchBot, GPTBot, is commented out; no Content-Signal.",
+  "terms_url": "https://insightcrime.org/about-us/privacy-policy/",
+  "clause": "We specifically prohibit any use of the Website ... for any of the following: ... Attempting to interfere or interfering with the operation of the Website (Terms and Conditions, section 1)",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "Latin America, Caribbean",
+  "notes": "Its Terms and Conditions sit on the privacy-policy page and were re-read in full with our bot: they cover conduct, donations and fees, with no clause on scraping, text and data mining, AI or reproduction. Original investigative reporting on organized crime in the Americas.",
+  "clause_kind": "none_relevant",
+  "rss": "https://insightcrime.org/feed/",
+  "wire_share": "low"
+ },
+ {
+  "name": "EFE",
+  "domains": [
+   "efe.com"
+  ],
+  "verdict": "citation_only",
+  "needs_key": false,
+  "license": "All rights reserved (Agencia EFE)",
+  "robots": "robots.txt for * disallows /wp-admin/, /wp-includes/, ?s=, ?feed=, *.pdf; Googlebot/Twitterbot have own copies; CloudflareBrowserRenderingCrawler fully disallowed; no ClaudeBot/Claude-User/anthropic-ai rule; no Content-Signal.",
+  "terms_url": "https://efe.com/aviso-legal/",
+  "clause": "queda estrictamente prohibida cualquier forma de extracción automatizada de datos (scraping), así como el uso de los contenidos de este sitio web para la minería de textos y datos (TDM). (Aviso legal, clause 4)",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "Spain, Latin America, world (Spanish)",
+  "notes": "Aviso legal read with curl (WebFetch refused the domain). Clause 4 is an express TDM reservation under Spanish law, also barring AI training. EFE is itself a wire agency, so its copy is the wire.",
+  "clause_kind": "no_tdm_or_ai_use",
+  "rss": "",
+  "wire_share": "high"
+ },
+ {
+  "name": "The Times of India",
+  "domains": [
+   "timesofindia.indiatimes.com"
+  ],
+  "verdict": "citation_only",
+  "needs_key": false,
+  "license": "All rights reserved (Bennett Coleman); personal non-commercial use only",
+  "robots": "*: Allow / with many Disallows (incl. /feeds/, *rssarticleshow*, /search, */opinions/); no ClaudeBot/Claude-User/anthropic-ai/Content-Signal entries (AmazonAdBot only named group)",
+  "terms_url": "http://www.indiatimes.com/termsandcondition",
+  "clause": "\"Use any robot, spider, scraper, or other automated or manual means to access the Website or copy any Content or information on the Website.\" (Times Internet Terms of Use, indiatimes.com/termsandcondition)",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "India, South Asia",
+  "notes": "Terms read via curl on the indiatimes.com page (timesofindia.indiatimes.com/termsandcondition.cms was not the terms page; WebFetch refused the TOI host). Terms also say end-users may make personal non-commercial use only and may not aggregate, scrape, recreate or redistribute. Mostly own reporting plus some agency copy.",
+  "clause_kind": "no_automated_access",
+  "rss": "https://timesofindia.indiatimes.com/rssfeedstopstories.cms",
+  "wire_share": "low"
+ },
+ {
+  "name": "Hindustan Times",
+  "domains": [
+   "hindustantimes.com"
+  ],
+  "verdict": "citation_only",
+  "needs_key": false,
+  "license": "All rights reserved (HT Media); site terms of use",
+  "robots": "*: Allow / with a few Disallows (/login/, /intfeeds/, /s/*, /my-ht/*, etc.); no ClaudeBot/Claude-User/anthropic-ai/Content-Signal entries; meta-webindexer and meta-externalagent are fully disallowed",
+  "terms_url": "https://www.hindustantimes.com/terms-of-use",
+  "clause": "\"You shall not use any \"deep-link\", \"page-scrape\", \"robot\", \"spider\" or other automatic device, program, algorithm or methodology ... to access, acquire, copy or monitor any portion of the Platform/Website\" (HT Terms of Use)",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "India, South Asia",
+  "notes": "Terms read via curl (WebFetch refused the HT host). Uses some PTI/Reuters/AFP copy alongside own reporting.",
+  "clause_kind": "no_automated_access",
+  "rss": "https://www.hindustantimes.com/feeds/rss/world-news/rssfeed.xml",
+  "wire_share": "mixed"
+ },
+ {
+  "name": "South China Morning Post",
+  "domains": [
+   "scmp.com"
+  ],
+  "verdict": "citation_only",
+  "needs_key": false,
+  "license": "All rights reserved (SCMP Publishers); terms expressly reserve TDM and AI rights",
+  "robots": "*: Crawl-delay: 10, plus Disallows for query params, admin/epaper paths; no ClaudeBot/Claude-User/anthropic-ai/Content-Signal entries",
+  "terms_url": "https://www.scmp.com/terms-conditions",
+  "clause": "\"You are expressly prohibited from using any automated system (including web crawlers, spiders, or scrapers)\" ... reservation includes \"text and data mining (TDM)\" and RAG ingestion. (SCMP Terms & Conditions, cl. 3.2.1)",
+  "rate_limit": "Crawl-delay: 10",
+  "eras": "current",
+  "regions": "Hong Kong, China, East Asia",
+  "notes": "Terms read via WebFetch. Cl. 3.2.1 bars automated systems, TDM, ML/AI use and RAG; cl. 3.2.2 bars copying and republishing. Mostly own reporting.",
+  "clause_kind": "no_automated_access",
+  "rss": "https://www.scmp.com/rss/5/feed",
+  "wire_share": "low"
+ },
+ {
+  "name": "The Japan Times",
+  "domains": [
+   "japantimes.co.jp"
+  ],
+  "verdict": "browser_only",
+  "needs_key": false,
+  "license": "Unknown (terms not read)",
+  "robots": "*: Disallow /rss, /rssFeed/*, /archive/*, /*.php, /print*, /ajax/* and some other paths; no ClaudeBot/Claude-User/anthropic-ai/Content-Signal entries",
+  "terms_url": "https://www.japantimes.co.jp/terms/",
+  "clause": "unread: terms page returned HTTP 402 Payment Required to WebFetch (two URLs tried: /terms/ and /about/terms-of-use/); treated as a refusal, not retried",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "Japan, East Asia",
+  "notes": "Terms UNREAD (paywall/402). Uses Kyodo, AP, Reuters and AFP copy alongside own reporting (unverified share).",
+  "clause_kind": "unread",
+  "rss": "",
+  "wire_share": "mixed"
+ },
+ {
+  "name": "Japan Today",
+  "domains": [
+   "japantoday.com"
+  ],
+  "verdict": "browser_only",
+  "needs_key": false,
+  "license": "Unknown (terms not read)",
+  "robots": "No User-agent: * group; file lists many named bad bots as Disallow: / and a sitemap; no ClaudeBot/Claude-User/anthropic-ai/Content-Signal entries seen. First part of file read; the tail was not read in full (unverified).",
+  "terms_url": "https://japantoday.com/terms",
+  "clause": "unread: curl to /terms with our User-Agent returned HTTP 200 but only an Akamai 'Powered and protected by Akamai' block page (36 chars); WebFetch got the same. Treated as a bot block, not retried.",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "Japan, East Asia",
+  "notes": "Terms UNREAD (Akamai block). Mostly Kyodo, AFP, AP and Reuters wire copy (unverified).",
+  "clause_kind": "unread",
+  "rss": "",
+  "wire_share": "high"
+ },
+ {
+  "name": "The Korea Herald",
+  "domains": [
+   "koreaherald.com"
+  ],
+  "verdict": "allowed",
+  "needs_key": false,
+  "license": "All rights reserved (Herald Corporation)",
+  "robots": "*: Allow / with Disallow /_TP/ /_CP/ /_CT/ /PRnewswire; no ClaudeBot/Claude-User/anthropic-ai/Content-Signal entries",
+  "terms_url": "https://members.heraldcorp.com/html/custom/copyright.php?&lang=en",
+  "clause": "\"shall not copy, reproduce, alter, translate, publish, broadcast or otherwise use the information obtained\" without the Company's prior consent (Herald Corp terms, Art. 10(2)); no robot/scraper/AI/TDM clause found",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "South Korea, East Asia",
+  "notes": "Terms read via WebFetch, but this is the Herald Corporation members' terms/copyright page (koreaherald.com/common/terms is a 404), so it may not be the only governing text. Heavily uses Yonhap wire copy; some own reporting.",
+  "clause_kind": "no_reproduction_only",
+  "rss": "https://www.koreaherald.com/rss/newsAll",
+  "wire_share": "mixed"
+ },
+ {
+  "name": "Yonhap News Agency (English)",
+  "domains": [
+   "en.yna.co.kr"
+  ],
+  "verdict": "browser_only",
+  "needs_key": false,
+  "license": "All rights reserved (Yonhap); no republication without permission",
+  "robots": "*: Allow / but Disallow /view/AKR*, ACK*, AJP*, AAR*, ASP*, AFR*, AVI*, /search/, /program/, /web/ (English /view/AEN* is open to *). Claude-User and Claude-SearchBot: Allow /view/AEN*, Disallow /view/. anthropic-ai and ClaudeBot: Disallow /. No Content-Signal. Comment dates on Claude lines read 2026-11-30.",
+  "terms_url": "https://en.yna.co.kr/aboutus/copyright",
+  "clause": "\"Users of the Yonhap News Agency may not access or use electronic devices to store or distribute its contents without prior written permission.\" (Yonhap Copyright Statement, rule 4)",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "South Korea, East Asia",
+  "notes": "HELD for the owner (2026-12-07): its terms bar storing its content without written consent, and the evidence pipeline keeps fetched text; readable once a no-store mode exists or the owner decides. Terms read via curl (WebFetch refused the host). Bars publishing/copying and storing contents without permission; ManyAges stores article text privately as evidence, so verdict is browser_only as the owner should decide (kind is no_reproduction_only, which would otherwise map to allowed). Yonhap is itself a wire; its copy is the source for Korea Herald and others, so it is the original rather than an independent echo.",
+  "clause_kind": "no_reproduction_only",
+  "rss": "https://en.yna.co.kr/RSS/news.xml",
+  "wire_share": "high"
+ },
+ {
+  "name": "The Straits Times",
+  "domains": [
+   "straitstimes.com"
+  ],
+  "verdict": "citation_only",
+  "needs_key": false,
+  "license": "All rights reserved (SPH Media)",
+  "robots": "*: Crawl-delay: 10 with Disallows (/stplus*, /search/, admin paths, etc.); no ClaudeBot/Claude-User/anthropic-ai/Content-Signal entries seen in the part read",
+  "terms_url": "https://www.sph.com.sg/tnc/website",
+  "clause": "\"not to use any automated process, use any kind of scripting software or bots or service to access and/or use the Site and/or Services\" (SPH Media Website T&C); also bars \"spidering, scraping\" reproduction",
+  "rate_limit": "Crawl-delay: 10",
+  "eras": "current",
+  "regions": "Singapore, Southeast Asia",
+  "notes": "Terms read via curl (WebFetch refused the host; straitstimes.com/terms-of-use served the home page). The bot clause sits in the member/account conduct section, but the spidering/scraping clause applies generally; treated as no_automated_access. Mix of own and wire copy.",
+  "clause_kind": "no_automated_access",
+  "rss": "https://www.straitstimes.com/news/world/rss.xml",
+  "wire_share": "mixed"
+ },
+ {
+  "name": "CNA (Channel NewsAsia)",
+  "domains": [
+   "channelnewsasia.com"
+  ],
+  "verdict": "browser_only",
+  "needs_key": false,
+  "license": "Unknown (terms not read)",
+  "robots": "*: Crawl-delay: 10; Disallows /core/, /profiles/*, /api/*, /search, /jsonapi/* and others, with Allow for sitemap/feed endpoints; no ClaudeBot/Claude-User/anthropic-ai/Content-Signal entries",
+  "terms_url": "https://www.mediacorp.sg/terms-conditions",
+  "clause": "unread: footer links to Mediacorp Terms & Conditions; WebFetch refused the mediacorp.sg host and a single curl returned HTTP 403, treated as a refusal, not retried",
+  "rate_limit": "Crawl-delay: 10",
+  "eras": "current",
+  "regions": "Singapore, Southeast Asia",
+  "notes": "Terms UNREAD (403). Mix of own reporting and wire copy (unverified).",
+  "clause_kind": "unread",
+  "rss": "https://www.channelnewsasia.com/rssfeeds/8395986",
+  "wire_share": "mixed"
+ },
+ {
+  "name": "Bangkok Post",
+  "domains": [
+   "bangkokpost.com"
+  ],
+  "verdict": "browser_only",
+  "needs_key": false,
+  "license": "Unknown (terms not read)",
+  "robots": "*: Disallows /faq/, /share/, /hits/, /member/ and a few other paths (response was gzip-compressed, decoded); no ClaudeBot/Claude-User/anthropic-ai/Content-Signal entries. Googlebot-News fully open.",
+  "terms_url": "https://www.bangkokpost.com/terms-and-conditions",
+  "clause": "unread: the URL redirects (307) to tollbit.bangkokpost.com/terms-and-conditions, which returned HTTP 402 Payment Required; treated as a refusal, not retried",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "Thailand, Southeast Asia",
+  "notes": "Terms UNREAD. The redirect to a TollBit host suggests the site monetises or gates AI/bot access, but I did not read it (unverified).",
+  "clause_kind": "unread",
+  "rss": "https://www.bangkokpost.com/rss/data/topstories.xml",
+  "wire_share": "mixed"
+ },
+ {
+  "name": "The Jakarta Post",
+  "domains": [
+   "thejakartapost.com"
+  ],
+  "verdict": "browser_only",
+  "needs_key": false,
+  "license": "Unknown (terms not read)",
+  "robots": "*: Allow / with a few Disallows (/redirect, /login, /p/*/page/ etc.); no ClaudeBot/Claude-User/anthropic-ai/Content-Signal entries",
+  "terms_url": "https://www.thejakartapost.com/terms-of-use",
+  "clause": "unread: WebFetch returned HTTP 403 Forbidden; treated as a refusal, not retried",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "Indonesia, Southeast Asia",
+  "notes": "Terms UNREAD (403). Mix of own reporting and wire copy (unverified).",
+  "clause_kind": "unread",
+  "rss": "",
+  "wire_share": "mixed"
+ },
+ {
+  "name": "Philippine Daily Inquirer",
+  "domains": [
+   "inquirer.net"
+  ],
+  "verdict": "browser_only",
+  "needs_key": false,
+  "license": "Unknown (terms not read)",
+  "robots": "*: Disallow /wp-admin/, /xmlrpc.php and a few feed/utility paths; GPTBot and Petalbot: Disallow /; facebookexternalhit: Crawl-delay 10; no ClaudeBot/Claude-User/anthropic-ai/Content-Signal entries",
+  "terms_url": "https://www.inquirer.net/terms-of-use",
+  "clause": "unread: terms-of-use URLs tried (inquirer.net/terms-of-use returned 410 Gone, services.inquirer.net/terms-of-use returned 403, privacy.inquirer.net did not resolve); homepage footer only linked a privacy policy",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "Philippines, Southeast Asia",
+  "notes": "Terms UNREAD. Blocks GPTBot in robots, which signals AI-crawler sensitivity (training intent unclear). Mix of own reporting and wire copy (unverified).",
+  "clause_kind": "unread",
+  "rss": "https://www.inquirer.net/fullfeed",
+  "wire_share": "mixed"
+ },
+ {
+  "name": "Focus Taiwan (CNA Taiwan)",
+  "domains": [
+   "focustaiwan.tw"
+  ],
+  "verdict": "allowed",
+  "needs_key": false,
+  "license": "Content-Signal: search=yes, ai-input=yes, ai-train=no",
+  "robots": "*: Content-signal search=yes, ai-input=yes, ai-train=no, with path Disallows (/search/*, /cna2019api/*, legacy .aspx); ClaudeBot Disallow /; GPTBot, CCBot, Amazonbot also blocked; no Claude-User or anthropic-ai group",
+  "terms_url": "https://focustaiwan.tw/robots.txt",
+  "clause": "Content-signal: search=yes, ai-input=yes, ai-train=no (robots.txt)",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "Taiwan, East Asia",
+  "notes": "Focus Taiwan publishes no page of terms of use (its about and privacy pages hold none), so the verdict rests on the publisher's own machine-readable signal for every crawler: Content-signal search=yes, ai-input=yes, ai-train=no. ManyAges trains nothing. ClaudeBot (Anthropic's training crawler) is blocked; ManyAgesBot falls under *. English service of Taiwan's Central News Agency, mostly original reporting.",
+  "clause_kind": "ai_input_allowed",
+  "rss": "https://feeds.feedburner.com/rsscna/engnews/",
+  "wire_share": "low"
+ },
+ {
+  "name": "SBS (Australia)",
+  "domains": [
+   "sbs.com.au"
+  ],
+  "verdict": "citation_only",
+  "needs_key": false,
+  "license": "All rights reserved; robots-file AI policy permits search citation and user-triggered retrieval only",
+  "robots": "*: Disallow /*?query=*, /ondemand/watch/, /_next/static/ etc. ClaudeBot: Disallow /. Claude-SearchBot and Claude-User: Allow / (explicitly permitted). No anthropic-ai entry; no Content-Signal; no Crawl-delay seen. Dated AI crawler policy comment (v1.0, 2026-09-18).",
+  "terms_url": "https://www.sbs.com.au/robots.txt",
+  "clause": "\"SBS permits AI-powered search crawlers and user-triggered retrieval agents to access sbs.com.au for the purpose of indexing, citing and linking to SBS content\" ... but \"Retrieval-augmented generation (RAG) or AI grounding using SBS content outside of standard search citation\" needs written agreement. (robots.txt AI CRAWLER POLICY, 2026-09-18)",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "Australia, Pacific",
+  "notes": "Terms at /aboutus/terms-and-conditions/ read via WebFetch: no robot/scraper/AI clause; Section 4 says Material may not be reproduced or distributed, and may be retrieved for personal non-commercial purposes only. The policy comment also opts out of TDM and bars dataset creation. ManyAgesBot is not a named agent, so it falls under *; whether reading to verify then citing counts as 'standard search citation' is ambiguous, so I chose citation_only. Owner should decide. SBS carries some AAP/AP/Reuters wire copy alongside own and multilingual reporting.",
+  "clause_kind": "no_tdm_or_ai_use",
+  "rss": "https://www.sbs.com.au/news/feed",
+  "wire_share": "mixed"
+ },
+ {
+  "name": "Stuff (New Zealand)",
+  "domains": [
+   "stuff.co.nz"
+  ],
+  "verdict": "browser_only",
+  "needs_key": false,
+  "license": "Unknown (terms not read)",
+  "robots": "*: Disallow /essentialmums/, /email_a_friend/, /entertainment/bravo, some JS paths and tracking-parameter URLs. ClaudeBot, ChatGPT-User, GPTBot, OAI-SearchBot, PerplexityBot, CCBot, Google-Extended, Applebot-Extended and others: Disallow /. A pseudo-agent '__usage_ai-training' Disallow / (a request, per its own comment). No Claude-User or anthropic-ai group; ManyAgesBot falls under *.",
+  "terms_url": "https://www.stuff.co.nz/",
+  "clause": "unread: guessed terms URLs (/terms-of-use, /about/terms-and-conditions, /pages/terms-and-conditions, /about-stuff/terms-and-conditions) returned 410 Gone or 404; homepage is a JS shell with no discoverable footer link",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "New Zealand, Pacific",
+  "notes": "Terms UNREAD. The robots file blocks many AI agents and states an AI-training opt-out; ManyAges does no training, but the site's AI posture is restrictive. Mix of own reporting and wire copy (unverified).",
+  "clause_kind": "unread",
+  "rss": "https://www.stuff.co.nz/rss",
+  "wire_share": "mixed"
+ },
+ {
+  "name": "Euronews",
+  "domains": [
+   "euronews.com"
+  ],
+  "verdict": "browser_only",
+  "needs_key": false,
+  "license": "All rights reserved; personal-use download only",
+  "robots": "User-agent * allows all except /api/, /login, /register and a few script paths; no Crawl-delay; no Content-Signal; ClaudeBot/Claude-User/anthropic-ai not named (so * applies); GPTBot and CCBot are Disallow: /; OAI-SearchBot, ChatGPT-User, PerplexityBot and others explicitly allowed.",
+  "terms_url": "https://www.euronews.com/terms-and-conditions",
+  "clause": "you do not download quantities of materials to a database that can be used to avoid future downloads from this website. (Terms and conditions, section A)",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "Europe, world",
+  "notes": "HELD for the owner (2026-12-07): its terms bar storing its content without written consent, and the evidence pipeline keeps fetched text; readable once a no-store mode exists or the owner decides. Terms read: no clause on robots, scraping, TDM or AI; bars copying, redistribution, republication, 'use on any other website or computer environment'. The database clause is aimed at bulk downloading to avoid return visits; private evidence storage of single articles is a grey area worth owner awareness. Wire share not verified.",
+  "clause_kind": "no_reproduction_only",
+  "rss": "https://www.euronews.com/rss",
+  "wire_share": "mixed"
+ },
+ {
+  "name": "The Kyiv Independent",
+  "domains": [
+   "kyivindependent.com"
+  ],
+  "verdict": "browser_only",
+  "needs_key": false,
+  "license": "Copyright (c) The Kyiv Independent; paid syndication/licensing offered",
+  "robots": "User-agent * disallows /ghost/, /p/, /preview/, /email/, /members/, /r/, /crowdfunding/ and query-string URLs (/?*); no Crawl-delay; no Content-Signal; ClaudeBot/Claude-User/anthropic-ai not named.",
+  "terms_url": "https://kyivindependent.com/privacy-policy/",
+  "clause": "Copyright (c) 2026 The Kyiv Independent (footer; no terms-of-use page found; /terms-of-use/ returned 404). Content Licensing PDF is a price list only.",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "Ukraine, Eastern Europe",
+  "notes": "No terms of use located: privacy, cookie and community policies are linked but contain no reuse/automation clause that I read; the syndication PDF lists prices ($399 per article) and states no terms. Treated as unread rather than permissive. Owner may decide to cite-only link use. Original reporting outlet.",
+  "clause_kind": "unread",
+  "rss": "https://kyivindependent.com/news-archive/rss/",
+  "wire_share": "low"
+ },
+ {
+  "name": "Ukrinform",
+  "domains": [
+   "ukrinform.net"
+  ],
+  "verdict": "allowed",
+  "needs_key": false,
+  "license": "(c) Ukrinform, all rights reserved; link-back reuse conditions",
+  "robots": "User-agent * only disallows /redirect, /search, /counter; no Crawl-delay; no Content-Signal; no AI bots named.",
+  "terms_url": "https://www.ukrinform.net/info/subscribe_conditions.html",
+  "clause": "links to the website ukrinform.net not lower than the first paragraph are mandatory. (Subscribtion Terms)",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "Ukraine",
+  "notes": "Only reuse/linking conditions found (subscription page; no general terms-of-use page found, /info/terms 404). Nothing on automation, TDM or AI in what I read. State news agency, so it is itself a wire source and original for Ukrainian events; state-aligned, so frame accordingly.",
+  "clause_kind": "no_reproduction_only",
+  "rss": "https://www.ukrinform.net/rss/block-lastnews",
+  "wire_share": "low"
+ },
+ {
+  "name": "Notes from Poland",
+  "domains": [
+   "notesfrompoland.com"
+  ],
+  "verdict": "browser_only",
+  "needs_key": false,
+  "license": "All rights reserved; personal non-commercial extracts",
+  "robots": "User-agent * disallows only /wp-admin/ (admin-ajax allowed); AhrefsBot, SEOkicks, SISTRIX blocked; no Crawl-delay; no Content-Signal; no AI bots named.",
+  "terms_url": "https://notesfrompoland.com/terms-of-use/",
+  "clause": "You may not use any content for any other purpose without our prior written approval. (Terms of Use; extracts allowed for personal and non-commercial use only)",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "Poland",
+  "notes": "HELD for the owner (2026-12-07): its terms limit use to personal, non-commercial use; whether verification reading for a public non-commercial site fits is the owner's call. Terms read in full: no clause on robots, scraping, TDM or AI; only reproduction limits and 'unreasonable traffic loads'. Keep fetch rate low. Original reporting (non-profit foundation) plus some translation of Polish media.",
+  "clause_kind": "no_reproduction_only",
+  "rss": "https://notesfrompoland.com/feed/",
+  "wire_share": "low"
+ },
+ {
+  "name": "Meduza",
+  "domains": [
+   "meduza.io"
+  ],
+  "verdict": "allowed",
+  "needs_key": false,
+  "license": "All rights reserved; selected material CC BY (war-in-Ukraine coverage from 2022)",
+  "robots": "User-agent * (shared with Twitterbot) disallows only /insite/ and /embed/; no Crawl-delay; no Content-Signal; no AI bots named.",
+  "terms_url": "https://meduza.io/en/pages/about",
+  "clause": "You cannot republish our content without prior approval from our newsroom. (About Meduza)",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "Russia, Ukraine, Eastern Europe",
+  "notes": "No separate terms-of-use page found (/en/pages/terms 404); About page read: no clause on automation, scraping, TDM or AI. Meduza uses an AI model to translate its own work into English. English edition is largely translated from its Russian original reporting. Meduza is outlawed in Russia; irrelevant to access from here.",
+  "clause_kind": "no_reproduction_only",
+  "rss": "https://meduza.io/rss/en/all",
+  "wire_share": "low"
+ },
+ {
+  "name": "Radio Free Europe/Radio Liberty",
+  "domains": [
+   "rferl.org"
+  ],
+  "verdict": "browser_only",
+  "needs_key": false,
+  "license": "Reuse of text allowed with attribution/links; selling, advertising, AI training prohibited",
+  "robots": "User-agent * disallows /z/, /tv/, /radio/ and /schedule/ deep paths, /comments/, /embed/, /preview/, /api/* and a few others; AhrefsBot blocked; no Crawl-delay; no Content-Signal; ClaudeBot/Claude-User/anthropic-ai not named.",
+  "terms_url": "https://about.rferl.org/use-our-content/",
+  "clause": "The use of RFE/RL content to train artificial intelligence (AI) systems is prohibited. (Use Our Content, 'Prohibited Uses of RFE/RL Content')",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "Eastern Europe, Central Asia, Russia, Ukraine",
+  "notes": "HELD for the owner (2026-12-07): its terms bar only AI training; whether a training-only clause allows reading for verification is the owner's call. Wording is training-only, not broader: the bullet is one of three prohibited uses (sale, advertisements/endorsements, AI training). The page says nothing on scraping, bots or other AI processing, and welcomes reuse/republication of text with excerpt/translation labels and links. Owner decides this class (no_ai_training_only). Original reporting; US-government funded.",
+  "clause_kind": "no_ai_training_only",
+  "rss": "https://www.rferl.org/api/zrqiteuuir",
+  "wire_share": "low"
+ },
+ {
+  "name": "Euractiv",
+  "domains": [
+   "euractiv.com"
+  ],
+  "verdict": "browser_only",
+  "needs_key": false,
+  "license": "Unknown (terms not read)",
+  "robots": "User-agent * disallows /wp/wp-admin/ and many tracking query strings (e.g. ?_ga=, ?fbclid=, ?page=) and /feed/ and /node/; no Crawl-delay; no Content-Signal; no AI bots named.",
+  "terms_url": "https://www.euractiv.com/terms-and-conditions/",
+  "clause": "Not read: WebFetch refused the domain; one curl to the terms URL returned HTTP 403 (Cloudflare 'Sorry, you have been blocked', redirected via rapporteur.com). Treated as a refusal, not retried.",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "EU, Europe",
+  "notes": "Terms unread and the site blocks our User-Agent at Cloudflare level (unverified whether article pages are also blocked). Do not fetch with the bot; citation/browser only. Original EU-policy reporting, some network (Euractiv/EURACTIV partner) content.",
+  "clause_kind": "unread",
+  "rss": "",
+  "wire_share": "low"
+ },
+ {
+  "name": "The Irish Times",
+  "domains": [
+   "irishtimes.com"
+  ],
+  "verdict": "citation_only",
+  "needs_key": false,
+  "license": "All rights reserved; personal, non-commercial licence",
+  "robots": "User-agent * disallows /content/, /search/, /membership/, /newspaper/archive/ and similar; GPTBot and ChatGPT-User are Disallow: /; ClaudeBot, Claude-User and anthropic-ai are not named (so * applies); no Crawl-delay; no Content-Signal.",
+  "terms_url": "https://www.irishtimes.com/policy-and-terms/terms-conditions/",
+  "clause": "Reproduce, scrape, automatically summarise or aggregate without a licence or prior written permission (Terms & Conditions, clause 11(a)(xvii))",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "Ireland, UK, Europe",
+  "notes": "Clause 11(a)(xvii) appeared in the general user prohibitions (the list's lead-in heading was not read; unverified), and clause 27 repeats it for commercial users. Copyright page (read) only bars reproduction. Reading a page by an automated agent to confirm a summary is arguably 'scrape/summarise', so citation_only. Wire share unverified (own reporting plus PA/Reuters).",
+  "clause_kind": "no_automated_access",
+  "rss": "https://www.irishtimes.com/arc/outboundfeeds/rss/",
+  "wire_share": "mixed"
+ },
+ {
+  "name": "The Scotsman",
+  "domains": [
+   "scotsman.com"
+  ],
+  "verdict": "citation_only",
+  "needs_key": false,
+  "license": "All rights reserved; AI use licensed at 650 GBP per page",
+  "robots": "User-agent * disallows only /internal-api/, /newsletter-app/ and parsely-api URLs; header comment says AI training, dataset creation or bulk extraction is NOT permitted without written agreement and 650 GBP per page, and that automated access constitutes acceptance of the contract at mediaconcierge.co.uk/ai-usage-contract-v1; no Claude agents named; no Crawl-delay.",
+  "terms_url": "https://mediaconcierge.co.uk/ai-usage-contract-v1",
+  "clause": "if you make AI Use of a Content Item without a written licence, you are taken to have accepted a licence for that use on these terms. (AI usage contract cl. 4.2)",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "Scotland, UK",
+  "notes": "Site terms page (scotsman.com/terms-and-conditions) returned 403 to WebFetch (refusal, not retried; site terms not read). The AI contract was read via fetch tool summary: AI Use covers material 'fetched at the time of a query', fee 650 GBP+VAT per item, and software generating summaries or answers is excluded from free personal use. A Claude agent reading articles would be AI Use, so do not fetch article text. Wire share unverified (local news, likely PA content).",
+  "clause_kind": "no_tdm_or_ai_use",
+  "rss": "https://www.scotsman.com/rss",
+  "wire_share": "mixed"
+ },
+ {
+  "name": "TASS",
+  "domains": [
+   "tass.com"
+  ],
+  "verdict": "citation_only",
+  "needs_key": false,
+  "license": "All rights reserved; limited free non-commercial use with credit",
+  "robots": "User-agent * disallows only /search; no Crawl-delay; no Content-Signal; no AI bots named.",
+  "terms_url": "https://tass.com/terms-of-use",
+  "clause": "Not use any automatic and other computer programs which make it possible to obtain unauthorized access (Rules for using materials of TASS digital resources, clause 5.3.3)",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "Russia, world",
+  "notes": "Clause 5.3.3 also continues 'to extract, copy, distribute and do other things with the Materials'; its scope (unauthorized access vs all automated access) is ambiguous, so treated cautiously. Clause 4.5 bars use of text for 'creation of interactive databases' without consent. No AI wording. TASS is a Russian state news agency (sanctions/propaganda caveat); it is itself a wire source, but original for Russian state positions.",
+  "clause_kind": "no_automated_access",
+  "rss": "https://tass.com/rss/v2.xml",
+  "wire_share": "low"
+ },
+ {
+  "name": "RTE",
+  "domains": [
+   "rte.ie"
+  ],
+  "verdict": "citation_only",
+  "needs_key": false,
+  "license": "All rights reserved; personal non-commercial use only",
+  "robots": "User-agent * allows most paths (disallows site furniture, search, certain file types); ClaudeBot, GPTBot, ChatGPT-User, Google-Extended, CCBot, meta-externalagent, Applebot-Extended, Bytespider, Amazonbot, CohereBot and others Disallow: /; Claude-User and anthropic-ai are NOT named (so * applies to Claude-User); a '__usage_ai-training' policy token is Disallow: /; no Crawl-delay; no Content-Signal.",
+  "terms_url": "https://www.rte.ie/documents/eile/2023/11/terms-and-conditions-for-rte.ie-23-october-2023.pdf",
+  "clause": "You may not conduct, facilitate, authorise, or permit any text or data mining or web scraping in relation to RTÉ.ie ... any robot, bot, spider, scraper or other automated device (Terms and Conditions for RTE.ie, 23 Oct 2023)",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "Ireland",
+  "notes": "Terms also bar 'produce summaries' and AI/ML training. robots.txt blocks ClaudeBot (training crawler) but not Claude-User, however the terms bar all bots, so robots permissiveness does not help. rte.ie/terms served the same PDF version (read via downloaded PDF).",
+  "clause_kind": "no_automated_access",
+  "rss": "https://www.rte.ie/feeds/rss/?index=/news/world/",
+  "wire_share": "low"
+ },
+ {
+  "name": "SWI swissinfo.ch",
+  "domains": [
+   "swissinfo.ch"
+  ],
+  "verdict": "browser_only",
+  "needs_key": false,
+  "license": "All rights reserved; private use; RAG/grounding with attribution permitted per robots notice",
+  "robots": "User-agent * disallows only */~visitor-* and */search/; claudebot is Disallow: /; Claude-User, anthropic-ai and Claude-SearchBot are not named (so * applies to Claude-User); no Crawl-delay; no Content-Signal; a Legal Notice in robots.txt prohibits automated collection for training/fine-tuning/developing AI but 'does not apply to automated access for the sole purpose of retrieval-augmented generation (RAG) or grounding' if robots directives are followed and the source is attributed.",
+  "terms_url": "https://www.swissinfo.ch/eng/about-us/terms-of-use/44141966",
+  "clause": "This restriction does not apply to automated access for the sole purpose of retrieval-augmented generation (RAG) or grounding (robots.txt Legal Notice). Terms: content is intended for private use only.",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "Switzerland, Europe",
+  "notes": "HELD for the owner (2026-12-07): its terms bar storing its content without written consent, and the evidence pipeline keeps fetched text; readable once a no-store mode exists or the owner decides. Terms of Use read: no automation/TDM/AI clause; copyright section says distribution, modification, transmission, storage and copying need prior written consent (private use only), so storing article text as evidence is a grey area. Our bot is not ClaudeBot and our use is verification/citation, which fits the RAG/grounding carve-out. Swiss public broadcaster (SRG SSR). Wire share unverified (Keystone-SDA likely).",
+  "clause_kind": "no_reproduction_only",
+  "rss": "",
+  "wire_share": "mixed"
+ },
+ {
+  "name": "tagesschau.de",
+  "domains": [
+   "tagesschau.de"
+  ],
+  "verdict": "browser_only",
+  "needs_key": false,
+  "license": "All rights reserved (ARD-aktuell); RSS content private non-commercial only",
+  "robots": "User-agent * is allowed (no blanket Disallow); claudebot, gptbot, ccbot, google-extended, bytespider, applebot-extended and others are Disallow: /; Claude-User and anthropic-ai not named (so * applies to Claude-User); no Crawl-delay; no Content-Signal; a Legal Notice (reservation under section 44b(3) UrhG) bars TDM/training but 'does not apply to automated access for the sole purpose of retrieval-augmented generation (RAG) or grounding' with attribution.",
+  "terms_url": "https://www.tagesschau.de/infoservices/rssfeeds",
+  "clause": "Die Nutzung der Inhalte ist nur für den privaten, nicht-kommerziellen Gebrauch gestattet, eine Veröffentlichung hingegen nicht (RSS-Feeds von tagesschau.de)",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "Germany, Europe",
+  "notes": "General terms of use page not found (guessed /infoseite/nutzungsbedingungen 404; WebFetch and WebSearch are blocked for this domain). Only the robots Legal Notice and RSS page were read. The robots notice points toward allowing RAG-style verification, so the owner may upgrade to allowed. Public broadcaster (ARD); original reporting.",
+  "clause_kind": "unread",
+  "rss": "https://www.tagesschau.de/index~rss2.xml",
+  "wire_share": "low"
+ },
+ {
+  "name": "SVT Nyheter",
+  "domains": [
+   "svt.se"
+  ],
+  "verdict": "allowed",
+  "needs_key": false,
+  "license": "(c) Sveriges Television AB; Content-Signal ai-train=no",
+  "robots": "User-agent * and Claude-User, Claude-SearchBot, ChatGPT-User, Bingbot, Googlebot carry Content-Signal: ai-train=no, search=yes, ai-input=yes with Allow: /; ClaudeBot and anthropic-ai are Disallow: /; no Crawl-delay.",
+  "terms_url": "https://www.svt.se/kontakt/kopa-visa-och-forska-pa-svts-program-och-material",
+  "clause": "Content-Signal: ai-train=no, search=yes, ai-input=yes (robots.txt, User-agent: *)",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "Sweden, Nordics",
+  "notes": "The verdict rests on SVT's own machine-readable signal, set for * and for Claude-User: Content-Signal ai-train=no, search=yes, ai-input=yes, with a comment that SVT allows search indexing and real-time retrieval but not AI training. No general news terms page carries an automation or AI clause. ManyAges trains nothing. Public broadcaster, original reporting (Swedish).",
+  "clause_kind": "ai_input_allowed",
+  "rss": "https://www.svt.se/nyheter/rss.xml",
+  "wire_share": "low"
+ },
+ {
+  "name": "The Times of Israel",
+  "domains": [
+   "timesofisrael.com"
+  ],
+  "verdict": "browser_only",
+  "needs_key": false,
+  "license": "All rights reserved; personal non-commercial use",
+  "robots": "* disallows /feed/, /rss-feed/, /comments/ etc; articles not disallowed; no rule for ClaudeBot, Claude-User, anthropic-ai; no Content-Signal",
+  "terms_url": "https://www.timesofisrael.com/terms/",
+  "clause": "\"You may not copy, reprint, repost, redistribute, electronically catalogue, modify\" ... \"Neither these materials nor any portion thereof may be stored in a computer\" (Terms and conditions; WebFetch excerpts, second quote truncated, rest of sentence not read)",
+  "rate_limit": "Crawl-delay 3 applies only to msnbot",
+  "eras": "current",
+  "regions": "Israel, Palestine, Middle East",
+  "notes": "HELD for the owner (2026-12-07): its terms bar storing its content without written consent, and the evidence pipeline keeps fetched text; readable once a no-store mode exists or the owner decides. No explicit bot/TDM/AI clause. Proposed browser_only because the storage clause (truncated, not fully read) conflicts with storing text privately as evidence, and the RSS path is robots-disallowed. Terms also say users may not download a substantial portion of AP material. Owner may relax to allowed for read-and-cite-only use. Content includes AP and JTA copy.",
+  "clause_kind": "no_reproduction_only",
+  "rss": "",
+  "wire_share": "mixed"
+ },
+ {
+  "name": "Arab News",
+  "domains": [
+   "arabnews.com"
+  ],
+  "verdict": "allowed",
+  "needs_key": false,
+  "license": "All rights reserved (Saudi Research & Publishing Company)",
+  "robots": "* Allow / except /_next/, /api/, /preview, /search, /aggregate; header says 'Block training crawlers' but no named bot rules for ClaudeBot/Claude-User/anthropic-ai in the file; no Content-Signal",
+  "terms_url": "https://www.arabnews.com/node/51204",
+  "clause": "\"you shall not be permitted to sell, license, rent, adjust, copy, reproduce, reprint, upload, advertise, transfer, distribute, edit... to the public or for commercial purposes, without obtaining prior written approval\" (Privacy & Terms of Service)",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "Saudi Arabia, Gulf, Middle East",
+  "notes": "Terms read via node/51204 (linked from /terms-of-use, which itself is an empty stub). No bot/TDM/AI clause. Bar is on public/commercial redistribution.",
+  "clause_kind": "no_reproduction_only",
+  "rss": "https://www.arabnews.com/rss.xml",
+  "wire_share": "mixed"
+ },
+ {
+  "name": "The National (UAE)",
+  "domains": [
+   "thenationalnews.com"
+  ],
+  "verdict": "browser_only",
+  "needs_key": false,
+  "license": "All rights reserved (The National FZ LLC); personal non-commercial use",
+  "robots": "* disallows /article/, /section/, /blogs/, /search etc; no rule for ClaudeBot, Claude-User, anthropic-ai; no Content-Signal",
+  "terms_url": "https://www.thenationalnews.com/terms-and-conditions/",
+  "clause": "\"Material on these platforms is solely for your personal, non-commercial use.\" ... \"may not be copied, reproduced, republished, exchanged, modified, uploaded, posted\" (Terms and Conditions)",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "UAE, Gulf, Middle East",
+  "notes": "HELD for the owner (2026-12-07): its terms bar storing its content without written consent, and the evidence pipeline keeps fetched text; readable once a no-store mode exists or the owner decides. No bot/TDM/AI clause found by fetch summary (quotes are excerpts; page not fully read by me). Robots disallows /article/ prefix; most current article URLs use section paths (e.g. /news/, /world/) but unverified.",
+  "clause_kind": "no_reproduction_only",
+  "rss": "https://www.thenationalnews.com/arc/outboundfeeds/rss/?outputType=xml",
+  "wire_share": "mixed"
+ },
+ {
+  "name": "Middle East Eye",
+  "domains": [
+   "middleeasteye.net"
+  ],
+  "verdict": "allowed",
+  "needs_key": false,
+  "license": "All rights reserved (Middle East Eye)",
+  "robots": "* allows content, blocks /core/, /profiles/, /admin/, /search/ etc; no rule for ClaudeBot, Claude-User, anthropic-ai; no Content-Signal",
+  "terms_url": "https://www.middleeasteye.net/terms-and-conditions",
+  "clause": "\"You must not re-publish in any form any material found on our site without our express written permission.\" (Terms of website use)",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "Middle East, North Africa",
+  "notes": "Also bars commercial use without licence and extracts only for personal reference. No bot/TDM/AI clause.",
+  "clause_kind": "no_reproduction_only",
+  "rss": "https://www.middleeasteye.net/rss",
+  "wire_share": "low"
+ },
+ {
+  "name": "allAfrica",
+  "domains": [
+   "allafrica.com"
+  ],
+  "verdict": "allowed",
+  "needs_key": false,
+  "license": "Per-item copyright of originating African publishers/news agencies; allAfrica aggregates",
+  "robots": "* disallows /stories/printable/, /search/, /user/, *.json$ etc; no rule for ClaudeBot, Claude-User, anthropic-ai; no Content-Signal",
+  "terms_url": "https://allafrica.com/misc/info/copyright.html",
+  "clause": "\"Any re-use of those items requires the permission of the originating source\" (Copyright page; also: \"may not be copied or reproduced without written permission\")",
+  "rate_limit": "Crawl-delay: 1",
+  "eras": "current",
+  "regions": "Pan-African",
+  "notes": "Copyright is held by the originating publishers, as stated on each item's notice, not by allAfrica. Cite the originating outlet; the originating outlet's own terms also apply and may be stricter (also covers Premium Times, Punch etc. copy). No separate terms-of-use page found (/info/terms.html 404; footer has none). No bot/TDM/AI clause on the copyright page.",
+  "clause_kind": "no_reproduction_only",
+  "rss": "https://allafrica.com/tools/headlines/rdf/latest/headlines.rdf",
+  "wire_share": "low"
+ },
+ {
+  "name": "Premium Times",
+  "domains": [
+   "premiumtimesng.com"
+  ],
+  "verdict": "browser_only",
+  "needs_key": false,
+  "license": "All content copyrighted (Premium Times); personal non-commercial use",
+  "robots": "* Disallow: empty (all allowed), crawl-delay 10; Meta-WebIndexer/Meta-ExternalAgent disallowed /tag/ only; no rule for ClaudeBot, Claude-User, anthropic-ai; no Content-Signal",
+  "terms_url": "https://www.premiumtimesng.com/terms-and-conditions",
+  "clause": "\"for personal, non-commercial purposes only\" ... \"Any other use, including reproduction, modification, distribution, or republication\" requires advance written approval (Terms, section 2(b))",
+  "rate_limit": "Crawl-delay: 10",
+  "eras": "current",
+  "regions": "Nigeria, West Africa",
+  "notes": "HELD for the owner (2026-12-07): its terms limit use to personal, non-commercial use; whether verification reading for a public non-commercial site fits is the owner's call. No bot/TDM/AI clause found by fetch summary. Honour 10s crawl delay.",
+  "clause_kind": "no_reproduction_only",
+  "rss": "https://www.premiumtimesng.com/feed",
+  "wire_share": "low"
+ },
+ {
+  "name": "Africanews",
+  "domains": [
+   "africanews.com"
+  ],
+  "verdict": "browser_only",
+  "needs_key": false,
+  "license": "All rights reserved (Euronews group terms)",
+  "robots": "* disallows /api/, /modules, /plugin, /src etc; articles allowed; no rule for ClaudeBot, Claude-User, anthropic-ai; no Content-Signal",
+  "terms_url": "https://www.africanews.com/terms-and-conditions",
+  "clause": "\"you do not download quantities of materials to a database that can be used to avoid future downloads from this website\" (Terms and conditions, Section A; excerpt, condition context not fully read)",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "Pan-African",
+  "notes": "HELD for the owner (2026-12-07): its terms bar storing its content without written consent, and the evidence pipeline keeps fetched text; readable once a no-store mode exists or the owner decides. Terms page returned is Euronews-branded. Also: \"no copying, redistribution, retransmission, publication or commercial exploitation of downloaded material\". No bot/TDM clause. Proposed browser_only only because of the database-download clause vs private storage as evidence; read-and-cite of single articles probably fine (owner decision). Uses AFP/Reuters/Euronews copy.",
+  "clause_kind": "no_reproduction_only",
+  "rss": "https://www.africanews.com/feed/rss",
+  "wire_share": "mixed"
+ },
+ {
+  "name": "Punch (Nigeria)",
+  "domains": [
+   "punchng.com"
+  ],
+  "verdict": "browser_only",
+  "needs_key": false,
+  "license": "unverified",
+  "robots": "* Disallow only /search/ and some query params; no rule for ClaudeBot, Claude-User, anthropic-ai; no Content-Signal",
+  "terms_url": "https://punchng.com/terms-and-condition/",
+  "clause": "unread: terms page returns HTTP 200 with an empty body to our bot via curl, and WebFetch is blocked for punchng.com; privacy policy read only (not terms)",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "Nigeria, West Africa",
+  "notes": "Terms not read (empty body); verdict browser_only until read in a browser. Not worked around.",
+  "clause_kind": "unread",
+  "rss": "https://punchng.com/feed/",
+  "wire_share": "low"
+ },
+ {
+  "name": "APA (Azerbaijan Press Agency)",
+  "domains": [
+   "apa.az"
+  ],
+  "verdict": "citation_only",
+  "needs_key": false,
+  "license": "All rights reserved (APA Media Group); attribution and link required",
+  "robots": "* Allow: / except /tag; no rule for ClaudeBot, Claude-User, anthropic-ai; no Content-Signal",
+  "terms_url": "https://apa.az/user-rules?locale=az",
+  "clause": "Section 4 bars \"avtomatlaşdırılmış vasitələrlə məlumat toplamaq (scraping), indeksləmək\" (collecting data by automated means, scraping, indexing); Section 6 bars AI-model training use (User rules, Azerbaijani; English gist from fetch summary)",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "Azerbaijan, Caucasus, Central Asia",
+  "notes": "Terms are in Azerbaijani; my reading rests on the fetch tool's translation (unverified by a human reader). State-affiliated agency: reporting is original but not independent of government line. Also: access may be restricted without warning.",
+  "clause_kind": "no_automated_access",
+  "rss": "https://apa.az/rss",
+  "wire_share": "low"
+ },
+ {
+  "name": "ACLED (Armed Conflict Location & Event Data)",
+  "domains": [
+   "acleddata.com"
+  ],
+  "verdict": "citation_only",
+  "needs_key": true,
+  "license": "ACLED EULA / Content Usage Terms; attribution required; corporate licence for commercial entities; AI/ML use strictly limited",
+  "robots": "* blocks /admin/, /search/, /user/ etc; no rule for ClaudeBot, Claude-User, anthropic-ai; no Content-Signal",
+  "terms_url": "https://acleddata.com/eula",
+  "clause": "\"Scraping and crawling the Site is prohibited.\" ... \"Users may download Licensed Content by using the Licensor's API and/or Platforms.\" (EULA 3.3)",
+  "rate_limit": "Rate limit exists, value not stated on the docs page I read",
+  "eras": "current",
+  "regions": "Global conflict events (Africa, Middle East, Asia, etc.)",
+  "notes": "API requires a free-to-register myACLED account (OAuth bearer token, 24h access / 14d refresh): needs_key true; I did not register. EULA 7.1/7.2 bar using Content to train/test/improve ML models or as 'embeddings or knowledge-base input', and bar automated systems or AI agents accessing outside the licence; content-usage page says AI/ML/LLM use is 'subject to strict limitations'. Commercial entities need a corporate licence. Treat as cite-only; any API use needs owner review of the EULA. Quotes from WebFetch summaries, EULA not read in full.",
+  "clause_kind": "no_automated_access",
+  "rss": "",
+  "wire_share": "low"
+ },
+ {
+  "name": "Financial Times",
+  "domains": [
+   "ft.com"
+  ],
+  "verdict": "citation_only",
+  "needs_key": false,
+  "license": "All rights reserved (publisher copyright)",
+  "robots": "Disallow / for anthropic-ai, claude-web, claudebot",
+  "terms_url": "",
+  "clause": "robots.txt: Disallow / for anthropic-ai, claude-web, claudebot",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "",
+  "notes": "Refused by robots.txt (read 2026-12-07 with our bot): a site that bars Claude or all bots is not read by our scraper either, whatever our bot's own name. Terms not read; links only.",
+  "clause_kind": "robots_refused",
+  "rss": "",
+  "wire_share": ""
+ },
+ {
+  "name": "The New York Times",
+  "domains": [
+   "nytimes.com"
+  ],
+  "verdict": "citation_only",
+  "needs_key": false,
+  "license": "All rights reserved (publisher copyright)",
+  "robots": "Disallow / for anthropic-ai, claude-searchbot, claude-user, claude-web, claudebot",
+  "terms_url": "",
+  "clause": "robots.txt: Disallow / for anthropic-ai, claude-searchbot, claude-user, claude-web, claudebot",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "",
+  "notes": "Refused by robots.txt (read 2026-12-07 with our bot): a site that bars Claude or all bots is not read by our scraper either, whatever our bot's own name. Terms not read; links only.",
+  "clause_kind": "robots_refused",
+  "rss": "",
+  "wire_share": ""
+ },
+ {
+  "name": "Reuters",
+  "domains": [
+   "reuters.com"
+  ],
+  "verdict": "citation_only",
+  "needs_key": false,
+  "license": "All rights reserved (publisher copyright)",
+  "robots": "User-agent * Disallow / (every unnamed bot, ours included)",
+  "terms_url": "",
+  "clause": "robots.txt: User-agent * Disallow / (every unnamed bot, ours included)",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "",
+  "notes": "Refused by robots.txt (read 2026-12-07 with our bot): a site that bars Claude or all bots is not read by our scraper either, whatever our bot's own name. Terms not read; links only.",
+  "clause_kind": "robots_refused",
+  "rss": "",
+  "wire_share": ""
+ },
+ {
+  "name": "NPR",
+  "domains": [
+   "npr.org"
+  ],
+  "verdict": "citation_only",
+  "needs_key": false,
+  "license": "All rights reserved (publisher copyright)",
+  "robots": "Disallow / for anthropic-ai, claude-searchbot, claude-user, claude-web, claudebot",
+  "terms_url": "",
+  "clause": "robots.txt: Disallow / for anthropic-ai, claude-searchbot, claude-user, claude-web, claudebot",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "",
+  "notes": "Refused by robots.txt (read 2026-12-07 with our bot): a site that bars Claude or all bots is not read by our scraper either, whatever our bot's own name. Terms not read; links only.",
+  "clause_kind": "robots_refused",
+  "rss": "",
+  "wire_share": ""
+ },
+ {
+  "name": "Politico",
+  "domains": [
+   "politico.com"
+  ],
+  "verdict": "browser_only",
+  "needs_key": false,
+  "license": "All rights reserved (publisher copyright)",
+  "robots": "robots.txt answered HTTP 403 to our bot (treated as disallow everything); not retried",
+  "terms_url": "",
+  "clause": "none: robots.txt refused",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "",
+  "notes": "robots.txt refused our bot, so nothing was read; a person may read it in a browser.",
+  "clause_kind": "robots_refused",
+  "rss": "",
+  "wire_share": ""
+ },
+ {
+  "name": "Rappler",
+  "domains": [
+   "rappler.com"
+  ],
+  "verdict": "citation_only",
+  "needs_key": false,
+  "license": "All rights reserved (publisher copyright)",
+  "robots": "Disallow / for anthropic-ai, claude-searchbot, claude-user, claude-web, claudebot",
+  "terms_url": "",
+  "clause": "robots.txt: Disallow / for anthropic-ai, claude-searchbot, claude-user, claude-web, claudebot",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "",
+  "notes": "Refused by robots.txt (read 2026-12-07 with our bot): a site that bars Claude or all bots is not read by our scraper either, whatever our bot's own name. Terms not read; links only.",
+  "clause_kind": "robots_refused",
+  "rss": "",
+  "wire_share": ""
+ },
+ {
+  "name": "Yle",
+  "domains": [
+   "yle.fi"
+  ],
+  "verdict": "citation_only",
+  "needs_key": false,
+  "license": "All rights reserved (publisher copyright)",
+  "robots": "Disallow / for anthropic-ai, claude-web, claudebot",
+  "terms_url": "",
+  "clause": "robots.txt: Disallow / for anthropic-ai, claude-web, claudebot",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "",
+  "notes": "Refused by robots.txt (read 2026-12-07 with our bot): a site that bars Claude or all bots is not read by our scraper either, whatever our bot's own name. Terms not read; links only.",
+  "clause_kind": "robots_refused",
+  "rss": "",
+  "wire_share": ""
+ },
+ {
+  "name": "NOS",
+  "domains": [
+   "nos.nl"
+  ],
+  "verdict": "citation_only",
+  "needs_key": false,
+  "license": "All rights reserved (publisher copyright)",
+  "robots": "Disallow / for anthropic-ai, claudebot",
+  "terms_url": "",
+  "clause": "robots.txt: Disallow / for anthropic-ai, claudebot",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "",
+  "notes": "Refused by robots.txt (read 2026-12-07 with our bot): a site that bars Claude or all bots is not read by our scraper either, whatever our bot's own name. Terms not read; links only.",
+  "clause_kind": "robots_refused",
+  "rss": "",
+  "wire_share": ""
+ },
+ {
+  "name": "RFI",
+  "domains": [
+   "rfi.fr"
+  ],
+  "verdict": "citation_only",
+  "needs_key": false,
+  "license": "All rights reserved (publisher copyright)",
+  "robots": "Disallow / for anthropic-ai, claude-searchbot, claude-user, claude-web, claudebot",
+  "terms_url": "",
+  "clause": "robots.txt: Disallow / for anthropic-ai, claude-searchbot, claude-user, claude-web, claudebot",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "",
+  "notes": "Refused by robots.txt (read 2026-12-07 with our bot): a site that bars Claude or all bots is not read by our scraper either, whatever our bot's own name. Terms not read; links only.",
+  "clause_kind": "robots_refused",
+  "rss": "",
+  "wire_share": ""
+ },
+ {
+  "name": "Le Monde",
+  "domains": [
+   "lemonde.fr"
+  ],
+  "verdict": "citation_only",
+  "needs_key": false,
+  "license": "All rights reserved (publisher copyright)",
+  "robots": "Disallow / for anthropic-ai, claude-searchbot, claude-user, claude-web, claudebot",
+  "terms_url": "",
+  "clause": "robots.txt: Disallow / for anthropic-ai, claude-searchbot, claude-user, claude-web, claudebot",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "",
+  "notes": "Refused by robots.txt (read 2026-12-07 with our bot): a site that bars Claude or all bots is not read by our scraper either, whatever our bot's own name. Terms not read; links only.",
+  "clause_kind": "robots_refused",
+  "rss": "",
+  "wire_share": ""
+ },
+ {
+  "name": "El País",
+  "domains": [
+   "elpais.com"
+  ],
+  "verdict": "citation_only",
+  "needs_key": false,
+  "license": "All rights reserved (publisher copyright)",
+  "robots": "Disallow / for claude-searchbot, claude-user, claudebot",
+  "terms_url": "",
+  "clause": "robots.txt: Disallow / for claude-searchbot, claude-user, claudebot",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "",
+  "notes": "Refused by robots.txt (read 2026-12-07 with our bot): a site that bars Claude or all bots is not read by our scraper either, whatever our bot's own name. Terms not read; links only.",
+  "clause_kind": "robots_refused",
+  "rss": "",
+  "wire_share": ""
+ },
+ {
+  "name": "Der Spiegel",
+  "domains": [
+   "spiegel.de"
+  ],
+  "verdict": "citation_only",
+  "needs_key": false,
+  "license": "All rights reserved (publisher copyright)",
+  "robots": "Disallow / for anthropic-ai, claude-searchbot, claude-user, claude-web, claudebot",
+  "terms_url": "",
+  "clause": "robots.txt: Disallow / for anthropic-ai, claude-searchbot, claude-user, claude-web, claudebot",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "",
+  "notes": "Refused by robots.txt (read 2026-12-07 with our bot): a site that bars Claude or all bots is not read by our scraper either, whatever our bot's own name. Terms not read; links only.",
+  "clause_kind": "robots_refused",
+  "rss": "",
+  "wire_share": ""
+ },
+ {
+  "name": "ANSA",
+  "domains": [
+   "ansa.it"
+  ],
+  "verdict": "citation_only",
+  "needs_key": false,
+  "license": "All rights reserved (publisher copyright)",
+  "robots": "Disallow / for anthropic-ai, claude-web, claudebot",
+  "terms_url": "",
+  "clause": "robots.txt: Disallow / for anthropic-ai, claude-web, claudebot",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "",
+  "notes": "Refused by robots.txt (read 2026-12-07 with our bot): a site that bars Claude or all bots is not read by our scraper either, whatever our bot's own name. Terms not read; links only.",
+  "clause_kind": "robots_refused",
+  "rss": "",
+  "wire_share": ""
+ },
+ {
+  "name": "The Independent",
+  "domains": [
+   "independent.co.uk"
+  ],
+  "verdict": "browser_only",
+  "needs_key": false,
+  "license": "All rights reserved (publisher copyright)",
+  "robots": "robots.txt answered HTTP 405 to our bot (treated as disallow everything); not retried",
+  "terms_url": "",
+  "clause": "none: robots.txt refused",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "",
+  "notes": "robots.txt refused our bot, so nothing was read; a person may read it in a browser.",
+  "clause_kind": "robots_refused",
+  "rss": "",
+  "wire_share": ""
+ },
+ {
+  "name": "Sky News",
+  "domains": [
+   "news.sky.com"
+  ],
+  "verdict": "browser_only",
+  "needs_key": false,
+  "license": "All rights reserved (publisher copyright)",
+  "robots": "robots.txt answered HTTP 403 to our bot (treated as disallow everything); not retried",
+  "terms_url": "",
+  "clause": "none: robots.txt refused",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "",
+  "notes": "robots.txt refused our bot, so nothing was read; a person may read it in a browser.",
+  "clause_kind": "robots_refused",
+  "rss": "",
+  "wire_share": ""
+ },
+ {
+  "name": "Balkan Insight",
+  "domains": [
+   "balkaninsight.com"
+  ],
+  "verdict": "browser_only",
+  "needs_key": false,
+  "license": "All rights reserved (publisher copyright)",
+  "robots": "robots.txt answered HTTP 403 to our bot (treated as disallow everything); not retried",
+  "terms_url": "",
+  "clause": "none: robots.txt refused",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "",
+  "notes": "robots.txt refused our bot, so nothing was read; a person may read it in a browser.",
+  "clause_kind": "robots_refused",
+  "rss": "",
+  "wire_share": ""
+ },
+ {
+  "name": "Haaretz",
+  "domains": [
+   "haaretz.com"
+  ],
+  "verdict": "browser_only",
+  "needs_key": false,
+  "license": "All rights reserved (publisher copyright)",
+  "robots": "robots.txt answered HTTP 403 to our bot (treated as disallow everything); not retried",
+  "terms_url": "",
+  "clause": "none: robots.txt refused",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "",
+  "notes": "robots.txt refused our bot, so nothing was read; a person may read it in a browser.",
+  "clause_kind": "robots_refused",
+  "rss": "",
+  "wire_share": ""
+ },
+ {
+  "name": "Daily Maverick",
+  "domains": [
+   "dailymaverick.co.za"
+  ],
+  "verdict": "browser_only",
+  "needs_key": false,
+  "license": "All rights reserved (publisher copyright)",
+  "robots": "robots.txt answered HTTP 403 to our bot (treated as disallow everything); not retried",
+  "terms_url": "",
+  "clause": "none: robots.txt refused",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "",
+  "notes": "robots.txt refused our bot, so nothing was read; a person may read it in a browser.",
+  "clause_kind": "robots_refused",
+  "rss": "",
+  "wire_share": ""
+ },
+ {
+  "name": "News24",
+  "domains": [
+   "news24.com"
+  ],
+  "verdict": "citation_only",
+  "needs_key": false,
+  "license": "All rights reserved (publisher copyright)",
+  "robots": "Disallow / for anthropic-ai, claude-searchbot, claude-user, claude-web, claudebot",
+  "terms_url": "",
+  "clause": "robots.txt: Disallow / for anthropic-ai, claude-searchbot, claude-user, claude-web, claudebot",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "",
+  "notes": "Refused by robots.txt (read 2026-12-07 with our bot): a site that bars Claude or all bots is not read by our scraper either, whatever our bot's own name. Terms not read; links only.",
+  "clause_kind": "robots_refused",
+  "rss": "",
+  "wire_share": ""
+ },
+ {
+  "name": "The EastAfrican",
+  "domains": [
+   "theeastafrican.co.ke"
+  ],
+  "verdict": "citation_only",
+  "needs_key": false,
+  "license": "All rights reserved (publisher copyright)",
+  "robots": "Disallow / for anthropic-ai, claude-web, claudebot",
+  "terms_url": "",
+  "clause": "robots.txt: Disallow / for anthropic-ai, claude-web, claudebot",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "",
+  "notes": "Refused by robots.txt (read 2026-12-07 with our bot): a site that bars Claude or all bots is not read by our scraper either, whatever our bot's own name. Terms not read; links only.",
+  "clause_kind": "robots_refused",
+  "rss": "",
+  "wire_share": ""
+ },
+ {
+  "name": "Nation (Kenya)",
+  "domains": [
+   "nation.africa"
+  ],
+  "verdict": "citation_only",
+  "needs_key": false,
+  "license": "All rights reserved (publisher copyright)",
+  "robots": "Disallow / for anthropic-ai, claude-user, claude-web, claudebot",
+  "terms_url": "",
+  "clause": "robots.txt: Disallow / for anthropic-ai, claude-user, claude-web, claudebot",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "",
+  "notes": "Refused by robots.txt (read 2026-12-07 with our bot): a site that bars Claude or all bots is not read by our scraper either, whatever our bot's own name. Terms not read; links only.",
+  "clause_kind": "robots_refused",
+  "rss": "",
+  "wire_share": ""
+ },
+ {
+  "name": "The Hindu",
+  "domains": [
+   "thehindu.com"
+  ],
+  "verdict": "citation_only",
+  "needs_key": false,
+  "license": "All rights reserved (publisher copyright)",
+  "robots": "Disallow / for anthropic-ai, claude-web, claudebot",
+  "terms_url": "",
+  "clause": "robots.txt: Disallow / for anthropic-ai, claude-web, claudebot",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "",
+  "notes": "Refused by robots.txt (read 2026-12-07 with our bot): a site that bars Claude or all bots is not read by our scraper either, whatever our bot's own name. Terms not read; links only.",
+  "clause_kind": "robots_refused",
+  "rss": "",
+  "wire_share": ""
+ },
+ {
+  "name": "The Indian Express",
+  "domains": [
+   "indianexpress.com"
+  ],
+  "verdict": "citation_only",
+  "needs_key": false,
+  "license": "All rights reserved (publisher copyright)",
+  "robots": "Disallow / for anthropic-ai, claude-searchbot, claude-user, claude-web, claudebot",
+  "terms_url": "",
+  "clause": "robots.txt: Disallow / for anthropic-ai, claude-searchbot, claude-user, claude-web, claudebot",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "",
+  "notes": "Refused by robots.txt (read 2026-12-07 with our bot): a site that bars Claude or all bots is not read by our scraper either, whatever our bot's own name. Terms not read; links only.",
+  "clause_kind": "robots_refused",
+  "rss": "",
+  "wire_share": ""
+ },
+ {
+  "name": "Dawn",
+  "domains": [
+   "dawn.com"
+  ],
+  "verdict": "citation_only",
+  "needs_key": false,
+  "license": "All rights reserved (publisher copyright)",
+  "robots": "Disallow / for anthropic-ai, claudebot",
+  "terms_url": "",
+  "clause": "robots.txt: Disallow / for anthropic-ai, claudebot",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "",
+  "notes": "Refused by robots.txt (read 2026-12-07 with our bot): a site that bars Claude or all bots is not read by our scraper either, whatever our bot's own name. Terms not read; links only.",
+  "clause_kind": "robots_refused",
+  "rss": "",
+  "wire_share": ""
+ },
+ {
+  "name": "Kyodo News (English)",
+  "domains": [
+   "english.kyodonews.net"
+  ],
+  "verdict": "citation_only",
+  "needs_key": false,
+  "license": "All rights reserved (publisher copyright)",
+  "robots": "Disallow / for anthropic-ai, claude-searchbot, claude-user, claude-web, claudebot",
+  "terms_url": "",
+  "clause": "robots.txt: Disallow / for anthropic-ai, claude-searchbot, claude-user, claude-web, claudebot",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "",
+  "notes": "Refused by robots.txt (read 2026-12-07 with our bot): a site that bars Claude or all bots is not read by our scraper either, whatever our bot's own name. Terms not read; links only.",
+  "clause_kind": "robots_refused",
+  "rss": "",
+  "wire_share": ""
+ },
+ {
+  "name": "NZ Herald",
+  "domains": [
+   "nzherald.co.nz"
+  ],
+  "verdict": "citation_only",
+  "needs_key": false,
+  "license": "All rights reserved (publisher copyright)",
+  "robots": "Disallow / for anthropic-ai, claude-searchbot, claude-user, claude-web, claudebot",
+  "terms_url": "",
+  "clause": "robots.txt: Disallow / for anthropic-ai, claude-searchbot, claude-user, claude-web, claudebot",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "",
+  "notes": "Refused by robots.txt (read 2026-12-07 with our bot): a site that bars Claude or all bots is not read by our scraper either, whatever our bot's own name. Terms not read; links only.",
+  "clause_kind": "robots_refused",
+  "rss": "",
+  "wire_share": ""
+ },
+ {
+  "name": "Hong Kong Free Press",
+  "domains": [
+   "hongkongfp.com"
+  ],
+  "verdict": "citation_only",
+  "needs_key": false,
+  "license": "All rights reserved (publisher copyright)",
+  "robots": "Disallow / for claude-searchbot, claude-user, claudebot",
+  "terms_url": "",
+  "clause": "robots.txt: Disallow / for claude-searchbot, claude-user, claudebot",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "",
+  "notes": "Refused by robots.txt (read 2026-12-07 with our bot): a site that bars Claude or all bots is not read by our scraper either, whatever our bot's own name. Terms not read; links only.",
+  "clause_kind": "robots_refused",
+  "rss": "",
+  "wire_share": ""
+ },
+ {
+  "name": "USA Today",
+  "domains": [
+   "usatoday.com"
+  ],
+  "verdict": "citation_only",
+  "needs_key": false,
+  "license": "All rights reserved (publisher copyright)",
+  "robots": "Disallow / for anthropic-ai, claude-searchbot, claude-user, claude-web, claudebot",
+  "terms_url": "",
+  "clause": "robots.txt: Disallow / for anthropic-ai, claude-searchbot, claude-user, claude-web, claudebot",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "",
+  "notes": "Refused by robots.txt (read 2026-12-07 with our bot): a site that bars Claude or all bots is not read by our scraper either, whatever our bot's own name. Terms not read; links only.",
+  "clause_kind": "robots_refused",
+  "rss": "",
+  "wire_share": ""
+ },
+ {
+  "name": "Los Angeles Times",
+  "domains": [
+   "latimes.com"
+  ],
+  "verdict": "browser_only",
+  "needs_key": false,
+  "license": "All rights reserved (publisher copyright)",
+  "robots": "robots.txt answered HTTP 403 to our bot (treated as disallow everything); not retried",
+  "terms_url": "",
+  "clause": "none: robots.txt refused",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "",
+  "notes": "robots.txt refused our bot, so nothing was read; a person may read it in a browser.",
+  "clause_kind": "robots_refused",
+  "rss": "",
+  "wire_share": ""
+ },
+ {
+  "name": "The Globe and Mail",
+  "domains": [
+   "theglobeandmail.com"
+  ],
+  "verdict": "citation_only",
+  "needs_key": false,
+  "license": "All rights reserved (publisher copyright)",
+  "robots": "Disallow / for anthropic-ai, claude-searchbot, claude-user, claude-web, claudebot",
+  "terms_url": "",
+  "clause": "robots.txt: Disallow / for anthropic-ai, claude-searchbot, claude-user, claude-web, claudebot",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "",
+  "notes": "Refused by robots.txt (read 2026-12-07 with our bot): a site that bars Claude or all bots is not read by our scraper either, whatever our bot's own name. Terms not read; links only.",
+  "clause_kind": "robots_refused",
+  "rss": "",
+  "wire_share": ""
+ },
+ {
+  "name": "The Christian Science Monitor",
+  "domains": [
+   "csmonitor.com"
+  ],
+  "verdict": "citation_only",
+  "needs_key": false,
+  "license": "All rights reserved (publisher copyright)",
+  "robots": "Disallow / for anthropic-ai, claude-web, claudebot",
+  "terms_url": "",
+  "clause": "robots.txt: Disallow / for anthropic-ai, claude-web, claudebot",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "",
+  "notes": "Refused by robots.txt (read 2026-12-07 with our bot): a site that bars Claude or all bots is not read by our scraper either, whatever our bot's own name. Terms not read; links only.",
+  "clause_kind": "robots_refused",
+  "rss": "",
+  "wire_share": ""
+ },
+ {
+  "name": "The Hill",
+  "domains": [
+   "thehill.com"
+  ],
+  "verdict": "citation_only",
+  "needs_key": false,
+  "license": "All rights reserved (publisher copyright)",
+  "robots": "Disallow / for anthropic-ai, claude-web, claudebot",
+  "terms_url": "",
+  "clause": "robots.txt: Disallow / for anthropic-ai, claude-web, claudebot",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "",
+  "notes": "Refused by robots.txt (read 2026-12-07 with our bot): a site that bars Claude or all bots is not read by our scraper either, whatever our bot's own name. Terms not read; links only.",
+  "clause_kind": "robots_refused",
+  "rss": "",
+  "wire_share": ""
+ },
+ {
+  "name": "The Wall Street Journal",
+  "domains": [
+   "wsj.com"
+  ],
+  "verdict": "citation_only",
+  "needs_key": false,
+  "license": "All rights reserved (publisher copyright)",
+  "robots": "User-agent * Disallow / (every unnamed bot, ours included)",
+  "terms_url": "",
+  "clause": "robots.txt: User-agent * Disallow / (every unnamed bot, ours included)",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "",
+  "notes": "Refused by robots.txt (read 2026-12-07 with our bot): a site that bars Claude or all bots is not read by our scraper either, whatever our bot's own name. Terms not read; links only.",
+  "clause_kind": "robots_refused",
+  "rss": "",
+  "wire_share": ""
+ },
+ {
+  "name": "The Atlantic",
+  "domains": [
+   "theatlantic.com"
+  ],
+  "verdict": "citation_only",
+  "needs_key": false,
+  "license": "All rights reserved (publisher copyright)",
+  "robots": "Disallow / for anthropic-ai, claude-searchbot, claude-user, claude-web, claudebot",
+  "terms_url": "",
+  "clause": "robots.txt: Disallow / for anthropic-ai, claude-searchbot, claude-user, claude-web, claudebot",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "",
+  "notes": "Refused by robots.txt (read 2026-12-07 with our bot): a site that bars Claude or all bots is not read by our scraper either, whatever our bot's own name. Terms not read; links only.",
+  "clause_kind": "robots_refused",
+  "rss": "",
+  "wire_share": ""
+ },
+ {
+  "name": "Vox",
+  "domains": [
+   "vox.com"
+  ],
+  "verdict": "citation_only",
+  "needs_key": false,
+  "license": "All rights reserved (publisher copyright)",
+  "robots": "Disallow / for anthropic-ai, claude-searchbot, claude-user, claude-web, claudebot",
+  "terms_url": "",
+  "clause": "robots.txt: Disallow / for anthropic-ai, claude-searchbot, claude-user, claude-web, claudebot",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "",
+  "notes": "Refused by robots.txt (read 2026-12-07 with our bot): a site that bars Claude or all bots is not read by our scraper either, whatever our bot's own name. Terms not read; links only.",
+  "clause_kind": "robots_refused",
+  "rss": "",
+  "wire_share": ""
+ },
+ {
+  "name": "International Crisis Group",
+  "domains": [
+   "crisisgroup.org"
+  ],
+  "verdict": "browser_only",
+  "needs_key": false,
+  "license": "All rights reserved (publisher copyright)",
+  "robots": "robots.txt answered HTTP 403 to our bot (treated as disallow everything); not retried",
+  "terms_url": "",
+  "clause": "none: robots.txt refused",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "",
+  "notes": "robots.txt refused our bot, so nothing was read; a person may read it in a browser.",
+  "clause_kind": "robots_refused",
+  "rss": "",
+  "wire_share": ""
+ },
+ {
+  "name": "The Conversation",
+  "domains": [
+   "theconversation.com"
+  ],
+  "verdict": "citation_only",
+  "needs_key": false,
+  "license": "All rights reserved (publisher copyright)",
+  "robots": "Disallow / for anthropic-ai, claude-searchbot, claude-user, claude-web, claudebot",
+  "terms_url": "",
+  "clause": "robots.txt: Disallow / for anthropic-ai, claude-searchbot, claude-user, claude-web, claudebot",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "",
+  "notes": "Refused by robots.txt (read 2026-12-07 with our bot): a site that bars Claude or all bots is not read by our scraper either, whatever our bot's own name. Terms not read; links only.",
+  "clause_kind": "robots_refused",
+  "rss": "",
+  "wire_share": ""
+ },
+ {
+  "name": "ABC (Australia)",
+  "domains": [
+   "abc.net.au"
+  ],
+  "verdict": "citation_only",
+  "needs_key": false,
+  "license": "All rights reserved (publisher copyright)",
+  "robots": "Disallow / for anthropic-ai, claude-web, claudebot",
+  "terms_url": "",
+  "clause": "robots.txt: Disallow / for anthropic-ai, claude-web, claudebot",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "",
+  "notes": "Refused by robots.txt (read 2026-12-07 with our bot): a site that bars Claude or all bots is not read by our scraper either, whatever our bot's own name. Terms not read; links only.",
+  "clause_kind": "robots_refused",
+  "rss": "",
+  "wire_share": ""
+ },
+ {
+  "name": "RNZ",
+  "domains": [
+   "rnz.co.nz"
+  ],
+  "verdict": "citation_only",
+  "needs_key": false,
+  "license": "All rights reserved (publisher copyright)",
+  "robots": "Disallow / for anthropic-ai, claude-searchbot, claude-web, claudebot",
+  "terms_url": "",
+  "clause": "robots.txt: Disallow / for anthropic-ai, claude-searchbot, claude-web, claudebot",
+  "rate_limit": "",
+  "eras": "current",
+  "regions": "",
+  "notes": "Refused by robots.txt (read 2026-12-07 with our bot): a site that bars Claude or all bots is not read by our scraper either, whatever our bot's own name. Terms not read; links only.",
+  "clause_kind": "robots_refused",
+  "rss": "",
+  "wire_share": ""
+ }
+]

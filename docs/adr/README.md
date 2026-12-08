@@ -73,6 +73,7 @@ things work now; an ADR says why, and what was given up.
 | [0050](0050-rounds-per-day-is-a-setting.md) | The number of rounds a token may start in a day is a setting | accepted |
 | [0051](0051-completeness-quizzes-and-grades.md) | Completeness: a quiz per branch and a corpus for the site, graded deterministically | proposed |
 | [0052](0052-old-variable-names-removed.md) | The agents read only the MANYAGES_* variables; the fallback to the old names is removed | accepted |
+| [0053](0053-news-outlet-ratings.md) | A fifth ratings batch: 91 world news outlets, eleven opened with feeds, ten held for the owner | proposed |
 <!-- index:end -->
 
 ## Template
