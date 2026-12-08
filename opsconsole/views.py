@@ -451,9 +451,11 @@ def completeness(request):
     """Grades: each branch's quiz grade and the site-wide corpus mapping, from the newest full run (ADR 0051)."""
     from . import completeness as C
 
+    from completeness import stages
+
     ctx = C.overview(C.latest(), letter=request.GET.get("letter", ""), status=request.GET.get("status", ""),
                      major_only=request.GET.get("major") == "1")
-    return _render(request, "completeness.html", ctx, section="completeness")
+    return _render(request, "completeness.html", {**ctx, "pipeline": stages.status()}, section="completeness")
 
 
 @console
@@ -462,10 +464,14 @@ def completeness_branch(request, slug):
 
     from . import completeness as C
 
+    from completeness.models import BranchQuiz
+
     branch = Branch.objects.filter(slug=slug).first()
     if branch is None:
         raise Http404("no such branch")
-    return _render(request, "completeness_branch.html", {"branch": branch, **C.branch_detail(slug)}, section="completeness")
+    quiz_state = BranchQuiz.objects.filter(branch=branch).first()
+    return _render(request, "completeness_branch.html", {"branch": branch, "quiz_state": quiz_state, **C.branch_detail(slug)},
+                   section="completeness")
 
 
 @console

@@ -101,6 +101,8 @@ class Templates(SimpleTestCase):
         q = quiz.queries("Q155", 1822, 2026)["event_signatory"]
         self.assertIn("COUNT(DISTINCT ?s)", q)
         self.assertIn(f"?n <= {rules.MAX_SIGNATORIES}", q)
+        # written order, from the anchor's own treaties: the optimizer's order timed out (ADR 0055)
+        self.assertLess(q.index('hint:optimizer "None"'), q.index("?item wdt:P1891 wd:Q155"), q.index("?item wdt:P1891 ?s"))
 
     def test_linked_people_and_events(self):
         rows = [row("Q1", "", 40, cls="http://www.wikidata.org/entity/Q5", born="1280-01-01T00:00:00Z", died="1337-01-01T00:00:00Z"),

@@ -10,6 +10,7 @@
   <div class="card"><h2>History</h2><p class="small">{% for h in history %}{{ h.letter }}{% if h.score is not None %} {{ h.score }}{% endif %} <span class="faint">{{ h.run.started_at|date:"M j" }}</span>{% if not forloop.last %} · {% endif %}{% empty %}<span class="muted">No full run yet.</span>{% endfor %}</p></div>
   <div class="card"><h2>Corpus topics it holds</h2><p class="small">{% for m in topics %}{{ m.topic.label }} <span class="muted">({{ m.status }})</span>{% if not forloop.last %} · {% endif %}{% empty %}<span class="muted">None.</span>{% endfor %}</p></div>
 </div>
+<p class="small muted">{% if not quiz_state %}No quiz planned yet.{% elif quiz_state.status == "waiting" %}A new quiz is waiting on {{ quiz_state.keys|length }} requests, planned {{ quiz_state.planned_at|ago }}{% if quiz_state.built_at %}; the one below was built {{ quiz_state.built_at|ago }}{% endif %}.{% else %}Quiz built {{ quiz_state.built_at|ago }} from {{ quiz_state.anchors|join:", " }} (rules {{ quiz_state.quiz_version }}){% if quiz_state.missing %}, without {{ quiz_state.missing|length }} request{{ quiz_state.missing|length|pluralize }} that {{ quiz_state.missing|length|pluralize:"was,were" }} given up: {{ quiz_state.missing|join:"; " }}{% endif %}.{% endif %}</p>
 <div class="card flush"><div class="scroll"><table>
 <thead><tr><th>Question</th><th>Answer</th><th>Kind</th><th class="n">Weight</th><th>Outcome</th><th>Entry</th></tr></thead>
 <tbody>{% for i in items %}<tr>

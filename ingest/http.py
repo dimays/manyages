@@ -182,13 +182,17 @@ class Fetcher:
 
     # Requests --------------------------------------------------------------------------------------------------
     def get(self, url: str, *, params: dict | None = None, headers: dict | None = None, etag: str = "",
-            last_modified: str = "", robots: bool = True, timeout: float | None = None) -> Fetched:
-        return self.request("GET", url, params=params, headers=headers, etag=etag, last_modified=last_modified, robots=robots, timeout=timeout)
+            last_modified: str = "", robots: bool = True, timeout: float | None = None, retries: int | None = None) -> Fetched:
+        """`retries`: how many times to retry a network error or a 429/502/503/504 (default `max_retries`; 0 hands the
+        first answer back, for a caller that handles a busy server itself)."""
+        return self.request("GET", url, params=params, headers=headers, etag=etag, last_modified=last_modified, robots=robots,
+                            timeout=timeout, retries=retries)
 
     def head(self, url: str, **kw) -> Fetched:
         return self.request("HEAD", url, **kw)
 
-    def request(self, method: str, url: str, *, params=None, headers=None, etag="", last_modified="", robots=True, timeout=None) -> Fetched:
+    def request(self, method: str, url: str, *, params=None, headers=None, etag="", last_modified="", robots=True, timeout=None,
+                retries=None) -> Fetched:
         if self.stop_check is not None:
             self.stop_check()
         if reason := self.refusal(url, robots=robots, full_url=str(httpx.URL(url, params=params)) if params else url):
@@ -199,7 +203,7 @@ class Fetcher:
             h["If-None-Match"] = etag
         if last_modified:
             h["If-Modified-Since"] = last_modified
-        r = self._follow(method, url, params=params, headers=h, timeout=timeout, robots=robots)
+        r = self._follow(method, url, params=params, headers=h, retries=retries, timeout=timeout, robots=robots)
         if looks_like_challenge(r.status, r.content):
             r.blocked = True
             self.blocked.add((urlsplit(r.final_url).hostname or "").lower())

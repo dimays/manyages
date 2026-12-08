@@ -182,13 +182,21 @@ def completeness_corpus(ctx):
     corpus.run(ctx, now=timezone.now())
 
 
-@job("completeness_quiz", interval=DAY, tags="completeness")
+@job("completeness_quiz", interval=60, tags="completeness")
 def completeness_quiz(ctx):
-    """Rebuilds the quizzes of the branches whose quiz is oldest, from their mapped Wikidata items (completeness/quiz.py, ADR 0051)."""
-    from completeness import quiz
+    """Plans the stalest branches' quizzes, reads their Wikipedia links, and builds each quiz whose Wikidata answers are all in; asks the query service nothing (completeness/stages.py, ADR 0055)."""
+    from completeness import stages
 
     now = timezone.now()
-    quiz.run(ctx, now=now, today=timezone.localtime(now).date())
+    stages.run(ctx, now=now, today=timezone.localtime(now).date())
+
+
+@job("completeness_wdqs", interval=30, tags="completeness")
+def completeness_wdqs(ctx):
+    """Asks the Wikidata Query Service the quiz requests that wait, one at a time for a few minutes, and stops when it says to slow down (completeness/stages.py, ADR 0055)."""
+    from completeness import stages
+
+    stages.run_wdqs(ctx)
 
 
 @job("completeness_score", interval=DAY, tags="completeness")
