@@ -228,8 +228,8 @@ Config vars (`heroku config -a humanitributary-staging` lists them; never paste 
 |---|---|---|
 | `SECRET_KEY` | the setup, generated on the spot | never printed; rotate with a new random value (it signs out every admin session) |
 | `ENVIRONMENT` | the setup | `staging` |
-| `ALLOWED_HOSTS` | the setup | the app's `herokuapp.com` host, `data.manyages.com`, `manyages.com`, `www.manyages.com`, and `data.humanitributary.com` while agents still use it |
-| `OPS_HOSTS` | the setup | the hosts that serve `/ops/`: `data.manyages.com`, and `data.humanitributary.com` while it serves |
+| `ALLOWED_HOSTS` | the setup | the app's `herokuapp.com` host, `data.manyages.com`, `manyages.com`, `www.manyages.com`; not the old `humanitributary.com` hosts, which Cloudflare answers before the app |
+| `OPS_HOSTS` | the setup | the hosts that serve `/ops/`: `data.manyages.com` |
 | `LOG_LEVEL` | the setup | `WARNING` (the worker's progress is in FetchRun rows, the admin and `/healthz`, not the log) |
 | `INGEST_CONTACT` | the setup | the repository's URL |
 | `STORAGE_BACKEND` | the setup | `local` only until the access key is in; unset after, so the `S3_*` variables choose S3 |
@@ -258,7 +258,7 @@ records, and:
 | Name | What it does |
 |---|---|
 | `@` and `www` | proxied (orange cloud), so Cloudflare answers them: a redirect rule sends each request, 301, to `https://manyages.com` with the same path and query. A browser keeps the `#` part of a link across a redirect, so an event link (`/#<slug>`) still opens its event |
-| `data` | a CNAME to its Heroku DNS target, DNS only, serving the admin, the console and the agent API like `data.manyages.com`, until every agent environment uses the new name: a redirect would lose an agent's `POST` |
+| `data` | proxied, so Cloudflare answers it: a second redirect rule sends each request, 308, to `https://data.manyages.com` with the same path and query. A 308 keeps the method and body, so an agent's `POST` with the old URL still reaches the API. It has no Heroku custom domain since December 9, 2026 |
 
 The public page is the web process's `/` ([ADR 0024](../adr/0024-the-app-serves-the-page.md)): the latest release's
 `timeline.html` from the S3 releases bucket, kept in memory and re-checked against `releases/latest.json` at most

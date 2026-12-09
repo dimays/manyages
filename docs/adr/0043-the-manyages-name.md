@@ -38,7 +38,10 @@ renew a Heroku certificate. Nothing on the app knows the old name, and the redir
 
 **`data.humanitributary.com` keeps serving** (DNS only, in `ALLOWED_HOSTS` and `OPS_HOSTS`) until every agent
 environment sets `HUMANITRIBUTARY_API=https://data.manyages.com/api/agent`. Then it either becomes a 308 redirect at
-Cloudflare (a 308 keeps the method and body) or keeps serving until the domain expires.
+Cloudflare (a 308 keeps the method and body) or keeps serving until the domain expires. It became the 308 on
+December 9, 2026, after the rounds of December 4 to 7 ran through `data.manyages.com`: the name is proxied, a second
+redirect rule sends it to `https://data.manyages.com` with the same path and query, and its Heroku custom domain is
+removed, like the apex's.
 
 **The identifiers stay.** Renaming the environment variables means pasting nine secrets into the cloud environment
 again; the audit functions and their settings would need a migration that rewrites triggers on every audited table;
@@ -48,7 +51,7 @@ redirects `dimays/humanitributary`), and `INGEST_CONTACT` and the round routine'
 
 ## Consequences
 
-- Old links work until November 26, 2027: pages and event links redirect, the data host serves.
+- Old links work until November 26, 2027: pages and event links redirect, and so does the data host (308).
 - The preview card and every brand file show the new name after the deploy, and the page after the next release
   (a page-only change publishes: [0029](0029-release-identity-includes-the-page.md)).
 - The docs name the site ManyAges and its hosts `*.manyages.com`; commands still name `humanitributary-staging`,
