@@ -2,6 +2,7 @@
 attaching entities to documents and candidates, and the cheap alias matcher for text without wikilinks (news items).
 """
 
+import hashlib
 import re
 from collections import Counter
 from datetime import date, datetime
@@ -36,9 +37,25 @@ def first_sentence(text: str, limit: int = 200) -> str:
     return s
 
 
+SOURCE_KEY_MAX = Candidate._meta.get_field("source_key").max_length  # 200
+
+
+def fit_source_key(key: str) -> str:
+    """A source key that fits the column. A key of at most SOURCE_KEY_MAX characters is kept as it is; a longer one
+    (a news article's long URL) keeps its start and ends with ":" and the SHA-1 of the whole key, exactly
+    SOURCE_KEY_MAX long. The same key always gives the same result, so a re-read finds its candidate, and its start
+    still matches a prefix lookup ("year:2026 in Senegal:")."""
+    if len(key) <= SOURCE_KEY_MAX:
+        return key
+    digest = hashlib.sha1(key.encode()).hexdigest()
+    return f"{key[:SOURCE_KEY_MAX - len(digest) - 1]}:{digest}"
+
+
 def upsert_candidate(source_key: str, *, created_by: str, values: dict, entities=None, documents=None) -> tuple[Candidate, str]:
-    """Create or refresh a candidate by its source key. Review state (status, decisions, result) is never touched
-    here; the routing, duplicate and priority fields belong to the `process` job. → (candidate, "new"|"changed"|"unchanged")"""
+    """Create or refresh a candidate by its source key (made to fit by `fit_source_key`). Review state (status,
+    decisions, result) is never touched here; the routing, duplicate and priority fields belong to the `process` job.
+    → (candidate, "new"|"changed"|"unchanged")"""
+    source_key = fit_source_key(source_key)
     c = Candidate.objects.filter(source_key=source_key).first()
     state = "new"
     values = dict(values)
