@@ -346,7 +346,9 @@ then the branches mapped to that country; failing that, the branch that was sear
 ### Official feeds
 
 `ingest/sources_news.py` handles the feeds whose terms allow automated reading. A `NewsWriter` turns each item into
-a `Document` and, when it has a date, a candidate keyed `news:<canonical url>`. It keeps the headline, date, link
+a `Document` and, when it has a date, a candidate keyed `news:<canonical url>` (a key longer than the column's 200
+characters keeps its first 159 and ends with `:` and the SHA-1 of the whole key: `candidates.fit_source_key`, used
+by every `upsert_candidate`). It keeps the headline, date, link
 and a lead of at most 60 words from the feed itself, never an article's full text. Items older than `max_age_days`
 are skipped. Entities come from the alias matcher (below), since feed text has no wikilinks.
 
