@@ -228,8 +228,8 @@ Config vars (`heroku config -a humanitributary-staging` lists them; never paste 
 |---|---|---|
 | `SECRET_KEY` | the setup, generated on the spot | never printed; rotate with a new random value (it signs out every admin session) |
 | `ENVIRONMENT` | the setup | `staging` |
-| `ALLOWED_HOSTS` | the setup | the app's `herokuapp.com` host, `data.manyages.com`, `manyages.com`, `www.manyages.com`; the old `humanitributary.com` hosts may still be listed, unused, since Cloudflare answers them before the app |
-| `OPS_HOSTS` | the setup | the hosts that serve `/ops/`: `data.manyages.com` (`data.humanitributary.com` may still be listed, unused) |
+| `ALLOWED_HOSTS` | the setup | the app's `herokuapp.com` host, `data.manyages.com`, `manyages.com`, `www.manyages.com`; not the old `humanitributary.com` hosts, which Cloudflare answers before the app |
+| `OPS_HOSTS` | the setup | the hosts that serve `/ops/`: `data.manyages.com` |
 | `LOG_LEVEL` | the setup | `WARNING` (the worker's progress is in FetchRun rows, the admin and `/healthz`, not the log) |
 | `INGEST_CONTACT` | the setup | the repository's URL |
 | `STORAGE_BACKEND` | the setup | `local` only until the access key is in; unset after, so the `S3_*` variables choose S3 |
