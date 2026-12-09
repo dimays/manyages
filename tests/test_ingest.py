@@ -14,7 +14,7 @@ from django.utils import timezone
 
 from evidence.models import Citation, Claim, Evidence, Publisher
 from ingest import branchable, jobs, lookup, policy, process, routing, seed, sources_news, sources_wiki, wikidata, wikitext
-from ingest.candidates import AliasMatcher, decimal_year, when_text
+from ingest.candidates import SOURCE_KEY_MAX, AliasMatcher, decimal_year, fit_source_key, upsert_candidate, when_text
 from ingest.http import Fetcher, Refused, looks_like_challenge
 from ingest.models import BranchEntity, Candidate, Document, Entity, Feed, FetchRun, JobState, LinkCheck, SuggestedSource, WikiTitle
 from revisions import revising
@@ -807,3 +807,29 @@ class LookupKeyTests(TestCase):
             lookup.Smithsonian().search(Recorder(), lookup.Query("Apollo 11 lunar landing", year=1969))
         self.assertEqual(seen["headers"].get("X-Api-Key"), "test-key-123456")
         self.assertNotIn("test-key-123456", seen["url"] + json.dumps(seen["params"]))
+
+
+class LongSourceKeyTests(TestCase):
+    """A news article's URL can be longer than the key column (Meduza, December 8, 2026: the rss run failed)."""
+
+    LONG = "news:https://meduza.io/en/feature/2026/12/08/" + "a-very-long-slug-" * 20
+
+    def test_short_keys_are_kept(self):
+        self.assertEqual(fit_source_key("news:https://example.org/a"), "news:https://example.org/a")
+        exact = "x" * SOURCE_KEY_MAX
+        self.assertEqual(fit_source_key(exact), exact)
+
+    def test_long_keys_fit_keep_their_start_and_stay_apart(self):
+        a, b = fit_source_key(self.LONG), fit_source_key(self.LONG + "2")
+        self.assertEqual(len(a), SOURCE_KEY_MAX)
+        self.assertTrue(a.startswith("news:https://meduza.io/en/feature/2026/12/08/"))
+        self.assertNotEqual(a, b)
+        self.assertEqual(a, fit_source_key(self.LONG))
+
+    def test_a_long_key_saves_and_a_reread_finds_the_same_candidate(self):
+        values = dict(kind="new_event", title="A story", summary="It happened.", when_text="December 8, 2026", y_guess=2026.936, precision="day")
+        c1, s1 = upsert_candidate(self.LONG, created_by="job:rss", values=values)
+        c2, s2 = upsert_candidate(self.LONG, created_by="job:rss", values=values)
+        self.assertEqual((s1, s2), ("new", "unchanged"))
+        self.assertEqual(c1.pk, c2.pk)
+        self.assertEqual(Candidate.objects.count(), 1)
