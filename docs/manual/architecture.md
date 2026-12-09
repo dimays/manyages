@@ -148,7 +148,7 @@ flowchart TB
         dnswww["www.manyages.com<br/>CNAME, DNS only"]
         dnsdata["data.manyages.com<br/>CNAME, DNS only"]
         dnsold["humanitributary.com and www<br/>proxied, 301 to manyages.com"]
-        dnsolddata["data.humanitributary.com<br/>CNAME, DNS only, until agents move"]
+        dnsolddata["data.humanitributary.com<br/>proxied, 308 to data.manyages.com"]
     end
     subgraph hk["Heroku pipeline humanitributary, region us"]
         router["Heroku router<br/>TLS with Heroku-managed certificates"]
@@ -174,7 +174,8 @@ flowchart TB
     agent --> dnsdata
     agent -. "old API URL" .-> dnsolddata
     ownerb --> dnsdata
-    dnsroot & dnswww & dnsdata & dnsolddata --> router
+    dnsolddata -. "308" .-> dnsdata
+    dnsroot & dnswww & dnsdata --> router
     router --> web
     web & worker & rp --> pg
     web & worker --> raw & rel
@@ -193,7 +194,7 @@ flowchart TB
 | `data.manyages.com` | The admin, the console and the agent API |
 | `manyages.com` | The public page. The app sends `www.manyages.com` to this name. |
 | `humanitributary.com` | The old name of the site. Cloudflare sends `humanitributary.com` and `www.humanitributary.com` to `https://manyages.com`, with the same path and query (301). The domain expires on November 26, 2027. |
-| `data.humanitributary.com` | The old data host. It serves the admin, the console and the agent API until all agent environments use `data.manyages.com`. |
+| `data.humanitributary.com` | The old data host. Cloudflare sends it to `https://data.manyages.com`, with the same path and query (308, so a `POST` stays a `POST`). |
 | Deploys | Heroku deploys `main` automatically after CI passes on it. |
 
 > **NOTE:** The public page and the data host are the same app. `OPS_HOSTS` can limit the console to the data host.
