@@ -81,8 +81,9 @@ class Command(BaseCommand):
                   + (f"; country routes to {', '.join(d.get('country_routes_to', []))}" if d.get("country_routes_to") else ""))
             w("")
 
-        # The fact base and branch governance contribute their own sections.
-        for mod, fn in (("evidence.health", "digest_section"), ("governance.review", "digest_section"), ("governance.waves", "digest_section")):
+        # The fact base, branch governance, the waves and parked tasks (ADR 0057) contribute their own sections.
+        for mod, fn in (("evidence.health", "digest_section"), ("governance.review", "digest_section"), ("governance.waves", "digest_section"),
+                        ("work.settle", "digest_section")):
             try:
                 w(getattr(__import__(mod, fromlist=[fn]), fn)())
             except Exception as e:  # a section failing never hides the queue

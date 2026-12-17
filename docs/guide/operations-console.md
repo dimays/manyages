@@ -466,6 +466,12 @@ read; with `backlog` it counts every deferred item, pictures included. The decis
 as for any item: a deferred picture is listed in the one Backlog tab and Bring back returns it to the Images tab. A
 decision made on the Images tab comes back to it (the form's hidden `tab`). The flag form is on this tab.
 
+**What settles by itself** ([ADR 0057](../adr/0057-parked-tasks-settle-themselves.md)): on the To review tab a
+line under the tabs says "N items settle by themselves within D days" (`work.settle.outlook`, the view's `settles`):
+the claim and task items the daily `settle_parked` job closes, writing nothing, when nobody decides them within
+`SETTLE_PARKED_AFTER_DAYS`. It is hidden when nothing would settle or the job is off. Drafts, rewrite edits,
+pictures and the backlog never settle; a settled task leaves the page and a requeue from Work brings it back.
+
 A deferred item leaves the count, the badge, `/healthz`'s queue counts and every agent's queue, and never comes
 back by itself. The **Backlog** tab lists the deferred items, oldest deferral first, each with who deferred it,
 when and why, and **Bring back** (`restore`), which returns it where it was: an item that needed a person to

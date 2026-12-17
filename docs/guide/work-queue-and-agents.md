@@ -9,6 +9,7 @@ covers:
   - tests/test_queue.py
   - tests/test_rounds.py
   - tests/test_round_progress.py
+  - tests/test_settle_parked.py
   - agentapi/*.py
   - agentapi/management/commands/*.py
 ---
@@ -208,6 +209,43 @@ waits until they bring it back. The console's Work → kind page has a **Deferre
 (the same `deferred_q`) that shows each task's "not before" time and its
 need, and offers Requeue and Cancel; the task's page shows both too.
 
+### Parked tasks settle themselves
+
+A need waits for a person, but not forever ([ADR 0057](../adr/0057-parked-tasks-settle-themselves.md)).
+The daily `settle_parked` job (`work/settle.py` `run`) closes the Review
+page's tasks (`settle.SETTLES`, the same kinds and needs as
+`opsconsole.review.PERSON_NEEDS`) that nobody decided for
+`SETTLE_PARKED_AFTER_DAYS` (7; 0 turns it off) since `payload["needs"]["at"]`,
+oldest first, at most `SETTLE_PARKED_PER_RUN` (100) a run. `parked()` is the
+candidates: queued (so no lease, a person's or an agent's), not in the
+backlog, without `owner_read`. Each one is re-checked under its row lock
+(`settle`), and settled by the conservative outcome, which writes no
+canonical row:
+
+| Kind | Status | Also |
+|---|---|---|
+| `verify_claim` | `cancelled` | `result["settled"]["readable"]`: the pages an agent could read at that moment |
+| `fill_gap` | `failed` | `gap_waves` and `completeness_rewrites` skip the window for `retry_after_days["failed"]` |
+| `write_event` | `cancelled` | the story's open candidates (`cluster_key`) become `rejected`, `decided_by` `job:settle_parked` |
+
+`payload["needs"]` stays (the task's page shows it); `result["settled"]`
+records by, at, `after_days`, `parked_at`, the need, the agent that raised it
+and the run; `error` gets `job:settle_parked: settled after …`. The last
+run's summary is JobState `settle_parked`. A requeue undoes it.
+
+`held_back(claim → reason)` keeps a settled claim from coming back the next
+day: the sweep and `second_source` skip a claim whose last `verify_claim`
+task the job settled fewer than `RETRY_DAYS` (60) ago, unless the reason
+differs (`second_source` passes `None`: any reason) or `readable_leads` (its
+own and its record's cited URLs and open suggestions that `GET policy` lets an
+agent fetch) has a URL the settled task's `readable` lacks. `person_only(claim,
+reason)` is true for a re-read reason (`REREAD_REASONS`) when no such URL
+exists at all: the sweep marks the task `payload["leads"] = "person_only"` and
+lowers it by `person_only_drop`, so agents get the workable tasks first.
+`outlook()` is what the Review page and the digest show: how many parked
+tasks settle by themselves, and within how many days (the youngest's grace
+left, plus a day for each extra run the cap needs).
+
 ## One open task per key
 
 `queue.enqueue(kind, created_by=…, dedupe_key=…, priority=…, payload=…,
@@ -303,6 +341,7 @@ Built by `evidence/sweep.py` `task_payload`. The reasons, their priorities
 | `parent_claim` | For an atomic claim, its "as written" parent. |
 | `page_changes` | For `content_changed`: each changed page's diff from ingestion's stored versions (or its new text when the old one is missing). |
 | `todo` | One sentence saying what to do for this reason. |
+| `leads` | `person_only` when every page it points at needs a person's read (the task is queued behind the others, ADR 0057). |
 | `evidence_pack`, `unreadable`, … | Added later by `prefetch_sources`, from the cited pages and the suggestions ([evidence packs](#evidence-packs)). |
 
 ### Verify tasks from second sources
@@ -319,7 +358,9 @@ Wikipedia alone supports, when the lookup adapters found something.
 | `instructions` | A suggestion isn't evidence: read it, record it only if it explicitly supports the claim. |
 
 If the sweep already queued the claim, `second_source` adds
-`suggested_sources` to that queued task's payload instead.
+`suggested_sources` to that queued task's payload instead. A claim whose last
+task `settle_parked` closed gets no new task until a readable suggestion
+appears (`settle.held_back`, counted as `verify_tasks_held_settled`).
 
 What the agent does with either: read each cited or suggested page and
 complete with `{"claim": <id>, "evidence": [{"url", "stance", "excerpt", …}],

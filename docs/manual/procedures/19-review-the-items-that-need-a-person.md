@@ -12,7 +12,9 @@ A `browser_only` page is read by a person, never by an agent (ADR 0046). The Rev
 | Task | A `fill_gap` or `write_event` task that an agent released with `needs: browser` | Gives the task back to the agents with a page that they can read, or with your summary | Cancels the task |
 | Rewrite edit | A change to a published event from a completeness rewrite. The change removes or changes text, a title or a date. An independent reviewer accepted it first (ADR 0051). | Applies the change and its new sources to the event | Declines the change. The event stays as it is. |
 
-No agent gets an item on this page. The item waits until you decide. The pictures for events (the kinds Image and Image flag) are on the same page: do procedure
+No agent gets an item on this page. A claim or a task waits for your decision for 7 days
+(`SETTLE_PARKED_AFTER_DAYS`). Then the job `settle_parked` closes it, and writes no evidence and no event (ADR 0057).
+A draft, a rewrite edit and an item in the backlog wait until you decide. The pictures for events (the kinds Image and Image flag) are on the same page: do procedure
 [21](21-review-event-images.md) for them.
 
 ## Before you start
@@ -76,7 +78,23 @@ No agent gets an item on this page. The item waits until you decide. The picture
    Make sure that the item is in the tab "To review" again.
 
 > **NOTE:** An item in the backlog is not in the count, in the health check or in the queue of an agent. It never
-> comes back by itself.
+> comes back by itself. The job `settle_parked` never closes it.
+
+## Leave the queue to the job
+
+You can ignore the tab "To review". Under the tabs, a line tells how many items the job closes, and in how many
+days. The job closes the oldest items first: a claim without evidence, a gap as "tried", a story as "not
+sourceable". Nothing becomes published or corroborated.
+
+1. To keep an item for later, click Defer.
+   Make sure that the item is in the tab Backlog.
+2. To bring back a closed task, open Work, then the kind of the task, then the tab Cancelled or Failed.
+   Make sure that the note of the task starts with `job:settle_parked: settled`.
+3. Select the task and click Requeue.
+   Make sure that the task is in the queue again.
+
+> **NOTE:** A claim that the job closed does not come back for 60 days. It comes back earlier if an agent can
+> read a new source for it.
 
 ## Do an item before an agent
 
