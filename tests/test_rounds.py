@@ -82,6 +82,43 @@ class ScopeAndQueueTests(ApiBase):
         with self.assertRaises(CommandError):
             call_command("agent_token", "create", "bad", "--scope", "publishing", stdout=StringIO())
 
+    def test_queue_splits_claimable_from_deferred_and_waiting_for_a_person(self):
+        """Round #77: 235 fill_gap "waiting", none offered. Released tasks (a time ahead, or needing a person) stay queued but
+        are never offered, so the plan, `top` and `next_round_takes` count only what a claim returns."""
+        now = timezone.now()
+        a, _ = queue.enqueue("write_event", created_by="job:process", priority=50, dedupe_key="a")
+        later, _ = queue.enqueue("write_event", created_by="job:process", priority=99, dedupe_key="later")
+        person, _ = queue.enqueue("write_event", created_by="job:process", priority=98, dedupe_key="person")
+        both, _ = queue.enqueue("write_event", created_by="job:process", priority=97, dedupe_key="both")
+        AgentTask.objects.filter(pk=later.pk).update(not_before=now + timedelta(hours=2))
+        AgentTask.objects.filter(pk=person.pk).update(payload={"needs": {"kind": "browser", "by": "agent:w", "reason": "x"}})
+        AgentTask.objects.filter(pk=both.pk).update(not_before=now + timedelta(hours=2), payload={"needs": {"kind": "owner"}})
+        we = next(k for k in self.call("get", "queue", as_="writer").json()["kinds"] if k["kind"] == "write_event")
+        self.assertEqual((we["waiting"], we["claimable"], we["deferred_until"], we["needs_person"]), (4, 1, 1, 2))
+        self.assertEqual([t["key"] for t in we["top"]], ["a"])
+        self.assertEqual(we["priorities"]["max"], 50, "priorities too count only what is offered")
+        self.assertEqual(self.call("get", "queue", as_="writer").json()["round"]["next_round_takes"]["write_event"], 1)
+        got = self.call("post", "tasks/claim", {"kinds": ["write_event"]}, as_="writer").json()["task"]
+        self.assertEqual(got["id"], a.pk)
+        self.assertIsNone(self.call("post", "tasks/claim", {"kinds": ["write_event"]}, as_="writer").json()["task"])
+        from infra import health
+
+        q = health.queue()
+        self.assertEqual((q["queued"]["write_event"], q["queued_total"]), (3, 3), "existing keys keep their meaning")
+        self.assertEqual((q["claimable"]["write_event"], q["deferred_until"]["write_event"], q["needs_person"]["write_event"]), (0, 1, 2))
+
+    def test_entry_detail_lists_an_events_links_in_order(self):
+        e = self.call("get", "entries/un-charter").json()
+        self.assertEqual(e["links"], ["roman-republic"])
+        ev = Event.objects.get(slug="un-charter")
+        from timeline.models import Branch, EventLink
+
+        extra = Branch.objects.exclude(slug__in=["roman-republic", ev.branch.slug]).first()
+        with revising("human:test", reason="setup"):
+            EventLink.objects.create(event=ev, branch=extra, position=0)
+            EventLink.objects.filter(event=ev, branch__slug="roman-republic").update(position=1)
+        self.assertEqual(self.call("get", "entries/un-charter").json()["links"], [extra.slug, "roman-republic"])
+
     def test_queue_has_what_a_round_plans_from(self):
         queue.enqueue("write_event", created_by="job:process", priority=80, dedupe_key="cluster:a")
         queue.enqueue("write_event", created_by="job:process", priority=72, dedupe_key="cluster:b")
@@ -298,6 +335,13 @@ class RoundTests(ApiBase):
         self.assertIsNotNone(rnd.finished_at)
         self.assertEqual(self.call("patch", f"rounds/{rid}", {"status": "running"}, as_="recorder").status_code, 422, "finished is final")
         self.assertEqual(self.call("patch", f"rounds/{rid}", {"notes": "later note"}, as_="recorder").status_code, 200)
+        # The skill's last step after a publish is {"summary", "finish": true}: accepted, and the final time stays.
+        done = Round.objects.get(pk=rid).finished_at
+        p = self.call("patch", f"rounds/{rid}", {"summary": "2 approved; 1 new event", "finish": True}, as_="recorder")
+        self.assertEqual(p.status_code, 200, p.content)
+        r = Round.objects.get(pk=rid)
+        self.assertEqual((r.summary, r.finished_at), ("2 approved; 1 new event", done))
+        self.assertEqual(self.call("patch", f"rounds/{rid}", {"status": "failed", "finish": True}, as_="recorder").status_code, 422)
         self.assertGreaterEqual(len(rnd.history), 3)
         self.assertEqual(self.call("get", f"rounds/{rid}", as_="writer").json()["round"]["verdicts"], {"approve": 2})
 

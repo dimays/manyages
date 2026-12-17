@@ -543,7 +543,7 @@ From `agentapi/views.py` (routes in `agentapi/urls.py`):
 | `POST tasks/<id>/complete` | `{"result": {…}}` → validated, applied, done. |
 | `POST tasks/<id>/release` | Hand it back untouched, deferred: `{"reason", "defer_minutes": 0–10080 (60), "needs": "browser" \| "owner"}`, all optional; a bare POST defers an hour ([deferred releases](#deferred-releases)). A bad value is a 400 and the task stays yours. |
 | `POST tasks/<id>/fail` | `{"error": "…", "retry": true}`. |
-| `GET entries/<slug>` | An entry, its location and its claims (with status and confidence). |
+| `GET entries/<slug>` | An entry, its location and its claims (with status and confidence); for an event, its `links` (branch slugs, in order: what the `links` edit op replaces). |
 | `GET branches/<slug>` | A branch: its events (up to 300 listed), latest metrics, open proposals. |
 | `GET claims/<id>` | A claim with its evidence and parts, in the `verify_claim` payload's shape. |
 | `GET search?q=…&kind=event` | Events and branches by title or name (trigram similarity; `kind` is `event` or `branch`, `limit` up to 50). |
@@ -681,7 +681,7 @@ the console's single-publish lock covers both doors.
 
 | Endpoint | Scope | What |
 |---|---|---|
-| `GET queue` | any | Per kind: `waiting`, `in_progress`, `stuck`, `done_today`, `failed_today`, `done_7d`, `oldest_waiting_minutes`, `priorities` (max, median, min of the waiting), the `top` five, the daily `cap`, `fed_by` (its jobs) and `role`; the stuck leases; the drafts `in_review` and the `held` ones; `owner_review` (`waiting`: how many items wait in the owner's review queue, never which, and the console's `path`, `/ops/review/`; ADR 0046); the live and newest release and the Revisions since; the round settings with `next_round_takes` and the latest round. |
+| `GET queue` | any | Per kind: `waiting` (every queued task) split into `claimable` (what a claim is offered now), `deferred_until` (released for a time) and `needs_person` (`payload["needs"]`), `in_progress`, `stuck`, `done_today`, `failed_today`, `done_7d`, `oldest_waiting_minutes`, `priorities` (max, median, min) and the `top` five (both of the claimable only), the daily `cap`, `fed_by` (its jobs) and `role`; the stuck leases; the drafts `in_review` and the `held` ones; `owner_review` (`waiting`: how many items wait in the owner's review queue, never which, and the console's `path`, `/ops/review/`; ADR 0046); the live and newest release and the Revisions since; the round settings with `next_round_takes` (from `claimable`) and the latest round. |
 | `POST edits/check` | `review` | `{"ops", "name", "round"}`: `timeline.edits.check()` plus the agent rules (below), then `apply(dry_run=True)`. 200 with `valid`, `counts`, `revisions` and each op's diff (25 lines); 422 with every problem. The row keeps the full diff. At most 500 ops (413). |
 | `POST edits/apply` | `review` | `{"ops", "name", "round", "check", "reason"}` and an `Idempotency-Key` header. Needs a passing check of the same ops (their sha256), at most 60 minutes old and not yet applied. One transaction as `agent:<name>`, the file named `round-<id>:<name>` in every Revision's reason; the answer has the counts, the Revisions and the `txid`. The round's `edit_ops` add up. |
 | `POST releases/check` | `publish` | `publish.release.preview()`: the gates and the change report, writing nothing. 200 with the hashes, `unchanged_since` and the summary; 422 with `problems` per gate. A passing check moves an open round to `release_ready`. |
@@ -833,7 +833,8 @@ console's Review page, never back to a round's reviewers, so neither
 
 `PATCH rounds/<id>` checks what it sets (`validate_patch`: known fields,
 counts that are non-negative integers, a status an agent may set, `finish`
-only with a final status) and appends to the history.
+only with a final status) and appends to the history. A finished round (a published one included) takes only
+`summary`, `notes` and `finish`, which changes nothing: the skill's last call, after a publish.
 
 ### A round's progress
 

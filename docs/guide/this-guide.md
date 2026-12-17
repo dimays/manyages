@@ -243,7 +243,7 @@ three hooks, and nothing else (no permission allow-lists):
 |---|---|---|
 | Before a Bash `git commit` | `check-guide.sh commit` | Runs `make check-guide`; if it fails, blocks the commit (exit 2) and prints what to review. |
 | Before a Bash `gh pr create` | `gate-receipt.sh` | Asks `check_pr.py --receipt`; blocks unless the gate passed on the committed code. A `--draft` pull request isn't held. |
-| When a turn ends | `check-guide.sh stop` | Runs `make check-guide`; if it fails, a reminder (a system message), never a block. |
+| When a turn ends | `check-guide.sh stop` | Runs `make check-guide`; if the guide is stale, a reminder (a system message), never a block. Silent when the working tree is clean and the branch has no commit beyond `main`, and when the check cannot run (no uv or environment). |
 
 Both scripts start with `.claude/hooks/hook_input.py`, which reads the
 hook's JSON and answers two questions:

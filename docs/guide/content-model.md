@@ -198,8 +198,10 @@ source supports.
 - **The number** (`Branch.start`/`end`, `Event.y`/`end`) is a calendar year as
   a double: positive CE, negative BCE or years ago, fractions for modern
   dates. 13.8 billion years ago is `-13.8e9`; June 1945 is about `1945.48`.
-  `ingest/candidates.py` `decimal_year()` converts a day: year plus
-  (day of year − 1) / days in the year, to three places.
+  `timeline/dates.py` `decimal_year()` converts a day: year plus
+  (day of year − 1) / days in the year, rounded **up** to three places (a day spans about 0.0027, so the
+  rounded value stays on that day; nearest rounding put June 26, 1945 on the 25th), and `date_from_decimal()`
+  is its inverse. `ingest.candidates` re-exports it; the page's own cursor readout is a separate, approximate conversion.
 - **The text** (`start_when`, `end_when`, `when`) is written exactly as the
   source supports it: "c. 3100 BCE", "4.54 ± 0.05 billion years ago",
   "April 12, 1861".

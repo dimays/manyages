@@ -12,13 +12,15 @@
     <h3><a href="{% url 'opsconsole:work_kind' k.kind %}">{{ k.kind }}</a></h3>
     <div class="what">{{ k.label|capfirst }}</div>
     <div class="stat four">
-      <div class="{% if not k.waiting %}zero{% endif %}"><b>{{ k.waiting }}</b><span>waiting</span></div>
+      <div class="{% if not k.claimable %}zero{% endif %}" title="what an agent is offered now; {{ k.waiting }} are queued in all"><b>{{ k.claimable }}</b><span>claimable</span></div>
       <div class="{% if not k.in_progress %}zero{% endif %}"><b>{{ k.in_progress }}</b><span>in progress</span></div>
       <div class="{% if k.stuck %}warn{% else %}zero{% endif %}"><b>{{ k.stuck }}</b><span>stuck</span></div>
       <div class="{% if not k.done_today %}zero{% endif %}"><b>{{ k.done_today }}</b><span>done today</span></div>
     </div>
     {% with p=live.progress|get:k.kind %}{% if p %}<div class="small inround" title="tasks of this kind the open round planned, and how many its agents have done">in this round: <b>{{ p.planned }}</b> planned / <b>{{ p.done }}</b> done{% if p.in_progress %} · {{ p.in_progress }} in progress{% endif %}{% if p.failed %} · {{ p.failed }} failed{% endif %}</div>{% endif %}{% endwith %}
     <div class="foot">{% with n=rounds.takes|get:k.kind %}{% if n is not None %}<span title="the round size times what waits">next round will take: {{ n }}</span>{% endif %}{% endwith %}
+      {% if k.deferred_until %}<span title="released for later: not offered until their time">{{ k.deferred_until }} deferred to a time</span>{% endif %}
+      {% if k.needs_person %}<span title="released as needing a browser or the owner: not offered to agents">{{ k.needs_person }} wait for a person</span>{% endif %}
       {% if k.oldest_age %}<span>oldest waiting {{ k.oldest_age|span }}</span>{% endif %}
       <span title="done in the last seven days">{{ k.done_7d }} done in 7 days</span>
       {% for j in k.fed_by %}<span>fed by <a href="{% url 'opsconsole:job' j %}">{{ j }}</a></span>{% endfor %}

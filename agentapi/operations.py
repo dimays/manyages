@@ -1,7 +1,7 @@
 """The agent API's operations (docs/adr/0035-automated-daily-rounds.md): what a round needs besides claiming tasks,
 so the daily routine can run end to end without a shell on the host.
 
-    GET   queue                 the queue per kind (waiting, in progress, stuck, priorities, caps, today's counts), the
+    GET   queue                 the queue per kind (waiting = claimable + deferred_until + needs_person, in progress, stuck, priorities, caps, today's counts), the
                                 drafts in review, the live release and the round settings: what a round plans from
     POST  edits/check           {"ops": [...], "name", "round"} → valid?, the problems, the diff (a dry run)    scope review
     POST  edits/apply           {"ops", "name", "round", "check", "reason"} + Idempotency-Key → applied          scope review
@@ -34,6 +34,7 @@ from django.http import JsonResponse
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
+from work import queue as work_queue
 from work import rounds as R
 from work.models import AgentTask, Round
 
@@ -143,7 +144,8 @@ def _finish(action, *, status: str, response: dict, http_status: int, error_text
 
 PRIORITIES_SQL = """
 SELECT kind, max(priority), min(priority), percentile_disc(0.5) WITHIN GROUP (ORDER BY priority)
-FROM work_agenttask WHERE status = 'queued' AND (not_before IS NULL OR not_before <= now()) GROUP BY kind
+FROM work_agenttask WHERE status = 'queued' AND (not_before IS NULL OR not_before <= now()) AND NOT jsonb_exists(payload, 'needs')
+GROUP BY kind
 """
 
 
@@ -164,10 +166,12 @@ def queue_summary(now) -> dict:
         prio = {k: {"max": hi, "min": lo, "median": med} for k, hi, lo, med in c.fetchall()}
     kinds = []
     for k in Q.queue(now):
-        top = list(AgentTask.objects.filter(kind=k["kind"], status="queued").order_by("-priority", "created_at", "id")
+        # Only what an agent would be offered (not deferred, not waiting for a person), in the order it is offered.
+        top = list(AgentTask.objects.filter(kind=k["kind"], status="queued").filter(work_queue.available_q(now)).order_by("-priority", "created_at", "id")
                    .values("id", "priority", "dedupe_key", "target_ref")[:5])
         kinds.append({
-            "kind": k["kind"], "label": k["label"], "waiting": k["waiting"], "in_progress": k["in_progress"], "stuck": k["stuck"],
+            "kind": k["kind"], "label": k["label"], "waiting": k["waiting"],
+            "claimable": k["claimable"], "deferred_until": k["deferred_until"], "needs_person": k["needs_person"], "in_progress": k["in_progress"], "stuck": k["stuck"],
             "done_today": k["done_today"], "failed_today": k["failed_today"], "done_7d": k["done_7d"],
             "oldest_waiting_minutes": int(k["oldest_age"].total_seconds() // 60) if k["oldest_age"] else None,
             "priorities": prio.get(k["kind"]), "top": [{"id": t["id"], "priority": t["priority"], "key": t["dedupe_key"] or t["target_ref"] or None} for t in top],
@@ -180,7 +184,7 @@ def queue_summary(now) -> dict:
     newest = Release.objects.order_by("-created_at", "-id").first()
     pointer = Q.pointer()
     st = R.current()
-    st["next_round_takes"] = R.capacity(st["size"], {k["kind"]: k["waiting"] for k in kinds})
+    st["next_round_takes"] = R.capacity(st["size"], {k["kind"]: k["claimable"] for k in kinds})
     latest = Round.objects.order_by("-started_at", "-id").first()
     return {
         "at": now.isoformat(timespec="seconds"), "kinds": kinds, "stuck": stuck,

@@ -89,7 +89,7 @@ class WikitextTests(TestCase):
 
     def test_dates_as_the_timeline_writes_them(self):
         self.assertEqual(when_text(date(2026, 11, 20)), "November 20, 2026")
-        self.assertEqual(decimal_year(date(1945, 6, 26)), 1945.482)
+        self.assertEqual(decimal_year(date(1945, 6, 26)), 1945.483, "rounded up: the day starts at 1945.48219, so 1945.482 is June 25")
 
 
 # Fetcher and policy ----------------------------------------------------------------------------------------------

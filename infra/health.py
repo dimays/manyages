@@ -5,7 +5,8 @@
      "jobs": {"portal": {"state": "ok", "last_ok": "…", "last_run": "…", "last_status": "ok", "consecutive_failures": 0},
               "gazette": {"state": "paused", "paused": {"by": "human:owner", "at": "…", "reason": "…"}, …}, …},
      "failing_jobs": [], "paused_jobs": ["gazette"], "dismissed_jobs": [],
-     "queue": {"queued": {"write_event": 12, …}, "claimed": 3, "expired_leases": 0}}
+     "queue": {"queued": {"write_event": 12, …}, "queued_total": 12, "claimable": {"write_event": 9, …},
+               "deferred_until": {"write_event": 1}, "needs_person": {"write_event": 2}, "claimed": 3, "expired_leases": 0}}
 
 200 when the database and both stores answer, 503 otherwise (a load balancer or uptime check reads the status; the
 body says why). Job and queue figures are informational: a failing job alerts by email instead (infra/alerts.py).
@@ -106,8 +107,19 @@ def queue() -> dict:
 
     # The owner's review backlog (ADR 0046) is noiseless: never counted here.
     queued = dict(AgentTask.objects.filter(status="queued").exclude(backlog_q()).values("kind").annotate(n=Count("id")).values_list("kind", "n"))
+    # Of the queued: what an agent is offered now, what waits for a time (`not_before`), what waits for a person (`needs`).
+    live = Q(status="queued") & ~backlog_q()
+    needs = live & Q(payload__has_key="needs")
+    later = live & ~Q(payload__has_key="needs") & Q(not_before__gt=now)
+    split = {k: {"claimable": n, "deferred_until": 0, "needs_person": 0} for k, n in queued.items()}
+    for name, q in (("needs_person", needs), ("deferred_until", later)):
+        for kind, n in AgentTask.objects.filter(q).values("kind").annotate(n=Count("id")).values_list("kind", "n"):
+            split[kind][name] = n
+            split[kind]["claimable"] -= n
     agg = AgentTask.objects.aggregate(claimed=Count("id", filter=Q(status="claimed")), expired=Count("id", filter=Q(status="claimed", lease_until__lt=now) & ~Q(claimed_by__startswith="human:")))
-    return {"queued": dict(sorted(queued.items())), "queued_total": sum(queued.values()), "claimed": agg["claimed"], "expired_leases": agg["expired"]}
+    return {"queued": dict(sorted(queued.items())), "queued_total": sum(queued.values()),
+            "claimable": dict(sorted((k, v["claimable"]) for k, v in split.items())), "deferred_until": dict(sorted((k, v["deferred_until"]) for k, v in split.items() if v["deferred_until"])),
+            "needs_person": dict(sorted((k, v["needs_person"]) for k, v in split.items() if v["needs_person"])), "claimed": agg["claimed"], "expired_leases": agg["expired"]}
 
 
 @require_GET

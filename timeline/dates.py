@@ -21,6 +21,31 @@ MONTH_YEAR = re.compile(rf"{MONTH},? \d{{1,4}}", re.I)
 DECADE = re.compile(r"\b\d{2,3}0s\b")
 
 
+def _days_in_year(year: int) -> int:
+    return 366 if year % 4 == 0 and (year % 100 != 0 or year % 400 == 0) else 365
+
+
+def decimal_year(d: dt.date) -> float:
+    """The timeline's `y` for a day: year + (day of year - 1) / days in the year, rounded UP to three decimals.
+
+    A day owns [year + k/days, year + (k+1)/days), a span of about 0.00274, wider than the 0.001 step, so the
+    smallest three-decimal value at or after the day's start always lies inside the same day. Ordinary rounding can
+    land on the day before (June 26, 1945 starts at 1945.48219: round() gives 1945.482, the 25th). Integer
+    arithmetic, so no float error moves a boundary. `date_from_decimal` is its inverse."""
+    days = _days_in_year(d.year)
+    k = d.timetuple().tm_yday - 1
+    milli = -(-1000 * k // days)  # ceil(1000 * k / days)
+    return round(d.year + milli / 1000, 3)
+
+
+def date_from_decimal(y: float) -> dt.date:
+    """The calendar day a decimal year (from `decimal_year`, three places) falls on: the day whose span holds it."""
+    year = int(y // 1)
+    days = _days_in_year(year)
+    milli = round((y - year) * 1000)
+    return dt.date(year, 1, 1) + dt.timedelta(days=milli * days // 1000)
+
+
 @dataclass(frozen=True)
 class DateInfo:
     precision: str
