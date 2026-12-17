@@ -11,6 +11,9 @@ covers:
   - site/brand/**
   - scripts/build_brand.py
   - site/cards.mjs
+  - infra/pages.py
+  - infra/feeds.py
+  - infra/templates/**
   - evidence/publishing.py
   - tests/test_import_and_roundtrip.py
   - archive/README.md
@@ -609,6 +612,31 @@ deploy, by `infra/site.py` `brand()`, at the root of every host (the public one 
 and admin use the same icons), each with its content type (`image/x-icon`, `image/svg+xml`, `image/png`,
 `application/manifest+json`) and the assets' `Cache-Control` (a day). Only the names in `BRAND_FILES` are served.
 A changed icon needs a deploy, not a publish.
+
+### Entry pages, the sitemap and the feed
+
+The page is one canvas, so the web process also serves, from the same live release, a plain page per entry that a
+search engine can index and a link preview can name ([ADR 0058](../adr/0058-entry-pages-and-compression.md)):
+`/e/<slug>` for an event and `/b/<slug>` for a branch. `infra/pages.py` reads the release's `content.json` once per
+process (an `Index`: entries by id, each branch's events in the page's order, by year then snapshot order) and the
+templates in `infra/templates/infra/` print it: an event's date, title, picture, text, place, why it matters,
+connections, sources (title, the publisher's domain, the kind label) with the single-source note, the events before
+and after it on its branch and the branch's whole list; a branch's span, region, origins, what it grew out of, became
+and split into, its events and its sources. "See it in the timeline" goes to `/#<slug>`. Each has a canonical URL on
+`PUBLIC_SITE_URL`, a description, Open Graph and Twitter tags and `Article` JSON-LD; no JavaScript; the timeline's
+colors, light and dark. A `sensitive` picture is not shown on these pages (no script to blur it behind a choice), only
+a note and its source link. A slug the release lacks is a 404 page linking home; one of the other kind, or in
+capitals, redirects. The region and origin labels (`REGIONS`, `HOW_LABEL`) and the colors are copies of the
+template's: change both together. These pages are deployed, not published: they are not page inputs.
+
+`/about` says how entries are sourced, reviewed and corrected, with the release's counts. It is a public
+statement about the process: when the review or publishing rules change, change `infra/templates/infra/about.html` too. `/sitemap.xml` lists `/`
+(with the release's `created_at` as `lastmod`), `/about` and every entry page, without a `lastmod` for those (nothing
+stored says when an entry last changed). `/feed.xml` is an Atom feed of the last 50 events added: `infra/feeds.py`
+walks back from the live release through each `manifest.json`'s `previous`, collecting the events each
+`changes.json` lists as added that the live release still has, up to 40 releases, and stops at the first release; an
+entry's `updated` is its release's `created_at`, the time it reached readers. `/robots.txt`, the operations host and
+compression are in [Operations](operations.md#hosted-heroku).
 
 ### Single source
 

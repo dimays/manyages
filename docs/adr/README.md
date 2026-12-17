@@ -78,6 +78,7 @@ things work now; an ADR says why, and what was given up.
 | [0055](0055-quizzes-built-in-stages.md) | Quizzes built in stages: the Wikidata Query Service in a lane of its own | proposed |
 | [0056](0056-gap-engine-restarted.md) | The gap engine restarted: parked tasks off the caps, short-lived branches measured, a foundations lane for older history | proposed |
 | [0057](0057-parked-tasks-settle-themselves.md) | Parked tasks settle themselves after a grace period, by the conservative outcome | proposed |
+| [0058](0058-entry-pages-and-compression.md) | The page is sent gzip, and every entry gets a page of its own, from the live release | proposed |
 <!-- index:end -->
 
 ## Template

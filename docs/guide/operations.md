@@ -263,6 +263,15 @@ records, and:
 The public page is the web process's `/` ([ADR 0024](../adr/0024-the-app-serves-the-page.md)): the latest release's
 `timeline.html` from the S3 releases bucket, kept in memory and re-checked against `releases/latest.json` at most
 once a minute, so `heroku run python manage.py publish` (or `publish --rollback <version>`) is live within a minute.
+It is sent gzip to any client whose `Accept-Encoding` allows it (5.6 MB becomes 1.5 MB), compressed once per release in
+each worker, with its own ETag per encoding (`"<version>"`, `"<version>-gzip"`), `Vary: Accept-Encoding` and
+`Content-Length`; `/outlines.js` likewise. From the same release the web process serves an entry page per event and
+branch (`/e/<slug>`, `/b/<slug>`), `/about`, `/sitemap.xml` and `/feed.xml` ([Publishing](publishing.md#entry-pages-the-sitemap-and-the-feed),
+[ADR 0058](../adr/0058-entry-pages-and-compression.md)); the admin, the console and the API are never compressed.
+`/robots.txt` on `manyages.com` disallows `/admin/`, `/ops/` and `/api/` and names the sitemap; on a host in
+`OPS_HOSTS` (`data.manyages.com`) it disallows everything and every public route answers `X-Robots-Tag: noindex`, so
+only the public host is indexed. Each worker holds the page and its gzip (about 7 MB), the snapshot's index (about
+15 MB, 35 MB at its peak while it is read, on the first entry page after a publish) and up to 400 rendered pages.
 `/images/*` and `/outlines.js` come from the slug's `site/`, so a changed image needs a deploy; so do the brand files
 (`/favicon.ico`, `/favicon.svg`, `/apple-touch-icon.png`, `/icon-192.png`, `/icon-512.png`, `/og-image.png`,
 `/site.webmanifest`, from `site/brand/`), which every host serves at its root ([Publishing](publishing.md#the-brand-files)).

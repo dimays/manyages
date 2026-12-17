@@ -1,0 +1,54 @@
+{% extends "infra/base.html" %}
+{% block meta %}
+<meta name="description" content="{{ description }}">
+<link rel="canonical" href="{{ canonical }}">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="{{ site_name }}">
+<meta property="og:title" content="{{ title }}">
+<meta property="og:description" content="{{ description }}">
+<meta property="og:url" content="{{ canonical }}">
+<meta property="og:image" content="{{ og_image }}">
+{% if og_image_is_card %}<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">{% else %}<meta name="twitter:card" content="summary">{% endif %}
+<meta name="twitter:title" content="{{ title }}">
+<meta name="twitter:description" content="{{ description }}">
+<meta name="twitter:image" content="{{ og_image }}">
+<script type="application/ld+json">{{ json_ld|safe }}</script>
+{% endblock %}
+{% block open %}<a class="open" href="{{ timeline }}">Open in the timeline →</a>{% endblock %}
+{% block main %}
+<article>
+{% if kind == "event" %}<p class="crumb"><a class="chip" href="{{ branch.href }}">{{ branch.name }}</a></p>{% else %}<p class="crumb"><span class="chip">{{ region|default:"Branch" }}</span></p>{% endif %}
+<p class="when">{{ when }}</p>
+<h1>{{ title }}</h1>
+{% if image %}{% if image.sensitive %}<p class="held">This entry has a picture that may be disturbing, so it isn't shown on this page.{% if image.page %} <a href="{{ image.page }}" rel="noopener noreferrer">See it at its source</a>, or open the entry in the timeline, where it is blurred until you choose to show it.{% endif %}</p>
+{% else %}<figure class="pic">{% if image.page %}<a href="{{ image.page }}" rel="noopener noreferrer">{% endif %}<img src="{{ image.src }}" alt="{{ image.alt }}"{% if image.w %} width="{{ image.w }}" height="{{ image.h }}"{% endif %} decoding="async" referrerpolicy="no-referrer">{% if image.page %}</a>{% endif %}
+<figcaption>{{ image.title }}<span class="credit">{{ image.credit }}{% if image.license %} · {% if image.license_url %}<a href="{{ image.license_url }}" rel="license noopener noreferrer">{{ image.license }}</a>{% else %}{{ image.license }}{% endif %}{% endif %}{% if image.page %} · <a href="{{ image.page }}" rel="noopener noreferrer">source</a>{% endif %}</span></figcaption></figure>
+{% endif %}{% endif %}
+<p class="lede">{{ text }}</p>
+{% if where %}<p class="where">Where: {{ where }}</p>{% endif %}
+{% if link %}<p class="note">Connects with <a class="chip" href="{{ link.href }}">{{ link.title }}</a></p>{% endif %}
+<p><a class="cta" href="{{ timeline }}">See it in the timeline</a></p>
+{% if why %}<h2>Why it matters</h2>
+<p>{{ why }}</p>{% endif %}
+{% if connections %}<h2>Connections</h2>
+<ul class="list">{% for c in connections %}<li><a href="{{ c.href }}">{{ c.title }}</a> <span class="sub">{{ c.note }}{% if c.when %} · {{ c.when }}{% endif %}</span></li>{% endfor %}</ul>{% endif %}
+{% if kind == "branch" %}
+{% if origin %}<h2>Origins</h2>
+<p>{{ origin.note }}</p>
+{% if origin.links %}<ul class="list">{% for l in origin.links %}<li>{% if l.how %}<span class="sub">{{ l.how }}</span>{% endif %}<a href="{{ l.href }}">{{ l.title }}</a> <span class="sub">{{ l.note }}</span></li>{% endfor %}</ul>{% endif %}{% endif %}
+{% if grew_out_of %}<h2>{{ grew_out_of_label }}</h2><p>{% for r in grew_out_of %}<a class="chip" href="{{ r.href }}">{{ r.title }}</a>{% endfor %}</p>{% endif %}
+{% if became %}<h2>Became / merged into</h2><p>{% for r in became %}<a class="chip" href="{{ r.href }}">{{ r.title }}</a>{% endfor %}</p>{% endif %}
+{% if split_off %}<h2>Branches that split off</h2><p>{% for r in split_off %}<a class="chip" href="{{ r.href }}">{{ r.title }}</a>{% endfor %}</p>{% endif %}
+{% endif %}
+<h2>Sources</h2>
+{% if single_source %}<p class="single"><b>Single source</b>{{ single_source_note }}</p>{% endif %}
+<ul class="cites">{% for c in sources %}<li><a href="{{ c.url }}" rel="noopener noreferrer">{{ c.title }}</a><br><span class="dom">{{ c.domain }}</span>{% if c.kind %} <span class="kind">{{ c.kind }}</span>{% endif %}</li>{% endfor %}</ul>
+{% if kind == "event" %}
+<nav class="steps" aria-label="Earlier and later on {{ branch.name }}">{% if prev %}<a href="{{ prev.href }}" rel="prev"><span class="sub">← Earlier · {{ prev.when }}</span>{{ prev.title }}</a>{% else %}<span></span>{% endif %}{% if next %}<a class="next" href="{{ next.href }}" rel="next"><span class="sub">Later · {{ next.when }} →</span>{{ next.title }}</a>{% else %}<span></span>{% endif %}</nav>
+<h2>{{ branch.name }} · {{ branch.span }}</h2>
+{% else %}<h2>Events on this branch</h2>{% endif %}
+{% if events %}<ol class="list events">{% for e in events %}<li{% if e.current %} aria-current="page"{% endif %}>{% if e.current %}<strong>{{ e.title }}</strong>{% else %}<a href="{{ e.href }}">{{ e.title }}</a>{% endif %} <span class="sub">{{ e.when }}</span></li>{% endfor %}</ol>{% else %}<p class="note">No events on this branch yet.</p>{% endif %}
+</article>
+{% endblock %}

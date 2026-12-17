@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{{ page_title }} — {{ site_name }}{% endblock %}</title>
+{% block meta %}{% endblock %}
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="alternate" type="application/atom+xml" title="{{ site_name }}: events added" href="/feed.xml">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1c1d21" media="(prefers-color-scheme: dark)">
+<style>
+:root {
+  --bg: #f6f5f1; --surface: #ffffff; --fg: #1c1c1e; --muted: #6a6a70; --faint: #9a9aa0;
+  --line: #e2e0d8; --accent: #2b59c3; --accent-soft: rgba(43,89,195,.12); --chip: #efede6;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #131417; --surface: #1c1d21; --fg: #ececef; --muted: #a0a0a8; --faint: #6f6f78;
+    --line: #2c2d33; --accent: #7ea2ff; --accent-soft: rgba(126,162,255,.14); --chip: #26272c;
+  }
+}
+* { box-sizing: border-box; }
+html { background: var(--bg); color: var(--fg); -webkit-text-size-adjust: 100%; }
+body { margin: 0; font: 16px/1.55 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+a { color: var(--accent); }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+.top { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--surface); flex-wrap: wrap; }
+.top .home { display: flex; align-items: center; gap: 7px; font-weight: 700; font-size: 16px; color: var(--fg); text-decoration: none; letter-spacing: -.01em; }
+.top .home svg { width: 22px; height: 22px; flex: none; }
+.top .open { margin-left: auto; font-size: 14px; }
+main { max-width: 720px; margin: 0 auto; padding: 20px 18px 48px; }
+article { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px 26px; }
+.crumb { font-size: 14px; margin: 0 0 6px; }
+.chip { display: inline-flex; align-items: center; border: 1px solid var(--line); background: var(--chip); border-radius: 999px; padding: 2px 10px; font-size: 13px; text-decoration: none; color: var(--fg); margin: 0 4px 4px 0; }
+.chip:hover { border-color: var(--accent); }
+.when { color: var(--muted); font-size: 15px; font-variant-numeric: tabular-nums; margin: 0; }
+h1 { font-size: 27px; line-height: 1.2; margin: 4px 0 12px; letter-spacing: -.015em; overflow-wrap: anywhere; }
+h2 { font-size: 12.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 28px 0 8px; font-weight: 600; }
+p { margin: 0 0 12px; }
+.lede { font-size: 18px; }
+.where, .note { color: var(--muted); font-size: 14px; }
+.cta { display: inline-block; margin: 6px 0 2px; padding: 7px 14px; border-radius: 8px; background: var(--accent); color: var(--surface); text-decoration: none; font-weight: 600; font-size: 15px; }
+.pic { margin: 14px 0 16px; }
+.pic img { display: block; width: 100%; height: auto; max-height: 420px; object-fit: contain; background: var(--chip); border-radius: 8px; }
+.pic figcaption { font-size: 13px; line-height: 1.45; color: var(--muted); margin-top: 6px; }
+.pic .credit { display: block; color: var(--faint); font-size: 12px; margin-top: 2px; }
+.held { font-size: 14px; color: var(--muted); border: 1px dashed var(--line); border-radius: 8px; padding: 10px 12px; margin: 14px 0; }
+.cites, .list { list-style: none; padding: 0; margin: 0; }
+.cites li { margin: 0 0 10px; padding-left: 18px; position: relative; font-size: 15px; overflow-wrap: anywhere; }
+.cites li::before { content: "↗"; position: absolute; left: 0; color: var(--faint); font-size: 12px; top: 2px; }
+.cites .dom { color: var(--faint); font-size: 13px; }
+.kind { display: inline-block; font-size: 11.5px; padding: 0 7px; border-radius: 9px; background: var(--chip); color: var(--muted); margin-left: 4px; }
+.single { font-size: 14px; color: var(--muted); margin: 0 0 10px; }
+.single b { font-weight: 600; font-size: 12px; padding: 0 7px; border-radius: 9px; background: var(--chip); margin-right: 6px; color: var(--fg); }
+.list li { border-top: 1px solid var(--line); padding: 8px 2px; font-size: 15px; }
+.list li:first-child { border-top: 0; }
+.list .sub { color: var(--muted); font-size: 13px; display: block; }
+.list li[aria-current] { background: var(--accent-soft); border-radius: 6px; padding-left: 8px; }
+.steps { display: flex; gap: 10px; margin: 22px 0 0; }
+.steps > a, .steps > span { flex: 1; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; text-decoration: none; font-size: 14px; color: var(--fg); min-width: 0; }
+.steps > a:hover { border-color: var(--accent); }
+.steps .sub { color: var(--muted); font-size: 12.5px; display: block; }
+.steps .next { text-align: right; }
+.steps > span { visibility: hidden; }
+footer { max-width: 720px; margin: 0 auto; padding: 0 18px 40px; color: var(--muted); font-size: 13.5px; }
+footer a { margin-right: 14px; }
+@media (max-width: 520px) {
+  main { padding: 12px 10px 36px; }
+  article { padding: 16px 14px 22px; border-radius: 10px; }
+  h1 { font-size: 23px; }
+  .lede { font-size: 17px; }
+  .steps { flex-direction: column; }
+  .steps > span { display: none; }
+  .steps .next { text-align: left; }
+}
+</style>
+{% block head %}{% endblock %}
+</head>
+<body>
+<header class="top">
+  <a class="home" href="/"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 16 C9 16 9 7 16 7 S23 16 29 16" fill="none" stroke="hsl(218 70% 55%)" stroke-width="3" stroke-linecap="round"/><path d="M3 16 C9 16 9 25 16 25 S23 16 29 16" fill="none" stroke="hsl(14 75% 55%)" stroke-width="3" stroke-linecap="round"/><path d="M8 16 H24" fill="none" stroke="hsl(168 55% 42%)" stroke-width="3" stroke-linecap="round"/><circle cx="29" cy="16" r="2.6" fill="currentColor"/></svg>{{ site_name }}</a>
+  {% block open %}<a class="open" href="/">Open the timeline →</a>{% endblock %}
+</header>
+<main>
+{% block main %}{% endblock %}
+</main>
+<footer>
+  <a href="/">The timeline</a><a href="/about">How entries are sourced and checked</a><a href="/feed.xml">Feed of added events</a>
+</footer>
+</body>
+</html>
