@@ -61,6 +61,7 @@ procedure.
 | The page did not change after a deploy. | The page at `/` comes from the latest release, not from the deployed code. | If the change is in a page input, such as `site/template.html`, publish with procedure [03](procedures/03-publish-a-release.md). |
 | The page did not change after a publish. | The `web` dyno reads the pointer at most once a minute. A browser can keep the page for 5 minutes. | Run `curl -sI https://manyages.com/` and read `X-Release`. If it names the new version, load the page again after 5 minutes. |
 | `/` answers 503 with `Nothing is published yet.` | The `releases` bucket has no pointer. | Publish a release with procedure [03](procedures/03-publish-a-release.md). |
+| An entry page, such as `/e/<slug>`, answers 503 with `The entries can't be read just now`. | The `web` dyno cannot read `content.json` of the release from the `releases` bucket. The page at `/` can still work. | Run `curl -s https://data.manyages.com/healthz` and read the result for the stores. The dyno tries again after 1 minute. |
 | `/healthz` answers 503. | The database or one of the two stores does not answer. | Read the JSON of `/healthz`. Run `heroku pg:info -a humanitributary-staging`. Make sure that the app has the S3 config vars. |
 | `apply_edits` says `nothing applied` and lists problems. | One or more operations are not valid. The command keeps nothing. | Send the problems to the reviewer. Apply the corrected file with procedure [02](procedures/02-review-drafts-and-apply-an-edit-file.md). |
 
