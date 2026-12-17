@@ -210,7 +210,8 @@ never are (the fact is on the site).
 ## Targeted rewrites
 
 `completeness/rewrites.py`, the daily `completeness_rewrites` job, after `gap_waves`. For every window of the active
-wave and the waves before it (the same windows `gap_waves` uses) where a graded branch is alive and **not** in a
+wave and the waves before it (the windows `gap_waves` measured, `detect()`'s `context["measured"]`: a short-lived
+branch's one window included, ADR 0056) where a graded branch is alive and **not** in a
 gap, it sums the weight of the missed items dated there; at `REWRITE_MIN_WEIGHT` (2.0) or more the window becomes a
 **`fill_gap` task** (`created_by` `job:completeness_rewrites`, key `quiz:<branch>:<from>:<to>`, priority from the
 same bands). Its payload is a gap payload with `gap.kind` `quiz` and a `quiz` key: the run, up to
@@ -222,8 +223,10 @@ review, edit files, and the Review page's `needs: browser` path (a missed item w
 `browser_only` waits for the owner: ADR 0046) all apply unchanged. A rewrite reaches the site only as a reviewed,
 cited draft. The `fill-gaps` skill's "Quiz leads" section tells the agent what to do with one.
 
-Caps: `COMPLETENESS_TASKS_PER_DAY` (3, env), counted on its own beside `FILL_GAP_TASKS_PER_DAY`; one open
-`fill_gap` per branch, shared with `gap_waves`; ADR 0026's retry rules by key (180 days after `nothing_notable`, 60
+Caps: `COMPLETENESS_TASKS_PER_DAY` (3, env), counted on its own beside `FILL_GAP_TASKS_PER_DAY`;
+`max_open_per_branch` workable open `fill_gap` tasks per branch, shared with `gap_waves` (`waves.open_by_branch()`:
+a task waiting for a person doesn't count, and its window stays suppressed, counted `parked`: ADR 0056); ADR 0026's
+retry rules by key (180 days after `nothing_notable`, 60
 after a write, 30 after a failure). A queued rewrite whose window no longer misses enough is cancelled. Without a
 fresh full run the job does nothing.
 

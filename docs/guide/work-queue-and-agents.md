@@ -238,7 +238,7 @@ people or agents to queue by hand with `tasks add`.
 | `review_branch_proposal` | `governance/review.py` (`job:branches_review`, weekly) | `proposal:<id>` | 30 + min(20, ⌊10 × strength⌋) | `target_proposal`, `target_entry` (the branch) | `review-branch-proposals` |
 | `audit` | `governance/review.py`, for THIN findings | `thin:<branch slug>` | 15 | `target_entry` (the branch) | none |
 | `map_branch_entities` | `ingest/routing.py` (`job:seed_branch_entities`, weekly) | `branch:<slug>` | 1 | `target_entry` (the branch) | `map-branch-entities` |
-| `fill_gap` | `governance/waves.py` (`job:gap_waves`, daily); `completeness/rewrites.py` (`job:completeness_rewrites`, daily: covered windows that miss quiz items, ADR 0051) | `gap:<branch slug>:<from>:<to>`; `quiz:<branch slug>:<from>:<to>` | 10–69: ten per wave (W1 60–69 … W6 10–19) plus the branch's importance (its completeness need included) | `target_entry` (the branch) | `fill-gaps` |
+| `fill_gap` | `governance/waves.py` (`job:gap_waves`, daily); `completeness/rewrites.py` (`job:completeness_rewrites`, daily: covered windows that miss quiz items, ADR 0051) | `gap:<branch slug>:<from>:<to>`; `quiz:<branch slug>:<from>:<to>` | 10–69: ten per wave (W1 60–68 … W6 10–18) plus the branch's importance (its completeness need included); 69 for the foundations lane, older waves claimed first (ADR 0056) | `target_entry` (the branch) | `fill-gaps` |
 | `judge_quiz` | `completeness/judge.py` (`job:completeness_score`, daily: the residue a deterministic match can't settle, ADR 0051) | `judge:<run>:<first item>` | 5 | none (the payload names the items) | `judge-quiz` |
 | `enrich` | nothing (by hand) | | | | none |
 | `recheck_citation` | nothing (by hand) | | | | none |
@@ -365,10 +365,12 @@ their slugs in `result.entries`. No skill covers it yet.
 ### fill_gap
 
 Built by `governance/waves.py` `payload()` for each gap in a branch's window
-of a content wave, at most `FILL_GAP_TASKS_PER_DAY` (40) new a day and two
-open per branch. How gaps, waves and priorities are computed, and every
+of a content wave, at most `FILL_GAP_TASKS_PER_DAY` (40) new a day (up to
+40% of them in the foundations lane, older waves at priority 69) and two
+workable open per branch (a task waiting for a person doesn't count: ADR 0056). How gaps, waves and priorities are computed, and every
 payload key, is in [content waves](content-waves.md#the-payload). In short:
-`wave`, `window` (`from`, `to`, `label`), `gap` (`kind`, counts, `run`),
+`wave`, `window` (`from`, `to`, `label`), `gap` (`kind`, counts, `run`,
+`short_lived`), `lane` (`waves` or `foundations`),
 `branch` (its text, span, region, lineage, links, `id_prefixes`, Wikipedia
 articles and QIDs), `before` / `after` (the published events around the
 window), `in_window`, `priority_parts`, `instructions`, later `pointers`

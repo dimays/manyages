@@ -32,28 +32,24 @@ def candidates(today, ctx: dict) -> list:
     gaps, _ = waves.detect(today, context=ctx)
     is_gap = {(g.branch, g.ws, g.we) for g in gaps}
     M, imp = ctx["metrics"], ctx["importance"]
-    R = waves.rules()
     ai = waves.active_index()
     missed = runner.missed_items(runner.latest_full())
     out = []
-    now = waves.gm.now_year(today)
     for slug, items in missed.items():
         m = M.get(slug)
         if m is None or slug not in imp:
             continue  # exempt region, or not published
-        wide = m["region"] in R["wide_regions"]
-        start, end = m["start"], (m["end"] if m["end"] is not None else now)
-        for wi, wave in enumerate(waves.waves()[: ai + 1]):
-            for ws, we in waves.windows(wave, today, wide=wide):
-                if (slug, ws, we) in is_gap or min(we, end) - max(ws, start) < R["min_overlap"] * (we - ws):
-                    continue
-                inside = waves.in_window_items(items, ws, we)
-                weight = round(sum(i["weight"] for i in inside), 3)
-                if weight < rules.REWRITE_MIN_WEIGHT:
-                    continue
-                g = waves.Gap(slug, wi, ws, we, "quiz", sum(1 for e in m["_event_rows"] if waves.in_window(e, ws, we)), None, "quiz")
-                g.importance, g.misses = imp[slug]["score"], inside
-                out.append(g)
+        # The windows detect() measured the branch in (a short-lived branch: its one window), in the waves up to the active.
+        for wi, ws, we in sorted(w for w in ctx["measured"].get(slug, ()) if w[0] <= ai):
+            if (slug, ws, we) in is_gap:
+                continue
+            inside = waves.in_window_items(items, ws, we)
+            weight = round(sum(i["weight"] for i in inside), 3)
+            if weight < rules.REWRITE_MIN_WEIGHT:
+                continue
+            g = waves.Gap(slug, wi, ws, we, "quiz", sum(1 for e in m["_event_rows"] if waves.in_window(e, ws, we)), None, "quiz")
+            g.importance, g.misses = imp[slug]["score"], inside
+            out.append(g)
     return sorted(out, key=lambda g: (g.wave, -sum(i["weight"] for i in g.misses), -g.importance, -g.ws, g.branch))
 
 
@@ -81,8 +77,9 @@ def payload(g, ctx: dict, refs: dict) -> dict:
 
 
 def run(*, now=None, per_day: int | None = None, dry_run: bool = False) -> dict:
-    """Queue rewrite tasks under the caps: COMPLETENESS_TASKS_PER_DAY a day (its own count), one open fill_gap per
-    branch (shared with gap_waves), ADR 0026's retry rules by dedupe key. A queued rewrite whose window no longer
+    """Queue rewrite tasks under the caps: COMPLETENESS_TASKS_PER_DAY a day (its own count), `max_open_per_branch`
+    workable open fill_gap per branch (shared with gap_waves; a task waiting for a person doesn't count: ADR 0056),
+    ADR 0026's retry rules by dedupe key (a parked window stays suppressed). A queued rewrite whose window no longer
     qualifies is cancelled."""
     from governance import waves
     from work.models import AgentTask
@@ -111,8 +108,7 @@ def run(*, now=None, per_day: int | None = None, dry_run: bool = False) -> dict:
         last = {}
         for t in AgentTask.objects.filter(kind=waves.KIND, dedupe_key__in=list(keys)).order_by("created_at", "id"):
             last[t.dedupe_key] = t
-        open_by_branch = Counter(p.get("branch", {}).get("id") for p in AgentTask.objects.filter(kind=waves.KIND, status__in=waves.OPEN)
-                                 .values_list("payload", flat=True))
+        open_by_branch = waves.open_by_branch()  # workable only: a task waiting for a person doesn't hold its branch (ADR 0056)
         midnight = timezone.localtime(now).replace(hour=0, minute=0, second=0, microsecond=0)
         room = max(0, per_day - AgentTask.objects.filter(kind=waves.KIND, created_by=ACTOR, created_at__gte=midnight).count())
         refs = waves.branch_refs(sorted({g.branch for g in cands}))
@@ -120,7 +116,7 @@ def run(*, now=None, per_day: int | None = None, dry_run: bool = False) -> dict:
         for k, g in keys.items():
             why = waves.suppressed(last.get(k), now)
             if why:
-                counts[why if why == "open" else "recent"] += 1
+                counts[why if why in ("open", "parked") else "recent"] += 1
                 continue
             if open_by_branch[g.branch] >= R["max_open_per_branch"]:
                 counts["held_branch"] += 1

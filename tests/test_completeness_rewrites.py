@@ -76,6 +76,20 @@ class PriorityAndRewriteTests(TestCase):
         self.assertEqual(again["counts"]["queued"], 0)
         self.assertEqual(again["counts"].get("open"), 1)
 
+    def test_a_task_waiting_for_a_person_does_not_hold_its_branch(self):
+        """ADR 0056: a rewrite released with `needs` is parked: its window stays suppressed, but the branch is free."""
+        self.miss("Q2", "Battle of Elsewhere", 1906)
+        self.miss("Q4", "Siege of Nowhere", 1908)
+        self.miss("Q6", "Treaty of Later", 1946, weight=2.4)  # 1940–1950 is covered too
+        first = rewrites.run(now=NOW)
+        self.assertEqual((first["counts"]["queued"], first["counts"].get("held_branch")), (1, 1))
+        t = AgentTask.objects.get(created_by=rewrites.ACTOR)
+        t.payload = {**t.payload, "needs": {"kind": "browser", "by": "agent:filler", "at": NOW.isoformat(), "reason": "jstor"}}
+        t.save()
+        again = rewrites.run(now=NOW)
+        self.assertEqual((again["counts"]["queued"], again["counts"].get("parked"), again["counts"].get("held_branch")), (1, 1, None))
+        self.assertEqual(AgentTask.objects.filter(created_by=rewrites.ACTOR, dedupe_key=t.dedupe_key).count(), 1, "no duplicate of the parked window")
+
     def test_caps_and_cancel(self):
         self.miss("Q2", "Battle of Elsewhere", 1906)
         self.miss("Q4", "Siege of Nowhere", 1908)
