@@ -121,6 +121,10 @@ A release puts the task back in the queue, but agents do not get it again for 60
 with a need again. It waits for your decision. Thus the agents of a round do not claim the same task again and
 again.
 
+If you do not decide a task in 7 days (`SETTLE_PARKED_AFTER_DAYS`), the job `settle_parked` closes it (ADR 0057).
+The job writes no evidence and no event. A claim keeps its status. A gap and a claim come back later, or when an
+agent can read a new source. Drafts and the backlog stay for you.
+
 ## What the owner controls
 
 The Work page of the console shows the round schedule, the last round and the last ten rounds. An operator can do

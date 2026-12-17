@@ -12,6 +12,8 @@ Purpose: This procedure tells how to change a daily cap, a threshold or a limit 
 | `COMPLETENESS_TASKS_PER_DAY` | 3 | The maximum number of new `fill_gap` tasks that `completeness_rewrites` makes each day |
 | `COMPLETENESS_JUDGE_TASKS_PER_DAY` | 2 | The maximum number of new `judge_quiz` tasks that `completeness_score` makes each day |
 | `FILL_GAP_MAX_OPEN_PER_BRANCH` | 2 | The maximum number of open `fill_gap` tasks for one branch |
+| `SETTLE_PARKED_AFTER_DAYS` | 7 | The days that a task with a need waits for you before `settle_parked` closes it. The value 0 stops the job. |
+| `SETTLE_PARKED_PER_RUN` | 100 | The maximum number of tasks that `settle_parked` closes in one run |
 | `TASK_LEASE_MINUTES` | 30 | The length of a lease when an agent claims a task |
 | `AGENT_API_RATE_PER_MINUTE` | 120 | The maximum number of requests for each agent token each minute |
 | `ALERT_AFTER_FAILURES` | 3 | The number of failed runs in a row that send an alert |

@@ -7,7 +7,9 @@ One deterministic pass over the fact base, as `job:facts_sweep`:
 3. **Conflicts**: date conflicts from ingestion's matched candidates (evidence/conflicts.py).
 4. **Schedule and assess**: every claim's `recheck_after` and `recheck_reason`, then its status and confidence.
 5. **Tasks**: `verify_claim` tasks for what needs an agent (conflicts, dead or changed pages, due rechecks, and
-   published events that rest on Wikipedia alone), highest priority first, capped per run and in total.
+   published events that rest on Wikipedia alone), highest priority first, capped per run and in total. A claim whose
+   last task `settle_parked` closed waits until something changed (work/settle.py `held_back`), and a task whose
+   pages only a person may read goes behind the workable ones (`person_only`; ADR 0057).
 
 Only real changes are written (so a re-run on unchanged input writes nothing and leaves no Revision), and the same
 input and `today` give the same output.
@@ -22,6 +24,7 @@ from django.db.models import Count, Max
 from revisions import revising
 from timeline.models import Branch, Entry, Event, Location, Status
 from timeline.services import apply_changes
+from work import settle
 from work.models import AgentTask
 from work.queue import enqueue
 
@@ -300,17 +303,29 @@ def queue_tasks(today: date, actor: str = ACTOR) -> dict:
     open_keys = set(AgentTask.objects.filter(kind="verify_claim", status__in=["queued", "claimed"]).values_list("dedupe_key", flat=True))
     open_mine = AgentTask.objects.filter(kind="verify_claim", created_by=actor, status__in=["queued", "claimed"]).count()
     budget = max(0, min(policy.get("max_tasks_per_sweep"), policy.get("max_open_tasks") - open_mine))
+    # A claim whose last task settle_parked closed is left alone until something changed (ADR 0057).
+    held = settle.held_back({cid: reason for _, cid, reason in wanted if f"claim:{cid}" not in open_keys})
     for p, claim_id, reason in wanted:
         key = f"claim:{claim_id}"
         if key in open_keys:
             stats["already_open"] += 1
+            continue
+        if claim_id in held:
+            stats["held_settled"] += 1
             continue
         if budget <= 0:
             stats["deferred"] += 1
             continue
         claim = Claim.objects.select_related("entry").get(pk=claim_id)
         e_imp = imp.get(claim.entry_id, 2)
-        enqueue("verify_claim", created_by=actor, dedupe_key=key, priority=p + (3 - e_imp) * 2, payload=task_payload(claim, reason, today), target_claim=claim, target_entry_id=claim.entry_id)
+        payload = task_payload(claim, reason, today)
+        prio = p + (3 - e_imp) * 2
+        if settle.person_only(claim_id, reason):
+            # Every page it points at needs a person: offered after the workable tasks (ADR 0057).
+            payload["leads"] = "person_only"
+            prio -= policy.get("person_only_drop")
+            stats["person_only"] += 1
+        enqueue("verify_claim", created_by=actor, dedupe_key=key, priority=prio, payload=payload, target_claim=claim, target_entry_id=claim.entry_id)
         stats[f"queued.{reason}"] += 1
         budget -= 1
     return dict(stats)

@@ -135,6 +135,21 @@ def enrich_tasks(ctx):
     second_source.run_enrich_tasks(ctx)
 
 
+@job("settle_parked", interval=DAY, tags="maintenance")
+def settle_parked(ctx):
+    """Settles the tasks that waited for a person's read longer than SETTLE_PARKED_AFTER_DAYS, by the conservative outcome (work/settle.py, ADR 0057).
+
+    A verify_claim task closes without evidence, a fill_gap task as tried (gap_waves retries later), a write_event
+    task as not sourceable; never the owner's backlog, a held task, a draft, a picture or a rewrite edit. Runs before
+    link_health, the sweep and gap_waves, which read what it closed."""
+    from work import settle
+
+    days, limit = ctx.opt("days"), ctx.opt("limit")
+    out = settle.run(days=int(days) if days is not None else None, limit=int(limit) if limit is not None else None,
+                     dry_run=bool(ctx.opt("dry_run", False)), run_id=ctx.run.pk)
+    ctx.counts.update({k: v for k, v in out["counts"].items() if isinstance(v, int)})
+
+
 @job("link_health", interval=DAY, not_idempotent=(
     "each run is a round: three failed rounds in a row make a citation dead (ingest/linkhealth.py), so back-to-back "
     "runs can turn a host's bad hour into dead links, and every run appends LinkCheck rows"), tags="fact-check")
