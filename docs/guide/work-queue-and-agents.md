@@ -224,14 +224,17 @@ canonical row:
 
 | Kind | Status | Also |
 |---|---|---|
-| `verify_claim` | `cancelled` | `result["settled"]["readable"]`: the pages an agent could read at that moment |
+| `verify_claim` | `cancelled` | `result["settled"]["readable"]`: the pages an agent could read, as suggested by the time it was released: a later suggestion counts as a new lead |
 | `fill_gap` | `failed` | `gap_waves` and `completeness_rewrites` skip the window for `retry_after_days["failed"]` |
-| `write_event` | `cancelled` | the story's open candidates (`cluster_key`) become `rejected`, `decided_by` `job:settle_parked` |
+| `write_event` | `cancelled` | the story's open candidates (`cluster_key`) from before the release become `rejected`, `decided_by` `job:settle_parked` |
 
 `payload["needs"]` stays (the task's page shows it); `result["settled"]`
 records by, at, `after_days`, `parked_at`, the need, the agent that raised it
 and the run; `error` gets `job:settle_parked: settled after …`. The last
-run's summary is JobState `settle_parked`. A requeue undoes it.
+run's summary is JobState `settle_parked`. A requeue undoes it (`settle.reopen`
+drops the mark and opens the rejected candidates). A task brought back from the
+backlog gets a new grace period (`needs.restored_at`). A round's progress counts
+a settled task as released, and `failed_today` leaves it out.
 
 `held_back(claim → reason)` keeps a settled claim from coming back the next
 day: the sweep and `second_source` skip a claim whose last `verify_claim`

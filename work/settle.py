@@ -10,7 +10,7 @@ the conservative outcome, which writes no canonical row:
 |---|---|---|
 | `verify_claim` (browser or owner) | cancelled, no evidence: the claim keeps the status the evidence gives it | `held_back`: the sweep and second_source skip the claim for `RETRY_DAYS` unless something changed |
 | `fill_gap` (browser) | failed: "tried, retry later" | gap_waves' `retry_after_days["failed"]` (governance/waves.py `suppressed`) |
-| `write_event` (browser) | cancelled, its story's open candidates rejected (not sourceable) | `process` clusters only open candidates |
+| `write_event` (browser) | cancelled, the candidates its agent had rejected (not sourceable) | `process` clusters only open candidates |
 
 Never settled: the owner's backlog (`payload["needs"]["backlog"]`: an explicit decision), a task anyone holds (a
 person's lease from the Review page, or an agent's), a task the owner already handed back with a lead
@@ -20,7 +20,7 @@ isn't a task (held drafts, pictures, rewrite edits): settling those could lose g
 Each settled task records why in its notes (`error`, as `job:settle_parked: …`) and in `result["settled"]`; the run's
 counts are its FetchRun, and the last run's summary is in JobState `settle_parked` for the digest. Nothing canonical
 changes, so there is no Revision. Undo is the console's requeue (Work → kind, tab Cancelled or Failed): the task goes
-back to the agents with its need cleared, as any requeue does.
+back to the agents with its need cleared, as any requeue does, and its rejected candidates are opened (`reopen`).
 
 Deterministic: the same queue and the same `now` settle the same tasks, oldest release first, at most
 `SETTLE_PARKED_PER_RUN` a run. No network, no LLM.
@@ -65,10 +65,17 @@ def _parse(s) -> datetime | None:
         return None
 
 
-def parked_at(t: AgentTask) -> datetime:
-    """When the task was parked: its need's time, else when it was made."""
+def released_at(t: AgentTask) -> datetime:
+    """When an agent last saw the task and released it: its need's time, else when it was made."""
     needs = (t.payload or {}).get("needs")
     return (_parse(needs.get("at")) if isinstance(needs, dict) else None) or t.created_at
+
+
+def parked_at(t: AgentTask) -> datetime:
+    """When the grace period began: the release, or the owner bringing it back from the backlog since."""
+    needs = (t.payload or {}).get("needs")
+    restored = _parse(needs.get("restored_at")) if isinstance(needs, dict) else None
+    return max(released_at(t), restored) if restored else released_at(t)
 
 
 def _parked_q() -> Q:
@@ -98,9 +105,9 @@ def due(now, days: int | None = None) -> list[AgentTask]:
 
 # ── readable leads (verify_claim) ──
 
-def _claim_urls(claim_id: int) -> list[str]:
+def _claim_urls(claim_id: int, suggested_by: datetime | None = None) -> list[str]:
     """The pages a verify_claim task on this claim can point an agent at: its own and its record's cited pages, and
-    the lookup adapters' open suggestions."""
+    the lookup adapters' open suggestions (with `suggested_by`, only the ones made by then)."""
     from evidence.models import Claim, Evidence
     from ingest.models import SuggestedSource
 
@@ -109,7 +116,10 @@ def _claim_urls(claim_id: int) -> list[str]:
     if parent:
         ids.append(parent)
     urls = list(Evidence.objects.filter(claim_id__in=ids).order_by("claim_id", "position").values_list("citation__url", flat=True))
-    urls += list(SuggestedSource.objects.filter(claim_id__in=ids, status=SuggestedSource.Status.SUGGESTED).order_by("id").values_list("url", flat=True))
+    suggested = SuggestedSource.objects.filter(claim_id__in=ids, status=SuggestedSource.Status.SUGGESTED)
+    if suggested_by is not None:
+        suggested = suggested.filter(created_at__lte=suggested_by)
+    urls += list(suggested.order_by("id").values_list("url", flat=True))
     return list(dict.fromkeys(u for u in urls if u))
 
 
@@ -127,8 +137,8 @@ def readable(urls) -> list[str]:
     return sorted(set(out))
 
 
-def readable_leads(claim_id: int) -> list[str]:
-    return readable(_claim_urls(claim_id))
+def readable_leads(claim_id: int, suggested_by: datetime | None = None) -> list[str]:
+    return readable(_claim_urls(claim_id, suggested_by))
 
 
 def held_back(claim_reasons: dict[int, str | None], now=None) -> dict[int, str]:
@@ -184,17 +194,21 @@ def settle(t: AgentTask, now, days: int, run: int | None = None) -> str | None:
             "needs": needs.get("kind"), "by_agent": needs.get("by"), "run": run}
     outcome = OUTCOME[t.kind]
     if t.kind == "verify_claim":
-        mark["readable"] = readable_leads(t.target_claim_id) if t.target_claim_id else []
+        # The leads the releasing agent had. One suggested while the task was parked was offered to no agent, so it is
+        # left out here and counts as new to `held_back`: the next sweep queues the claim again with it.
+        mark["readable"] = readable_leads(t.target_claim_id, released_at(t)) if t.target_claim_id else []
         what = "closed without evidence: no agent may read the page it needs, and nobody read it; the claim keeps its computed status"
     elif t.kind == "fill_gap":
         what = "closed as tried: no agent may read the pages it needs; gap_waves offers the window again after its retry period"
     else:
-        what = "closed as not sourceable: no agent may read the pages it needs, and nobody read them; its story's open candidates are rejected"
+        what = "closed as not sourceable: no agent may read the pages it needs, and nobody read them; the story's candidates the agent had are rejected"
         key = (t.payload or {}).get("cluster_key")
         if key:
             from ingest.models import Candidate
 
-            mark["candidates"] = (Candidate.objects.filter(cluster_key=key, status__in=["queued", "claimed"], created_at__lte=now)
+            # A candidate that joined the story while the task was parked was offered to no agent: it stays open, and
+            # `process` may make a new task from it.
+            mark["candidates"] = (Candidate.objects.filter(cluster_key=key, status__in=["queued", "claimed"], created_at__lte=released_at(t))
                                   .update(status="rejected", decided_by=ACTOR, decided_at=now))
     _note(t, f"settled after {days} days parked (needs {needs.get('kind')} since {mark['parked_at'][:16]}): {what}. "
              "Requeue it from the console to undo.")
@@ -202,6 +216,19 @@ def settle(t: AgentTask, now, days: int, run: int | None = None) -> str | None:
     t.result = {**(t.result if isinstance(t.result, dict) else {}), "settled": mark}
     t.save(update_fields=["status", "completed_at", "claimed_by", "lease_until", "result", "error"])
     return f"{t.kind}.{outcome}"
+
+
+def reopen(t: AgentTask) -> None:
+    """A requeue takes a settled task back (work.queue.requeue, in its transaction; the caller saves `t`): its
+    settlement mark goes, and a write_event's candidates that this job rejected are open again."""
+    if not isinstance(t.result, dict) or "settled" not in t.result:
+        return
+    t.result = {k: v for k, v in t.result.items() if k != "settled"} or None
+    key = (t.payload or {}).get("cluster_key")
+    if t.kind == "write_event" and key:
+        from ingest.models import Candidate
+
+        Candidate.objects.filter(cluster_key=key, status="rejected", decided_by=ACTOR).update(status="queued", decided_by="", decided_at=None)
 
 
 def run(*, now=None, days: int | None = None, limit: int | None = None, dry_run: bool = False, run_id: int | None = None) -> dict:

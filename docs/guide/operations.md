@@ -265,7 +265,8 @@ The public page is the web process's `/` ([ADR 0024](../adr/0024-the-app-serves-
 once a minute, so `heroku run python manage.py publish` (or `publish --rollback <version>`) is live within a minute.
 It is sent gzip to any client whose `Accept-Encoding` allows it (5.6 MB becomes 1.5 MB), compressed once per release in
 each worker, with its own ETag per encoding (`"<version>"`, `"<version>-gzip"`), `Vary: Accept-Encoding` and
-`Content-Length`; `/outlines.js` likewise. From the same release the web process serves an entry page per event and
+`Content-Length`; `/outlines.js` likewise. The entry pages', the about page's, the sitemap's and the feed's ETags also
+carry a hash of the code and templates that make them (`infra/site.py` `BUILD_TAG`), so a deploy renews them. From the same release the web process serves an entry page per event and
 branch (`/e/<slug>`, `/b/<slug>`), `/about`, `/sitemap.xml` and `/feed.xml` ([Publishing](publishing.md#entry-pages-the-sitemap-and-the-feed),
 [ADR 0058](../adr/0058-entry-pages-and-compression.md)); the admin, the console and the API are never compressed.
 `/robots.txt` on `manyages.com` disallows `/admin/`, `/ops/` and `/api/` and names the sitemap; on a host in

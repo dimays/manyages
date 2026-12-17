@@ -666,7 +666,8 @@ and no id is named; the rules are pure functions between `// <reader>` and `// <
 address names (or the welcome, or a closed panel, from `history.state`). Under the entry's title, "Copy link"
 (on a touch screen with `navigator.share`, "Share link") copies the link, falling back to `execCommand("copy")`.
 "Permanent page" shows only when the page is served over http(s) and a HEAD request for that kind of page (`probePerma`,
-once per kind per visit) answers 200 with HTML: from a file or a static server it stays hidden.
+once per kind per visit, and again at the next entry after a 503 or a 404 that names a release) answers 200 with HTML:
+from a file or a static server it stays hidden.
 
 For screen readers, the canvas is `role="application"` with its keys described; what it selects is announced once,
 350 ms after the keys stop, in the one polite live region (`#sr`; the panel is not live). The search is a combobox

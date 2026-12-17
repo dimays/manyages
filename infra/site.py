@@ -27,6 +27,7 @@ import logging
 import threading
 import time
 from collections import OrderedDict
+from pathlib import Path
 
 from django.conf import settings
 from django.http import Http404, HttpResponse, HttpResponseNotModified, HttpResponsePermanentRedirect
@@ -43,6 +44,11 @@ PAGE_MAX_AGE = 300  # browsers and a CDN may keep the page (and the entry pages,
 ASSET_MAX_AGE = 86400  # images, outlines.js and the brand files change only with a deploy
 GZIP_LEVEL = 9  # once per release and process, so the smallest output is worth the second it takes on the page
 GZIP_MIN_BYTES = 1024  # smaller bodies aren't worth a Content-Encoding
+# What the entry pages, the about page, the sitemap and the feed are made with, besides the release: it goes into their
+# ETags, so a deploy that changes a template or this code isn't answered 304 until the next publish.
+_HERE = Path(__file__).resolve().parent
+BUILD_TAG = hashlib.sha256(b"".join(p.read_bytes() for p in [
+    _HERE / "site.py", _HERE / "pages.py", _HERE / "feeds.py", *sorted((_HERE / "templates" / "infra").glob("*.html"))])).hexdigest()[:8]
 RENDERED_KEEP = 400  # entry pages kept rendered per process (each about 10–40 KB, and its gzip)
 # The brand files served at the root, with the type each is sent as (mimetypes doesn't know .webmanifest, and
 # guesses image/vnd.microsoft.icon for .ico, which some browsers ignore). Nothing else in site/brand/ is served.
@@ -284,7 +290,7 @@ def _release_file_view(request, name: str, make, content_type: str):
     except Exception:  # noqa: BLE001 — a store hiccup: try again later, keep nothing
         log.warning("the %s of %s could not be made", name, ix.version, exc_info=True)
         return _try_later()
-    return respond(request, body, etag=f"{ix.version}-{name}", content_type=content_type, release=ix.version)
+    return respond(request, body, etag=f"{ix.version}-{BUILD_TAG}-{name}", content_type=content_type, release=ix.version)
 
 
 def _missing(request, rel, heading: str, message: str):
@@ -311,7 +317,7 @@ def _entry(request, slug: str, kind: str):
         return render_to_string("infra/entry.html", ctx).encode()
 
     body = rel.cached(f"{ix.version}:{kind}:{slug}", make)
-    return respond(request, body, etag=f"{ix.version}-{kind[0]}", content_type="text/html; charset=utf-8", release=ix.version)
+    return respond(request, body, etag=f"{ix.version}-{BUILD_TAG}-{kind[0]}", content_type="text/html; charset=utf-8", release=ix.version)
 
 
 SLUG = r"[^/]{1,200}"  # anything one segment long, so a mistyped link still gets the helpful 404 below
@@ -338,8 +344,8 @@ def about(request):
         return render_to_string("infra/about.html", ctx).encode()
 
     if rel is None or ix is None:
-        return respond(request, _Body(make()), etag="about-unpublished", content_type="text/html; charset=utf-8")
-    return respond(request, rel.extra(f"about:{ix.version}", make), etag=f"{ix.version}-about", content_type="text/html; charset=utf-8",
+        return respond(request, _Body(make()), etag=f"{BUILD_TAG}-about-unpublished", content_type="text/html; charset=utf-8")
+    return respond(request, rel.extra(f"about:{ix.version}", make), etag=f"{ix.version}-{BUILD_TAG}-about", content_type="text/html; charset=utf-8",
                    release=ix.version)
 
 

@@ -66,6 +66,8 @@ class OutcomeTests(SettleBase):
 
     def test_a_write_event_closes_as_not_sourceable_and_its_story_is_not_queued_again(self):
         cands = [Candidate.objects.create(title=f"story {i}", cluster_key="k-story", status=s, created_by="job:test") for i, s in enumerate(["claimed", "queued"])]
+        Candidate.objects.filter(cluster_key="k-story").update(created_at=timezone.now() - timedelta(days=9))
+        late = Candidate.objects.create(title="joined while it was parked", cluster_key="k-story", status="queued", created_by="job:test")
         other = Candidate.objects.create(title="another story", cluster_key="k-other", status="queued", created_by="job:test")
         t = self.park("write_event", payload={"cluster_key": "k-story", "suggested": {"title_hint": "A story"}})
         settle.run()
@@ -75,11 +77,16 @@ class OutcomeTests(SettleBase):
         self.assertEqual({c.status for c in Candidate.objects.filter(pk__in=[c.pk for c in cands])}, {"rejected"})
         self.assertEqual(Candidate.objects.get(pk=cands[0].pk).decided_by, "job:settle_parked")
         self.assertEqual(Candidate.objects.get(pk=other.pk).status, "queued")
+        self.assertEqual(Candidate.objects.get(pk=late.pk).status, "queued", "no agent was offered it: still open")
         from ingest.process import sync_task_states
 
         c = Counter()
         sync_task_states(c)
         self.assertEqual(c["candidates_requeued"], 0, "a cancelled task's candidates are not put back")
+        queue.requeue([t.pk], by="human:op", reason="undo")
+        self.assertEqual({(c.status, c.decided_by, c.decided_at) for c in Candidate.objects.filter(pk__in=[c.pk for c in cands])}, {("queued", "", None)},
+                         "the undo opens what the job rejected")
+        self.assertNotIn("settled", self.fresh(t).result or {})
 
     def test_a_requeue_undoes_it(self):
         t = self.park()
@@ -89,6 +96,18 @@ class OutcomeTests(SettleBase):
         t = self.fresh(t)
         self.assertEqual(t.status, "queued")
         self.assertNotIn("needs", t.payload)
+
+    def test_a_settled_gap_is_a_release_in_its_rounds_record_not_a_failure(self):
+        from work import rounds
+        from work.models import Round
+
+        r = Round.objects.create(started_at=timezone.now() - timedelta(days=8), status="published", trigger="manual", started_by="agent:lead")
+        settled, failed = self.park("fill_gap", reason="https://www.un.org/x: browser_only"), self.needs_task("fill_gap", reason="https://www.un.org/y: browser_only")
+        AgentTask.objects.filter(pk__in=[settled.pk, failed.pk]).update(round=r)
+        AgentTask.objects.filter(pk=failed.pk).update(status="failed", completed_at=timezone.now())
+        settle.run()
+        row = rounds.progress(r)["fill_gap"]
+        self.assertEqual((row["failed"], row["released"]), (1, 1))
 
 
 class GraceAndCapTests(SettleBase):
@@ -153,6 +172,15 @@ class OwnerDecisionTests(SettleBase):
             self.assertEqual(self.fresh(t).status, "queued")
         self.assertEqual(self.fresh(held).status, "claimed")
 
+    def test_a_task_brought_back_from_the_backlog_gets_a_new_grace_period(self):
+        t = self.park(days_ago=30)
+        self.ok(self.decide("defer", f"task-{t.pk}"))
+        self.ok(self.decide("restore", f"task-{t.pk}"))
+        self.assertEqual(settle.run()["counts"]["settled"], 0)
+        self.assertEqual(self.fresh(t).status, "queued")
+        later = timezone.now() + timedelta(days=settle.after_days(), minutes=1)
+        self.assertEqual(settle.run(now=later)["settled"], [t.pk])
+
     def test_drafts_and_needs_owner_claims(self):
         self.to_review("un-charter")
         owner = self.park(needs="owner", reason="which source is right?")
@@ -201,6 +229,19 @@ class NoRecreationTests(SettleBase):
             stats = sweep.queue_tasks(date.today())
         self.assertFalse(stats.get("held_settled"))
         self.assertTrue(AgentTask.objects.filter(kind="verify_claim", dedupe_key=f"claim:{claim.pk}", status="queued").exists(), "a new lead: offered again")
+
+    def test_a_lead_suggested_while_it_was_parked_is_offered_after_it_settles(self):
+        claim = Claim.objects.get(entry__slug="an-caesar-assassinated", field="as_written", key="")
+        self.stale(claim)
+        t = self.swept_task(claim)
+        SuggestedSource.objects.create(claim=claim, url=READABLE, title="Ides of March", adapter="loc", created_by="job:second_source")
+        with mock.patch("agentapi.policy.decide", side_effect=lambda u: {"may_fetch": u == READABLE or "wikipedia.org" in u}):
+            settle.run()
+            self.assertEqual(self.fresh(t).status, "cancelled")
+            self.assertNotIn(READABLE, self.fresh(t).result["settled"]["readable"])
+            stats = sweep.queue_tasks(date.today())
+        self.assertFalse(stats.get("held_settled"))
+        self.assertTrue(AgentTask.objects.filter(kind="verify_claim", dedupe_key=f"claim:{claim.pk}", status="queued").exists())
 
     def test_a_different_reason_or_the_retry_period_offers_it_again(self):
         claim = Claim.objects.get(entry__slug="an-caesar-assassinated", field="as_written", key="")

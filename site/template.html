@@ -1127,7 +1127,7 @@ function record(ev, how) {
   const id = linkId(ev), now = performance.now();
   if (ev && ev.kind === "pos" && how !== "pick") return; // a moment between events keeps the address it had
   const act = historyWrite(hist, id, how, now);
-  if (how === "step") hist.stepT = now;
+  hist.stepT = how === "step" ? now : -1e9; // a step after anything else starts a burst of its own
   if (act === "none") { if (how === "history") hist.id = id; return; }
   const url = id ? "#" + encodeURIComponent(id) : location.pathname + location.search;
   try { history[act === "push" ? "pushState" : "replaceState"](id ? null : { closed: true }, "", url); hist.id = id; } catch (_) { /* a sandboxed frame */ }
@@ -1162,6 +1162,7 @@ function toggleGuide() {
   if (!selected && !panel.classList.contains("closed")) { setPanel(false); return; }
   if (selected) select(null);
   welcome = true; setPanel(true); renderPanel();
+  try { history.replaceState(null, "", location.href); } catch (_) {} // Back to here shows the guide, not a closed panel
 }
 function ensureVisible(ev, center) {
   anchor = null;
@@ -2111,7 +2112,9 @@ function probePerma(ev) {
   const kind = permaKind(ev);
   if (permaOk[kind] !== null || !/^https?:$/.test(location.protocol) || !window.fetch) return;
   permaOk[kind] = fetch(permaPath(kind, permaId(ev)), { method: "HEAD", credentials: "omit" })
-    .then((r) => r.ok && /html/.test(r.headers.get("content-type") || ""), () => false)
+    // A server that has such pages but not this one yet (its 404 names its release, just after a publish), or can't read
+    // them just now (503), is asked again at the next entry.
+    .then((r) => (r.status === 503 || (r.status === 404 && r.headers.get("x-release")) ? null : r.ok && /html/.test(r.headers.get("content-type") || "")), () => false)
     .then((ok) => {
       permaOk[kind] = ok;
       const row = panel.querySelector(".actions"), cur = selected;

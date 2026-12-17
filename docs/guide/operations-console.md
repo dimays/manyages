@@ -471,6 +471,7 @@ line under the tabs says "N items settle by themselves within D days" (`work.set
 the claim and task items the daily `settle_parked` job closes, writing nothing, when nobody decides them within
 `SETTLE_PARKED_AFTER_DAYS`. It is hidden when nothing would settle or the job is off. Drafts, rewrite edits,
 pictures and the backlog never settle; a settled task leaves the page and a requeue from Work brings it back.
+A task restored from the backlog gets a new grace period.
 
 A deferred item leaves the count, the badge, `/healthz`'s queue counts and every agent's queue, and never comes
 back by itself. The **Backlog** tab lists the deferred items, oldest deferral first, each with who deferred it,

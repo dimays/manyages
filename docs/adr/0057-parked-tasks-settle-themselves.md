@@ -56,7 +56,14 @@ that moment), and the last run's summary in `JobState` `settle_parked`. The cand
 through `revising("job:settle_parked", …)`.
 
 **Undo.** A requeue from the console (Work → kind, tab Cancelled or Failed) takes a settled task back, like any
-cancelled or failed task: the need is cleared and the agents are offered it.
+cancelled or failed task: the need is cleared and the agents are offered it, the settlement's mark goes, and a
+`write_event`'s candidates that the job rejected are open again (`settle.reopen`).
+
+**What arrived while the task was parked** was offered to no agent, so settling doesn't count it as tried. A source
+suggested for the claim since the release isn't in `result["settled"]["readable"]`, so the next sweep queues the claim
+again with it; a candidate that joined the story since stays open, and `process` may make a new task from it. A task
+the owner brings back from the backlog gets a new grace period (`needs.restored_at`). In its round's record a settled
+task counts as released, which is what its agent did, not as failed.
 
 **No next-day task for the same claim.** `work.settle.held_back` tells the sweep (`evidence/sweep.py` `queue_tasks`)
 and `second_source` to skip a claim whose last `verify_claim` task this job settled fewer than `RETRY_DAYS` (60) ago,

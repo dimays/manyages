@@ -40,7 +40,8 @@ as before.
 Served over http(s) the link is the page's own address with `#<id>`; from a file it is the canonical site's.
 "Permanent page" links to `/e/<id>` or `/b/<branch>`, and shows only when the page is served over http(s) **and** the
 server answers a HEAD request for that kind of page with an HTML 200. The page asks once per kind per visit, the
-first time a panel needs it, and keeps the answer.
+first time a panel needs it, and keeps the answer; a 503, or a 404 that names a release (an entry one process doesn't
+have yet, just after a publish), is no answer, and the next entry asks again.
 
 **Accessibility.** Controls are at least 40 px each way on coarse pointers. What the canvas selects is announced once,
 after the keys pause, in one polite live region; the panel is no longer a live region, so nothing is read twice. The

@@ -212,6 +212,8 @@ class EntryPageTests(Base):
         self.assertEqual(render.call_count, 1)
         self.assertEqual(gzip.decompress(a.content), b.content)
         self.assertEqual(self.client.get("/e/un-charter", HTTP_IF_NONE_MATCH=a["ETag"]).status_code, 304)
+        with mock.patch.object(site, "BUILD_TAG", "another"):  # a deploy changed a template: the same release's pages are new
+            self.assertEqual(self.client.get("/e/un-charter", HTTP_IF_NONE_MATCH=a["ETag"]).status_code, 200)
 
     def test_nothing_published(self):
         site.reset()

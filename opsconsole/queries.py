@@ -606,7 +606,7 @@ def queue(now, *, archived: set[str] | None = None) -> list[dict]:
         stuck=Count("id", filter=Q(status="claimed", lease_until__lt=now) & ~Q(claimed_by__startswith="human:")),
         done_today=Count("id", filter=Q(status="done", completed_at__gte=mid)),
         done_7d=Count("id", filter=Q(status="done", completed_at__gte=now - timedelta(days=7))),
-        failed_today=Count("id", filter=Q(status="failed", completed_at__gte=mid)),
+        failed_today=Count("id", filter=Q(status="failed", completed_at__gte=mid) & ~Q(result__has_key="settled")),  # settle_parked's aren't failures
         failed=Count("id", filter=Q(status="failed")),
         oldest_waiting=Min("created_at", filter=waiting_q),
         # Evidence packs (ingest/prefetch.py, ADR 0036): waiting tasks with a pack, and with ≥ 1 non-Wikipedia page stored.

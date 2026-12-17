@@ -79,6 +79,7 @@ A draft, a rewrite edit and an item in the backlog wait until you decide. The pi
 
 > **NOTE:** An item in the backlog is not in the count, in the health check or in the queue of an agent. It never
 > comes back by itself. The job `settle_parked` never closes it.
+> When you bring an item back, its 7 days start again.
 
 ## Leave the queue to the job
 
