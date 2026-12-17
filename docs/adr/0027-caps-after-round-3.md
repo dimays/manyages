@@ -1,6 +1,6 @@
 # 0027 — Caps after round 3: more history gaps, fewer routine news stories
 
-**Status:** accepted (November 2026); amends [0022](0022-ingestion-tuning.md); amends [0026](0026-content-waves.md)
+**Status:** accepted (November 2026); amends [0022](0022-ingestion-tuning.md); amends [0026](0026-content-waves.md); amended by [0056](0056-gap-engine-restarted.md)
 
 ## Context
 

@@ -22,11 +22,13 @@ pointers in a task's payload come later, from `governance/pointers.py`, the `gap
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
+from math import ceil
 from statistics import median
 from urllib.parse import unquote
 
 from django.conf import settings
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from ingest.prefetch import PAYLOAD_KEYS as PREFETCH_KEYS
@@ -61,7 +63,13 @@ DEFAULTS = {
     "min_peer_median": 3,        # … when that median is at least this
     "min_peers": 3,              # peers: other branches of the region alive in the window; fewer → every branch alive in it
     "max_open_per_branch": 1,    # one open fill_gap per branch: an agent sees its neighbors' work, and the cap spreads
-    "advance_below": 5,          # the active wave advances when its open tasks + held gaps drop below this
+    "advance_below": 5,          # the active wave advances when its workable open tasks + held gaps drop below this
+    "short_lived_min_events": 3,  # a branch alive for min_overlap of no window is measured in its best one, a gap under this
+    # The foundations lane (ADR 0056): this share of the daily cap goes to the best gaps of the waves older than the
+    # active one, a wave at a time in turn, claimed first (FOUNDATIONS_PRIORITY), never more open at once than this
+    # share of the fill_gap tasks agents finished a day over the last `foundations_days`. Unused share goes to the waves.
+    "foundations_share": 0.4,
+    "foundations_days": 7,
     # Days a window is left alone after a task on it ends, by how it ended.
     "retry_after_days": {"nothing_notable": 180, "written": 60, "failed": 30, "cancelled": 0},
     "completeness_need": True,   # a graded branch's need (1 − quiz score / 100) is a part of its importance (ADR 0051)
@@ -168,6 +176,7 @@ class Gap:
     run: dict = field(default_factory=dict)  # the run of consecutive gap windows this one is in
     importance: float = 0.0
     misses: list = field(default_factory=list)  # the completeness quiz's missed items dated in the window (ADR 0051)
+    short: bool = False  # a short-lived branch, measured only in the window holding most of its life (ADR 0056)
 
     @property
     def key(self) -> str:
@@ -239,35 +248,64 @@ def importance(M: dict) -> dict[str, dict]:
     return out
 
 
+def _overlap(start: float, end: float, ws: float, we: float) -> float:
+    return min(we, end) - max(ws, start)
+
+
+def _short_lived(members: dict, grids: list[list[tuple[float, float]]], now: float, min_overlap: float) -> dict[str, tuple[int, int]]:
+    """slug → (wave index, window index) for each branch alive for `min_overlap` of no window of any wave (a short-lived
+    branch: the Qin dynasty's 15 years in a 100-year window): the one window holding most of its life. Ties: the larger
+    share of the window, then the more recent wave, then the earlier window. A branch whose life misses every wave
+    (it ended before the oldest one began) has none."""
+    out = {}
+    for s, m in members.items():
+        start, end = m["start"], (m["end"] if m["end"] is not None else now)
+        fits = [(_overlap(start, end, ws, we), ws, we, wi, i) for wi, wins in enumerate(grids) for i, (ws, we) in enumerate(wins)]
+        if any(ov >= min_overlap * (we - ws) for ov, ws, we, _, _ in fits):
+            continue
+        best = max(((ov, ov / (we - ws), -wi, -ws, (wi, i)) for ov, ws, we, wi, i in fits if ov > 0), default=None)
+        if best is not None:
+            out[s] = best[-1]
+    return out
+
+
 def detect(today: date, M: dict | None = None, context: dict | None = None) -> tuple[list[Gap], dict]:
-    """Every gap in every wave, and coverage per wave: {wave: {"pairs", "covered", "empty", "sparse", "branches"}}."""
+    """Every gap in every wave, and coverage per wave: {wave: {"pairs", "covered", "empty", "sparse", "branches"}}.
+    `context["measured"]` gets slug → {(wave index, ws, we)}: every window each branch is measured in."""
     R = rules()
     ctx = context if context is not None else {}
     if M is None:
         M = gm.compute(today, context=ctx)
     now = gm.now_year(today)
     live = {s: m for s, m in M.items() if m["region"] not in R["exempt_regions"]}
-    gaps, coverage = [], {}
+    gaps, coverage, measured = [], {}, defaultdict(set)
+    grids, short = {}, {}
+    for wide in (False, True):
+        members = {s: m for s, m in live.items() if (m["region"] in R["wide_regions"]) == wide}
+        grids[wide] = [windows(wave, today, wide=wide) for wave in waves()]
+        short.update(_short_lived(members, grids[wide], now, R["min_overlap"]))
     for wi, wave in enumerate(waves()):
         cov = Counter()
         branches_seen = set()
         for wide in (False, True):
             members = {s: m for s, m in live.items() if (m["region"] in R["wide_regions"]) == wide}
-            wins = windows(wave, today, wide=wide)
+            wins = grids[wide][wi]
             counts = {}  # (slug, i) → events in window i, for branches alive in it
             for s, m in members.items():
                 start, end = m["start"], (m["end"] if m["end"] is not None else now)
                 rows = m["_event_rows"]
                 for i, (ws, we) in enumerate(wins):
-                    if min(we, end) - max(ws, start) < R["min_overlap"] * (we - ws):
+                    if _overlap(start, end, ws, we) < R["min_overlap"] * (we - ws) and short.get(s) != (wi, i):
                         continue
                     counts[(s, i)] = sum(1 for e in rows if in_window(e, ws, we))
-            alive = defaultdict(list)  # window → [(slug, count)]
+            alive = defaultdict(list)  # window → [(slug, count)]: the peers; a short-lived branch is no one's peer
             for (s, i), n in counts.items():
-                alive[i].append((s, n))
+                if s not in short:
+                    alive[i].append((s, n))
             found = defaultdict(list)  # slug → [gap]
             for (s, i), n in sorted(counts.items(), key=lambda kv: (kv[0][0], kv[0][1])):
                 ws, we = wins[i]
+                measured[s].add((wi, ws, we))
                 region = members[s]["region"]
                 same = [c for t, c in alive[i] if t != s and members[t]["region"] == region]
                 group = f"{region} / {label(ws, we)}"
@@ -282,10 +320,12 @@ def detect(today: date, M: dict | None = None, context: dict | None = None) -> t
                     kind = "empty"
                 elif med is not None and med >= R["min_peer_median"] and n < R["density_floor"] * med:
                     kind = "sparse"
+                elif s in short and n < R["short_lived_min_events"]:
+                    kind = "sparse"  # its whole life is in this window: fewer events than a beginning, a middle and an end
                 else:
                     continue
                 cov[kind] += 1
-                found[s].append(Gap(s, wi, ws, we, kind, n, round(med, 2) if med is not None else None, group))
+                found[s].append(Gap(s, wi, ws, we, kind, n, round(med, 2) if med is not None else None, group, short=s in short))
             win_i = {w: i for i, w in enumerate(wins)}
             for s, gs in found.items():
                 runs, cur = [], [gs[0]]
@@ -310,6 +350,8 @@ def detect(today: date, M: dict | None = None, context: dict | None = None) -> t
         g.misses = in_window_items(missed.get(g.branch, []), g.ws, g.we)
     ctx["importance"] = imp
     ctx["metrics"] = M
+    ctx["measured"] = dict(measured)
+    ctx["short_lived"] = sorted(short)
     return gaps, coverage
 
 
@@ -332,10 +374,35 @@ def order(gaps: list[Gap]) -> list[Gap]:
     return sorted(gaps, key=lambda g: (g.wave, -g.importance, -round(sum(i["weight"] for i in g.misses), 3), -g.run_years, -g.ws, g.branch))
 
 
-def priority(g: Gap) -> int:
-    """10–69 for six waves: a band of ten per wave (W1 60–69 … W6 10–19), plus importance within it. Ties are broken
-    by creation order, which follows `order()`."""
-    return max(0, 60 - 10 * g.wave) + min(9, int(g.importance * 10))
+FOUNDATIONS_PRIORITY = 69  # the top step of W1's band, kept for the foundations lane: the waves' own tasks stop at 68
+
+
+def priority(g: Gap, active: int | None = None) -> int:
+    """10–69 for six waves: a band of ten per wave (W1 60–68 … W6 10–18), plus importance within it (0–8); tasks with
+    the same priority are claimed oldest first, and the job creates them in `order()`. A gap in a wave older than the
+    `active` one is the foundations lane's: FOUNDATIONS_PRIORITY, above every wave's band, so it is claimed first."""
+    if active is not None and g.wave > active:
+        return FOUNDATIONS_PRIORITY
+    return max(0, 60 - 10 * g.wave) + min(8, int(g.importance * 10))
+
+
+def lane(g: Gap, active: int) -> str:
+    return "foundations" if g.wave > active else "waves"
+
+
+def prominence(imp: dict) -> float:
+    """A branch's importance without its event count: the mean of its link degree's rank, its pageviews' rank (when
+    known) and its completeness need (when graded). The foundations lane wants branches that matter and say little."""
+    parts = [imp["degree_rank"]] + ([imp["pageviews_rank"]] if imp.get("pageviews_rank") is not None else []) + ([imp["need"]] if imp.get("need") is not None else [])
+    return sum(parts) / len(parts)
+
+
+def foundations_order(gaps: list[Gap], imp: dict) -> list[Gap]:
+    """The foundations lane's order within a wave: a short-lived branch's one window first (its whole life told in fewer
+    than three events: the Qin dynasty, the Akkadian Empire), then prominence less half the event count's rank (an
+    important branch with few events), empty before sparse, the quiz items missed, the length of the silence, the window."""
+    return sorted(gaps, key=lambda g: (not g.short, -round(prominence(imp[g.branch]) - imp[g.branch]["events_rank"] / 2, 3), g.kind != "empty",
+                                      -round(sum(i["weight"] for i in g.misses), 3), -g.run_years, g.ws, g.branch))
 
 
 # ── payloads ──
@@ -386,7 +453,7 @@ def article_title(refs: dict, name: str) -> str:
     return name
 
 
-def payload(g: Gap, M: dict, ctx: dict, refs: dict, imp: dict) -> dict:
+def payload(g: Gap, M: dict, ctx: dict, refs: dict, imp: dict, active: int | None = None) -> dict:
     m = M[g.branch]
     b = ctx["branches"][g.branch]
     wave = waves()[g.wave]
@@ -401,7 +468,9 @@ def payload(g: Gap, M: dict, ctx: dict, refs: dict, imp: dict) -> dict:
         "wave": {"name": wave["name"], "from": wave["start"], "to": wave_end(wave, ctx["today"]), "window_years": _num(g.we - g.ws), "wide": wide},
         "window": {"from": _num(g.ws), "to": _num(g.we), "label": label(g.ws, g.we),
                    "note": "From the first year up to, not including, the second; y must fall inside (or a span overlap it)."},
-        "gap": {"kind": g.kind, "events_in_window": g.count, "peer_median": g.peer_median, "peers": g.peer_group, "run": g.run},
+        "gap": {"kind": g.kind, "events_in_window": g.count, "peer_median": g.peer_median, "peers": g.peer_group, "run": g.run,
+                **({"short_lived": True, "note": "The branch's whole life is shorter than half a window: this is the window holding most of it."} if g.short else {})},
+        "lane": lane(g, active) if active is not None else "waves",
         "branch": {
             "id": b.slug, "name": b.name, "text": b.text, "start": _num(b.start), "end": _num(b.end) if b.end is not None else None,
             "start_when": b.start_when, "end_when": b.end_when or "", "region": {"slug": b.region.slug, "name": b.region.name},
@@ -413,7 +482,8 @@ def payload(g: Gap, M: dict, ctx: dict, refs: dict, imp: dict) -> dict:
         "before": [_brief(e) for e in before],
         "after": [_brief(e) for e in after],
         "in_window": [_brief(e) for e in inside][:10],
-        "priority_parts": {"wave": wave["name"], "band": max(0, 60 - 10 * g.wave), "importance": imp[g.branch], "run_years": g.run_years},
+        "priority_parts": {"wave": wave["name"], "band": max(0, 60 - 10 * g.wave), "importance": imp[g.branch], "run_years": g.run_years,
+                           **({"foundations": FOUNDATIONS_PRIORITY} if active is not None and g.wave > active else {})},
         **({"quiz_misses": [_quiz_item(i) for i in g.misses[:8]]} if g.misses else {}),
         "instructions": ("Skill: .claude/skills/fill-gaps. Write 1–3 events for this branch in this window, in SCHEMA style, each citing pages "
                          "you actually read (at least one not Wikipedia), or report that nothing notable is sourceable. `pointers` (added "
@@ -428,6 +498,27 @@ def _quiz_item(i: dict) -> dict:
 
 # ── queueing ──
 
+def parked_q() -> Q:
+    """A task waiting for a person (`payload["needs"]`: ADR 0046). No agent is offered it, so the caps don't count it
+    (ADR 0056); its window stays suppressed, so no duplicate is queued while the owner decides."""
+    return Q(status="queued") & Q(payload__has_key="needs")
+
+
+def workable_q() -> Q:
+    """Open and workable: queued or claimed, and not parked. What `max_open_per_branch` and a wave's outstanding count
+    (both jobs that queue fill_gap: this one and completeness/rewrites.py)."""
+    return Q(status__in=OPEN) & ~Q(payload__has_key="needs")
+
+
+def is_parked(t: AgentTask) -> bool:
+    return t.status == "queued" and "needs" in (t.payload or {})
+
+
+def open_by_branch() -> Counter:
+    """branch slug → its workable open fill_gap tasks."""
+    return Counter((p or {}).get("branch", {}).get("id") for p in AgentTask.objects.filter(workable_q(), kind=KIND).values_list("payload", flat=True))
+
+
 def _outcome(t: AgentTask) -> str:
     if t.status == "done":
         return "nothing_notable" if (t.result or {}).get("decision") == "nothing_notable" else "written"
@@ -435,20 +526,35 @@ def _outcome(t: AgentTask) -> str:
 
 
 def suppressed(t: AgentTask | None, now: datetime) -> str:
-    """Why a window's last task keeps it from being queued again: "open", "recent_<outcome>", or ""."""
+    """Why a window's last task keeps it from being queued again: "open", "parked" (open, waiting for a person),
+    "recent_<outcome>", or ""."""
     if t is None:
         return ""
     if t.status in OPEN:
-        return "open"
+        return "parked" if is_parked(t) else "open"
     days = rules()["retry_after_days"].get(_outcome(t), 0)
     if days and t.completed_at and t.completed_at + timedelta(days=days) > now:
         return f"recent_{_outcome(t)}"
     return ""
 
 
+def foundations_limit(now: datetime, per_day: int) -> dict:
+    """The foundations lane's limits for a run: `quota`, new tasks a day (⌊share × per_day⌋), and `open`, workable
+    foundations tasks at once: ⌈share × the fill_gap tasks finished a day over the last `foundations_days`⌉, at least 1,
+    at most the quota. Its tasks are claimed first, so this keeps the lane to its share of what agents actually do."""
+    R = rules()
+    share = max(0.0, min(1.0, float(R["foundations_share"])))
+    quota = int(share * per_day)
+    days = max(1, int(R["foundations_days"]))
+    done = AgentTask.objects.filter(kind=KIND, status="done", completed_at__gte=now - timedelta(days=days), completed_at__lte=now).count()
+    per = done / days
+    return {"share": share, "quota": quota, "throughput": round(per, 2), "open": min(quota, max(1, ceil(share * per))) if quota else 0}
+
+
 def run(*, now: datetime | None = None, per_day: int | None = None, dry_run: bool = False) -> dict:
-    """The gap_waves job: detect, queue fill_gap tasks under the caps, cancel tasks whose window filled, advance the
-    active wave when it is nearly done. → a summary (also kept in JobState "gap_waves" for the digest)."""
+    """The gap_waves job: detect, queue fill_gap tasks under the caps (the foundations lane first, then the active wave
+    and those before it), cancel tasks whose window filled, advance the active wave when it is nearly done. → a summary
+    (also kept in JobState "gap_waves" for the digest)."""
     now = now or timezone.now()
     today = timezone.localtime(now).date()
     per_day = settings.FILL_GAP_TASKS_PER_DAY if per_day is None else per_day
@@ -470,33 +576,69 @@ def run(*, now: datetime | None = None, per_day: int | None = None, dry_run: boo
         last = {}
         for t in AgentTask.objects.filter(kind=KIND, dedupe_key__in=keys).order_by("created_at", "id"):
             last[t.dedupe_key] = t
-        open_by_branch = Counter(p.get("branch", {}).get("id") for p in AgentTask.objects.filter(kind=KIND, status__in=OPEN).values_list("payload", flat=True))
+        by_branch = open_by_branch()
         midnight = timezone.localtime(now).replace(hour=0, minute=0, second=0, microsecond=0)
-        room = max(0, per_day - AgentTask.objects.filter(kind=KIND, created_by=ACTOR, created_at__gte=midnight).count())
+        today_qs = AgentTask.objects.filter(kind=KIND, created_by=ACTOR, created_at__gte=midnight)
+        room = max(0, per_day - today_qs.count())
+        F = foundations_limit(now, per_day)
+        f_room_today = max(0, F["quota"] - today_qs.filter(payload__lane="foundations").count())
         R = rules()
         advanced = []
+
+        def queue(g, ai, wname, tag):
+            nonlocal room
+            p = payload(g, M, ctx, refs[g.branch], imp, ai)
+            pr = priority(g, ai)
+            task, _ = enqueue(KIND, created_by=ACTOR, dedupe_key=g.key, priority=pr, payload=p, target_entry=ctx["branches"][g.branch].entry_ptr)
+            last[g.key] = task
+            by_branch[g.branch] += 1
+            room -= 1
+            wc[f"{wname}.queued"] += 1
+            plan.append({"task": task.pk, "branch": g.branch, "window": label(g.ws, g.we), "wave": wname, "kind": g.kind, "priority": pr, "lane": tag})
+
         while True:
             ai = active_index()
-            held_active = 0
-            wc = Counter()  # this pass's per-wave counts (a pass after an advance sees the earlier pass's tasks as open)
-            for g in order([g for g in gaps if g.wave <= ai]):
+            wc = Counter()  # this pass's counts (a pass after an advance sees the earlier pass's tasks as open)
+            fresh = []
+            for g in gaps:
                 t = last.get(g.key)
                 why = suppressed(t, now)
                 wname = names[g.wave]
-                if why == "open":
-                    wc[f"{wname}.open"] += 1
+                if why in ("open", "parked"):
+                    wc[f"{wname}.{why}"] += 1
                     if t.status == "queued" and not dry_run:
-                        p = payload(g, M, ctx, refs[g.branch], imp)
+                        p = payload(g, M, ctx, refs[g.branch], imp, ai)
                         keep = {k: t.payload[k] for k in ("pointers", *PREFETCH_KEYS, *QUEUE_KEYS) if k in (t.payload or {})}
-                        if {**p, **keep} != t.payload or t.priority != priority(g):
-                            t.payload, t.priority = {**p, **keep}, priority(g)
+                        if {**p, **keep} != t.payload or t.priority != priority(g, ai):
+                            t.payload, t.priority = {**p, **keep}, priority(g, ai)
                             t.save(update_fields=["payload", "priority"])
                             counts["refreshed"] += 1
-                    continue
-                if why:
+                elif why:
                     wc[f"{wname}.{why}"] += 1
-                    continue
-                if open_by_branch[g.branch] >= R["max_open_per_branch"]:
+                else:
+                    fresh.append(g)
+            # The foundations lane: the best gaps of the older waves, one wave at a time in turn, up to its limits.
+            f_open = sum(1 for p in AgentTask.objects.filter(workable_q(), kind=KIND).values_list("payload", flat=True)
+                         if (p or {}).get("wave", {}).get("name") in names[ai + 1:])
+            f_room = min(room, f_room_today, max(0, F["open"] - f_open))
+            lanes = [foundations_order([g for g in fresh if g.wave == wi], imp) for wi in range(ai + 1, len(names))]
+            while f_room > 0 and any(lanes):
+                for lst in lanes:
+                    while lst and f_room > 0:
+                        g = lst.pop(0)
+                        if by_branch[g.branch] >= R["max_open_per_branch"]:
+                            continue
+                        queue(g, ai, names[g.wave], "foundations")
+                        f_room -= 1
+                        f_room_today -= 1
+                        f_open += 1
+                        break
+            wc["foundations.open"] = f_open
+            # The waves lane: the active wave and every wave before it, best first, with what room is left.
+            held_active = 0
+            for g in order([g for g in fresh if g.wave <= ai]):
+                wname = names[g.wave]
+                if by_branch[g.branch] >= R["max_open_per_branch"]:
                     wc[f"{wname}.held_branch"] += 1
                     held_active += g.wave == ai
                     continue
@@ -504,30 +646,29 @@ def run(*, now: datetime | None = None, per_day: int | None = None, dry_run: boo
                     wc[f"{wname}.held_cap"] += 1
                     held_active += g.wave == ai
                     continue
-                p = payload(g, M, ctx, refs[g.branch], imp)
-                task, created = enqueue(KIND, created_by=ACTOR, dedupe_key=g.key, priority=priority(g), payload=p,
-                                        target_entry=ctx["branches"][g.branch].entry_ptr)
-                last[g.key] = task
-                open_by_branch[g.branch] += 1
-                room -= 1
-                wc[f"{wname}.queued"] += 1
-                plan.append({"task": task.pk, "branch": g.branch, "window": label(g.ws, g.we), "wave": wname, "kind": g.kind, "priority": priority(g)})
-            open_active = sum(1 for t in AgentTask.objects.filter(kind=KIND, status__in=OPEN).only("payload")
-                              if (t.payload or {}).get("wave", {}).get("name") == names[ai])
+                queue(g, ai, wname, "waves")
+            open_active = sum(1 for p in AgentTask.objects.filter(workable_q(), kind=KIND).values_list("payload", flat=True)
+                              if (p or {}).get("wave", {}).get("name") == names[ai])
             outstanding = open_active + held_active
             wc[f"{names[ai]}.outstanding"] = outstanding
             if ai + 1 < len(names) and outstanding < R["advance_below"]:
-                set_active(names[ai + 1], by=ACTOR, reason=f"{names[ai]}: {outstanding} outstanding (open tasks + held gaps) < {R['advance_below']}")
+                set_active(names[ai + 1], by=ACTOR, reason=f"{names[ai]}: {outstanding} outstanding (workable open tasks + held gaps) < {R['advance_below']}")
                 advanced.append(names[ai + 1])
                 continue
             break
-        counts.update(wc)
+        counts.update({k: v for k, v in wc.items() if not k.endswith(".queued")})
+        counts.update(Counter(f"{q['wave']}.queued" for q in plan))  # every pass's, not only the last
+        counts["foundations.queued"] = sum(1 for q in plan if q["lane"] == "foundations")
         counts["queued"] = len(plan)
         found = Counter(names[g.wave] for g in gaps)
         summary = {
             "at": now.isoformat(timespec="seconds"), "version": VERSION, "active": names[active_index()], "advanced_to": advanced,
             "gaps": dict(found), "gaps_by_kind": {w: dict(Counter(g.kind for g in gaps if names[g.wave] == w)) for w in found},
             "coverage": coverage, "counts": dict(sorted(counts.items())), "per_day": per_day, "dry_run": dry_run,
+            "parked": {w: counts[f"{w}.parked"] for w in names if counts[f"{w}.parked"]},
+            "foundations": {**F, "queued": counts["foundations.queued"], "open_now": counts["foundations.open"],
+                            "by_wave": dict(Counter(q["wave"] for q in plan if q["lane"] == "foundations"))},
+            "short_lived": len(ctx["short_lived"]),
         }
         if dry_run:
             transaction.set_rollback(True)
@@ -539,21 +680,37 @@ def run(*, now: datetime | None = None, per_day: int | None = None, dry_run: boo
     return summary
 
 
+def open_by_wave() -> tuple[Counter, Counter]:
+    """(workable, parked): wave name → open fill_gap tasks of each sort."""
+    wave_of = lambda p: (p or {}).get("wave", {}).get("name")  # noqa: E731
+    workable = Counter(wave_of(p) for p in AgentTask.objects.filter(workable_q(), kind=KIND).values_list("payload", flat=True))
+    parked = Counter(wave_of(p) for p in AgentTask.objects.filter(parked_q(), kind=KIND).values_list("payload", flat=True))
+    return workable, parked
+
+
 def digest_section() -> str:
-    """The waves, for `manage.py digest`: the active wave, the last run's gaps, what was queued or held, coverage."""
+    """The waves, for `manage.py digest`: the active wave, the last run's gaps, what was queued or held, what waits for
+    a person (parked), the foundations lane, coverage."""
     st = state()
     names = [w["name"] for w in waves()]
     active = names[active_index(st)]
     last = st.state.get("last_run") or {}
     out = [f"## Content waves (active: {active})", ""]
-    open_by = Counter((p or {}).get("wave", {}).get("name") for p in AgentTask.objects.filter(kind=KIND, status__in=OPEN).values_list("payload", flat=True))
+    open_by, parked_by = open_by_wave()
     if not last:
-        out.append(f"No gap_waves run yet. Open fill_gap tasks: {sum(open_by.values())}.")
+        out.append(f"No gap_waves run yet. Open fill_gap tasks: {sum(open_by.values())} workable, {sum(parked_by.values())} waiting for a person.")
         return "\n".join(out) + "\n"
     c = last.get("counts", {})
     out.append(f"Last run {last.get('at', '?')[:16]}: queued {c.get('queued', 0)} (cap {last.get('per_day')}/day)"
                + (f"; advanced to {', '.join(last['advanced_to'])}" if last.get("advanced_to") else "") + ".")
-    out += ["", "| wave | windows covered | gaps (empty / sparse) | open | held (cap / branch) | recently tried |", "|---|---:|---:|---:|---:|---:|"]
+    f = last.get("foundations") or {}
+    if f:
+        by = ", ".join(f"{w} {n}" for w, n in sorted((f.get("by_wave") or {}).items()))
+        out.append(f"Foundations lane (older waves, claimed first): queued {f.get('queued', 0)}{' (' + by + ')' if by else ''}, "
+                   f"{f.get('open_now', 0)} open of at most {f.get('open', 0)} (share {f.get('share', 0):.0%} of {f.get('throughput', 0)} finished a day; "
+                   f"quota {f.get('quota', 0)}/day).")
+    out += ["", "| wave | windows covered | gaps (empty / sparse) | open | waiting for a person | held (cap / branch) | recently tried |",
+            "|---|---:|---:|---:|---:|---:|---:|"]
     for w in waves():
         n = w["name"]
         cov = (last.get("coverage") or {}).get(n) or {}
@@ -561,9 +718,11 @@ def digest_section() -> str:
         recent = sum(v for k, v in c.items() if k.startswith(f"{n}.recent_"))
         mark = " ◀" if n == active else ""
         out.append(f"| {n} {label(w['start'], w['end'] if w.get('end') is not None else date.today().year)}{mark} | {share} | {cov.get('empty', 0)} / {cov.get('sparse', 0)} "
-                   f"| {open_by.get(n, 0)} | {c.get(f'{n}.held_cap', 0)} / {c.get(f'{n}.held_branch', 0)} | {recent} |")
-    out.append("\nWork them with the `fill-gaps` skill; `manage.py waves status` / `waves advance` (the owner).")
+                   f"| {open_by.get(n, 0)} | {parked_by.get(n, 0)} | {c.get(f'{n}.held_cap', 0)} / {c.get(f'{n}.held_branch', 0)} | {recent} |")
+    out.append("\nWaiting for a person: released with `needs` (the console's Review page); they don't count against the caps. "
+               "Work the rest with the `fill-gaps` skill; `manage.py waves status` / `waves advance` (the owner).")
     return "\n".join(out) + "\n"
 
 
-__all__ = ["DEFAULT_WAVES", "DEFAULTS", "Gap", "detect", "digest_section", "order", "priority", "run", "set_active", "waves", "windows"]
+__all__ = ["DEFAULT_WAVES", "DEFAULTS", "FOUNDATIONS_PRIORITY", "Gap", "detect", "digest_section", "foundations_order", "order", "parked_q", "priority",
+           "run", "set_active", "waves", "windows", "workable_q"]

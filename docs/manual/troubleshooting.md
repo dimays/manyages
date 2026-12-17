@@ -31,7 +31,7 @@ procedure.
 | Symptom | Cause | Action |
 |---|---|---|
 | The queue of `write_event` tasks is empty. | The daily cap is full, no story is at the threshold, an operator paused `process`, or the worker is not up. | Examine the card of the kind on the Work page of the console. If the cap holds stories (`tasks_held_by_daily_cap`), wait for the next day or do procedure [08](procedures/08-change-a-cap-or-a-threshold.md). |
-| The queue of `fill_gap` tasks is empty. | The daily cap `FILL_GAP_TASKS_PER_DAY` is full, or each branch has its maximum of open tasks. | Examine the wave card on the Work page of the console. It shows the gaps that waited for the daily cap. Complete the open tasks first. |
+| The queue of `fill_gap` tasks is empty. | The daily cap `FILL_GAP_TASKS_PER_DAY` is full, or each branch has its maximum of open tasks. A task that waits for a person does not count as open. | Examine the wave card on the Work page of the console. It shows the gaps that waited for the daily cap. Complete the open tasks first. Do procedure [19](procedures/19-review-the-items-that-need-a-person.md) for the tasks that wait for a person. |
 | An agent gets `{"task": null}`. | No queued task has a kind in the scopes of the agent. | Examine the queue for each kind on the console. Give the agent a token for a kind that has tasks. |
 | An agent gets 401. | The session has no token, or the token is unknown or revoked. | Make sure that the session has `MANYAGES_API_TOKEN`. The system does not read the old `HUMANITRIBUTARY_*` names. Do procedure [09](procedures/09-replace-an-agent-token.md). |
 | An agent gets 403. | The token does not have the scope of that task kind. | Make a token with that scope with procedure [09](procedures/09-replace-an-agent-token.md). |

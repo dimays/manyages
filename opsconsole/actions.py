@@ -446,14 +446,15 @@ def prepare_advance_wave(data, actor):
     last = st.get("last_run") or {}
     cov = (last.get("coverage") or {}).get(active) or {}
     c = last.get("counts") or {}
-    open_in = sum(1 for p in AgentTask.objects.filter(kind=waves.KIND, status__in=waves.OPEN).values_list("payload", flat=True)
+    open_in = sum(1 for p in AgentTask.objects.filter(waves.workable_q(), kind=waves.KIND).values_list("payload", flat=True)
                   if (p or {}).get("wave", {}).get("name") == active)
+    parked_in = waves.open_by_wave()[1].get(active, 0)
     rows = [("Active now", active), ("Becomes active", to),
             (f"{active} at the last gap_waves run", (f"{last['at'][:16]}: {cov.get('share_covered', 0) or 0:.0%} of {cov.get('pairs', 0)} branch-windows covered; "
              f"{(last.get('gaps') or {}).get(active, 0)} gaps ({cov.get('empty', 0)} empty, {cov.get('sparse', 0)} sparse); held by the cap {c.get(f'{active}.held_cap', 0)}, by branch {c.get(f'{active}.held_branch', 0)}")
              if last.get("at") else "no gap_waves run yet"),
-            (f"Open fill_gap tasks in {active}", str(open_in)),
-            ("Then", f"gap_waves queues gaps in every wave up to {to}; open tasks are not touched")]
+            (f"Open fill_gap tasks in {active}", f"{open_in} agents can do" + (f", {parked_in} waiting for a person (they don't hold the wave back)" if parked_in else "")),
+            ("Then", f"gap_waves queues gaps in every wave up to {to}; open tasks stay open, and the foundations lane's tasks in {to} take that wave's own priority")]
     # The dry run: what the next gap_waves would queue with the new wave active (rolled back, nothing kept).
     with transaction.atomic():
         waves.set_active(to, by=actor, reason="dry run")

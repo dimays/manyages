@@ -1,7 +1,8 @@
 """Content waves (governance/waves.py, docs/guide/content-waves.md). The job is `gap_waves` (`run_jobs`); this is the
 owner's view and lever.
 
-    manage.py waves status                       # the waves, the active one, coverage and gaps per wave (no writes)
+    manage.py waves status                       # the waves, the active one, coverage, gaps, open and parked tasks per wave,
+                                                 # the foundations lane (no writes)
     manage.py waves gaps [--wave W1] [--top 20]  # what the job would queue now, best first (a dry run: no writes)
     manage.py waves run [--per-day 20]           # the job, once (= run_job gap_waves)
     manage.py waves advance [--to W3] --by human:owner   # move the active wave on (next, or the one named)
@@ -40,6 +41,7 @@ class Command(BaseCommand):
 
             gaps, coverage = waves.detect(date.today())
             ai = waves.active_index()
+            workable, parked = waves.open_by_wave()
             w(f"Active wave: {names[ai]}")
             for i, wave in enumerate(waves.waves()):
                 c = coverage[wave["name"]]
@@ -47,7 +49,15 @@ class Command(BaseCommand):
                 share = f"{c['share_covered']:.0%}" if c["share_covered"] is not None else "—"
                 w(f"{'▶' if i == ai else ' '} {wave['name']} {waves.label(wave['start'], waves.wave_end(wave, date.today()))} "
                   f"({wave['window']}-year windows): {c['branches']} branches, {c['pairs']} branch-windows, {share} covered; "
-                  f"{n} gaps ({c['empty']} empty, {c['sparse']} sparse)")
+                  f"{n} gaps ({c['empty']} empty, {c['sparse']} sparse); open {workable.get(wave['name'], 0)}, "
+                  f"waiting for a person {parked.get(wave['name'], 0)}" + ("; foundations lane" if i > ai else ""))
+            from django.conf import settings
+            from django.utils import timezone
+
+            f = waves.foundations_limit(timezone.now(), settings.FILL_GAP_TASKS_PER_DAY)
+            f_open = sum(workable.get(x, 0) for x in names[ai + 1:])
+            w(f"Foundations lane (waves older than {names[ai]}, priority {waves.FOUNDATIONS_PRIORITY}): {f_open} open of at most {f['open']} "
+              f"({f['share']:.0%} of {f['throughput']} fill_gap tasks finished a day), up to {f['quota']} new a day.")
             return
         if action == "gaps":
             if o["wave"] and o["wave"] not in names:
@@ -63,9 +73,9 @@ class Command(BaseCommand):
                 w(json.dumps({"gaps": len(pick), "would_queue": would[: o["top"]], "counts": out["counts"]}, indent=2, ensure_ascii=False))
                 return
             w(f"{len(pick)} gaps{' in ' + o['wave'] if o['wave'] else ' up to ' + names[ai]}; the job would queue {len(would)} now "
-              f"(cap {out['per_day']}/day, one open per branch):")
+              f"(cap {out['per_day']}/day, {out['foundations']['queued']} of them in the foundations lane):")
             for r in would[: o["top"]]:
-                w(f"  {r['priority']:>3}  {r['wave']}  {r['branch']:<28} {r['window']:<16} {r['kind']}")
+                w(f"  {r['priority']:>3}  {r['wave']}  {r['branch']:<28} {r['window']:<16} {r['kind']:<6} {r['lane']}")
             if o["wave"]:
                 w(f"\nBest {min(o['top'], len(pick))} gaps in {o['wave']} by the job's order:")
                 for g in waves.order(pick)[: o["top"]]:
