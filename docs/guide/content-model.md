@@ -544,7 +544,8 @@ list; nothing else on the page reads it, and there is no filter for it.
 - **A new canonical table.** Its migration must call
   `revisions.sql.audit_table()`; `tests/test_revisions.py` fails until it does
   (see [revisions](revisions.md#changing-it)).
-- **A new region.** Add it to `REGIONS` in `site/template.html` (name and hue),
+- **A new region.** Add it to `REGIONS` in `site/template.html` (name and hue)
+  and to `REGIONS` in `infra/pages.py` (its name, for the entry pages),
   in `site/build.mjs` (validation) and in `publish/legacy.py` (names and
   order for the loader), and to the region list in
   [site/SCHEMA.md](../../site/SCHEMA.md).

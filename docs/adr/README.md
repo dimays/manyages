@@ -79,6 +79,7 @@ things work now; an ADR says why, and what was given up.
 | [0056](0056-gap-engine-restarted.md) | The gap engine restarted: parked tasks off the caps, short-lived branches measured, a foundations lane for older history | proposed |
 | [0057](0057-parked-tasks-settle-themselves.md) | Parked tasks settle themselves after a grace period, by the conservative outcome | proposed |
 | [0058](0058-entry-pages-and-compression.md) | The page is sent gzip, and every entry gets a page of its own, from the live release | proposed |
+| [0059](0059-the-readers-ways-in.md) | The page's welcome picks its ways in from the content, Back walks the entries a reader opened, and an entry links to its permanent page only where the server has one | proposed |
 <!-- index:end -->
 
 ## Template
