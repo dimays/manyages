@@ -356,8 +356,10 @@ def validate_patch(r: Round, data: dict) -> dict:
     if unknown:
         raise ValueError(f"unknown fields {sorted(unknown)}: send any of {sorted(PATCHABLE | {'finish'})}")
     out = {}
-    if r.status in Round.TERMINAL and set(data) - {"summary", "notes"}:
-        raise ValueError(f"round #{r.pk} is {r.status}: only its summary and notes can change now")
+    # `finish` is allowed on a finished round: a published round already has its final status and time, and the
+    # skill's last step sends `{"summary", "finish": true}` after releases/publish, so it only records the summary.
+    if r.status in Round.TERMINAL and set(data) - {"summary", "notes", "finish"}:
+        raise ValueError(f"round #{r.pk} is {r.status}: only its summary and notes can change now (finish is accepted, and changes nothing)")
     if "status" in data:
         if data["status"] not in AGENT_STATUSES:
             raise ValueError(f"status must be one of {sorted(AGENT_STATUSES)} (published is set by releases/publish)")
@@ -398,7 +400,7 @@ def validate_patch(r: Round, data: dict) -> dict:
         st = out.get("status", r.status)
         if st not in Round.TERMINAL:
             raise ValueError("finish needs a final status: held, finished or failed (or a round that releases/publish published)")
-        out["finished_at"] = timezone.now()
+        out["finished_at"] = r.finished_at or timezone.now()
     elif out.get("status") in Round.TERMINAL:
         out["finished_at"] = timezone.now()
     return out

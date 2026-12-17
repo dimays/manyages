@@ -586,14 +586,22 @@ def recent_actions(limit: int = 5) -> list:
 # ── The queue ───────────────────────────────────────────────────────────────────────────────────────────────────
 
 def queue(now, *, archived: set[str] | None = None) -> list[dict]:
-    """Per task kind: waiting (queued), in progress (claimed, lease live), stuck (claimed, lease expired), done and
+    """Per task kind: waiting (queued), of which `claimable` (an agent is offered it now), `deferred_until` (released
+    for later: `not_before` ahead) and `needs_person` (released as needing a browser or the owner: `payload["needs"]`;
+    a task with both counts here), in progress (claimed, lease live), stuck (claimed, lease expired), done and
     failed today, done in the last seven days, today's new tasks against the daily cap where there is one, the oldest waiting task (two queries)."""
     mid = midnight(now)
     # The owner's review backlog (ADR 0046) is out of every count here, and a person's lapsed lease from the Review
     # page is not a stuck agent (an agent may take the task over as from any expired lease).
     waiting_q = Q(status="queued") & ~work_queue.backlog_q()
+    # `waiting` is every queued task. Agents are offered only the claimable ones (work.queue._available): a round
+    # that plans from `waiting` starts agents who find nothing (round #77: 235 waiting, none offered).
+    needs_q = waiting_q & Q(payload__has_key="needs")
+    later_q = waiting_q & ~Q(payload__has_key="needs") & Q(not_before__gt=now)
     rows = {r["kind"]: r for r in AgentTask.objects.values("kind").annotate(
         waiting=Count("id", filter=waiting_q),
+        needs_person=Count("id", filter=needs_q),
+        deferred_until=Count("id", filter=later_q),
         in_progress=Count("id", filter=Q(status="claimed", lease_until__gte=now)),
         stuck=Count("id", filter=Q(status="claimed", lease_until__lt=now) & ~Q(claimed_by__startswith="human:")),
         done_today=Count("id", filter=Q(status="done", completed_at__gte=mid)),
@@ -611,8 +619,9 @@ def queue(now, *, archived: set[str] | None = None) -> list[dict]:
     archived = archived_names() if archived is None else archived
     out = []
     for kind, label in AgentTask.Kind.choices:
-        r = rows.get(kind) or {"kind": kind, "waiting": 0, "in_progress": 0, "stuck": 0, "done_today": 0, "done_7d": 0, "failed_today": 0, "failed": 0,
+        r = rows.get(kind) or {"kind": kind, "waiting": 0, "needs_person": 0, "deferred_until": 0, "in_progress": 0, "stuck": 0, "done_today": 0, "done_7d": 0, "failed_today": 0, "failed": 0,
                                "oldest_waiting": None, "packed": 0, "evidence_ready": 0}
+        r["claimable"] = r["waiting"] - r["needs_person"] - r["deferred_until"]
         r["prefetched"] = kind in PREFETCH_KINDS
         r["ready_share"] = (r["evidence_ready"] / r["waiting"]) if r["prefetched"] and r["waiting"] else None
         r["label"] = label
@@ -862,7 +871,7 @@ def rounds_overview(now, queue_rows: list[dict]) -> dict:
 
     st = WR.current()
     recent = list(Round.objects.select_related("release").order_by("-started_at", "-id")[:ROUND_HISTORY])
-    takes = WR.capacity(st["size"], {k["kind"]: k["waiting"] for k in queue_rows})
+    takes = WR.capacity(st["size"], {k["kind"]: k["claimable"] for k in queue_rows})
     return {"settings": st, "takes": takes, "latest": round_card(recent[0]) if recent else None,
             "history": [round_card(r) for r in reversed(recent)], "pad": list(range(ROUND_HISTORY - len(recent))), "held": WR.held_drafts().count(),
             "roles": [{"role": role, "kind": kind, "skill": skill, "agents": st["size"]["agents"][role], "each": st["size"]["tasks_per_agent"][role]}

@@ -1,10 +1,10 @@
-from datetime import date
+from datetime import date, timedelta
 
 from django.test import SimpleTestCase
 
 from evidence.confidence import assess
 from evidence.publishers import defaults_for, domain_of
-from timeline.dates import parse_when
+from timeline.dates import date_from_decimal, decimal_year, parse_when
 
 
 class ConfidenceTests(SimpleTestCase):
@@ -53,3 +53,23 @@ class DateTextTests(SimpleTestCase):
         for text, expected in cases.items():
             d = parse_when(text)
             self.assertEqual((d.precision, d.approximate, d.date, d.end_date), expected, text)
+
+
+class DecimalYearTests(SimpleTestCase):
+    """One rule for `y` of a day: year + (day of year - 1) / days in the year, rounded UP to three places."""
+
+    def test_every_day_round_trips(self):
+        for year in (2023, 2024, 1900, 2000, 1945):  # common, leap, a common century, a leap century
+            d, seen = date(year, 1, 1), set()
+            while d.year == year:
+                y = decimal_year(d)
+                self.assertEqual(date_from_decimal(y), d, (d, y))
+                self.assertGreater(y, seen and max(seen) or 0)  # strictly increasing: no two days share a value
+                seen.add(y)
+                self.assertLess(y, year + 1)
+                d += timedelta(days=1)
+
+    def test_rounds_up_never_to_nearest(self):
+        self.assertEqual(decimal_year(date(1945, 6, 26)), 1945.483)  # round() gave 1945.482, the 25th
+        self.assertEqual(decimal_year(date(2024, 1, 1)), 2024.0)
+        self.assertEqual(decimal_year(date(2024, 12, 31)), 2024.998)

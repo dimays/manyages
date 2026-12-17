@@ -67,8 +67,9 @@ api ROUND "$MANYAGES_API/rounds/settings"
 api ROUND "$MANYAGES_API/queue"
 ```
 
-`kinds` lists each task kind: `waiting`, `in_progress`, `stuck`, `priorities` (max, median, min), the top five
-waiting, `done_7d`, `cap` (today's tasks made against the daily cap) and `role`. `review` has the drafts in review
+`kinds` lists each task kind: `claimable` (what a claim is offered now), `deferred_until` (released for a later
+time) and `needs_person` (waiting for the owner or a browser), which add up to `waiting`; `in_progress`, `stuck`,
+`priorities` (max, median, min), the top five claimable, `done_7d`, `cap` (today's tasks made against the daily cap) and `role`. `review` has the drafts in review
 and the `held` ones; `round.next_round_takes` is what the size allows per kind.
 
 Plan by value, then budget:
@@ -79,7 +80,7 @@ Plan by value, then budget:
 4. **`verify_claim`** (verifiers): second sources and rechecks.
 
 For each role: agents = `size.agents[role]`, each taking up to `size.tasks_per_agent[role]` tasks, never more
-than wait (`next_round_takes`). Leave out a role with nothing waiting. Leave out `stuck` tasks: their leases
+than are `claimable` (`next_round_takes`; never plan from `waiting`). Leave out a role with nothing claimable. Leave out `stuck` tasks: their leases
 lapse and the queue offers them again.
 
 **Stop early when the plan's usage is low.** If the whole plan is fewer than 3 tasks and no held draft was sent on
@@ -116,7 +117,7 @@ Start the role agents as subagents, in parallel, one per agent in the plan. Brie
 - its token's **role**, which it puts in place for the skill by the variable's name:
   `export MANYAGES_API_TOKEN="$MANYAGES_TOKEN_WRITER"` (never the value);
 - how many tasks to take (`tasks_per_agent`), one at a time: claim, work, complete; stop when the count is reached
-  or a claim returns `{"task": null}`;
+  or a claim returns `{"task": null}` (retry once; if the plan is unmet, stop and report it as a fault, step 8);
 - **extend the lease** (`POST tasks/<id>/extend -d '{"minutes": 30}'`) whenever one task passes about 20
   minutes, and again every 20 minutes;
 - the fetching rules below (`GET policy?url=` before every scripted fetch, and no fetch unless `may_fetch`; honest
@@ -232,12 +233,15 @@ release carries only `published` entries.
 
 ## 8. Finish and post the summary
 
-`PATCH rounds/<id>` with `{"summary": "…", "finish": true}` and, unless publish already set it, a final
+`PATCH rounds/<id>` with `{"summary": "…", "finish": true}` (after a publish that is all it takes: the round is
+already `published`, and only its summary and notes change) and, unless publish already set it, a final
 `status`: `finished` (nothing to publish), `held` (something needs the owner) or `failed`. Then post the summary as
-the session's last message, at most eight lines:
+the session's last message, at most ten lines (leave out Faults when there are none):
 
 ```
 Round #12 (scheduled, 2026-11-28): published 2026.11.28.1.
+New events published: 7 (the ids; the `approve` ops of new events in the release).
+Faults: write_event claims returned null after 2 of 4 planned (retried once).
 Tasks: fill_gap 6/6, map_branch_entities 4/4, write_event 6/8 (1 failed, 1 released), verify_claim 8/8.
 Drafts 11 → approve 7, approve with edits 2, hold 2, reject 1 (duplicate of …).
 Edit file: 31 ops (edit 9, add_evidence 12, approve 9, reject 1); 64 revisions.
@@ -330,8 +334,8 @@ reviewer applies these:
 - **Sources that disagree**: don't pick one. Record the `conflicts` evidence, edit the text to state both, then
   `resolve_conflict` for that URL. Different counts that measure different things are not errors: say what each
   counts.
-- **Dates.** `y = year + (day of year − 1) / days in year`, rounded up to three decimals so it falls on the right
-  day; check `end` the same way (the most common edit of every round). A year-only span is `1955.0`–`1956.0`;
+- **Dates.** `y = year + (day of year − 1) / days in year`, rounded UP to three decimals (never to nearest: June 26, 1945 is 1945.483, since the day starts at
+  1945.48219) so it falls on the right day; check `end` the same way (the most common edit of every round). A year-only span is `1955.0`–`1956.0`;
   never invent a month; `when` names the date the event marks and says when sources differ.
 - **Limits.** Title ≤ 60 characters, text ≤ 240, excerpt ≤ 25 words; reviewers give the lengths of every new
   title and text.
