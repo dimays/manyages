@@ -89,9 +89,7 @@ def write_event(task: AgentTask, result: dict, actor: str) -> dict:
 def audit(task: AgentTask, result: dict, actor: str) -> dict:
     slugs = [_create_event(ev, actor) for ev in result.get("events") or []]
     result["entries"] = slugs
-    if rewrite_edits:
-        result["rewrite_edits"] = rewrite_edits
-    return {"entries": slugs, "status": "review", **({"rewrite_edits": rewrite_edits} if rewrite_edits else {})}
+    return {"entries": slugs, "status": "review"}
 
 
 def verify_claim(task: AgentTask, result: dict, actor: str) -> dict:
