@@ -76,6 +76,7 @@ things work now; an ADR says why, and what was given up.
 | [0053](0053-news-outlet-ratings.md) | A fifth batch of source ratings: world news outlets for current events | proposed |
 | [0054](0054-source-standing.md) | Source standing: state and slanted outlets corroborate, but never stand alone | proposed |
 | [0055](0055-quizzes-built-in-stages.md) | Quizzes built in stages: the Wikidata Query Service in a lane of its own | proposed |
+| [0059](0059-the-readers-ways-in.md) | The page's welcome picks its ways in from the content, Back walks the entries a reader opened, and an entry links to its permanent page only where the server has one | proposed |
 <!-- index:end -->
 
 ## Template

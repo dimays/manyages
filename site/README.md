@@ -12,3 +12,7 @@ node site/build.mjs --from-json var/releases/latest/content.json            # bu
 node site/build.mjs --from-json var/releases/latest/content.json --check    # validate it only
 node site/build.mjs --archive --dump-json out.json                          # the frozen legacy files, resolved (for manage.py import_legacy --archive)
 ```
+
+The page's pure logic is tested in Node, without a browser: `node site/test-reader.mjs` (On this day, the starting
+points, Surprise me, browser history, the links), `node site/test-images.mjs` (pictures) and `node site/test-globe.mjs`
+(the globe); `tests/test_site_reader.py`, `tests/test_site_images.py` and `tests/test_site.py` run them in `make test`.

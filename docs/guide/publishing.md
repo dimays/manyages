@@ -616,6 +616,36 @@ The event panel in `site/template.html` reads `singleSource`: an event that
 has it shows a small "Single source" note under the Sources heading, above
 the list. There is no filter for it (the page has no filter controls).
 
+### The reader's ways in
+
+Opened without a `#<id>`, the panel shows the welcome ([ADR 0059](../adr/0059-the-readers-ways-in.md)): one line
+on what the page holds, "Surprise me" (key `R`: a landmark or notable event at random, not one of the last 20),
+"On this day" and "Start here", with the keyboard help and the note on sources folded under them (`introHtml`). On a
+portrait phone it is a 34vh sheet (`aside.welcome`). Both lists come from the content at load, so nothing is curated
+and no id is named; the rules are pure functions between `// <reader>` and `// </reader>` in `site/template.html`:
+
+| Function | What it does |
+|---|---|
+| `daysNamed(when)` | The days a date text names ("March 15, 44 BCE", "15 March", both ends of "December 16–19" or "March 26 – December 16"), leaving out asides in parentheses or brackets and days marked approximate ("c.", "before" …) |
+| `onThisDay(events, month, day, leap)` | Today's events, `imp` 1 first, then oldest first; February 29's join February 28 in a common year. The panel shows four and folds the rest; with none, no section |
+| `startingPoints(events)` | One event per stretch of time (`START_BANDS`): the landmark with the most connections (both ways), picture and "why", then the most cited, then by id; a notable event where a stretch has no landmark |
+| `surprise(pool, rnd, recent)` | The random pick |
+| `historyWrite(h, id, how, now)` | `push`, `replace` or `none` for a selection: a click, search or link (`pick`) pushes; a step (arrow keys, Earlier / Later) pushes only after `STEP_SETTLE_MS` (800 ms) without one, else replaces, so a held key is one entry; Back and Forward (`history`) write nothing |
+| `entryLink(location, canonical, id)`, `permaPath(kind, id)` | The link "Copy link" copies (the page's own address over http(s), the canonical site's from a file) and the permanent page's path (`/e/<event>`, `/b/<branch>`) |
+
+`select(ev, {how})` records each selection through `historyWrite`; `popstate` and `hashchange` reopen the entry the
+address names (or the welcome, or a closed panel, from `history.state`). Under the entry's title, "Copy link"
+(on a touch screen with `navigator.share`, "Share link") copies the link, falling back to `execCommand("copy")`.
+"Permanent page" shows only when the page is served over http(s) and a HEAD request for that kind of page (`probePerma`,
+once per kind per visit) answers 200 with HTML: from a file or a static server it stays hidden.
+
+For screen readers, the canvas is `role="application"` with its keys described; what it selects is announced once,
+350 ms after the keys stop, in the one polite live region (`#sr`; the panel is not live). The search is a combobox
+with `aria-activedescendant` over a grouped listbox. The era button whose view is on screen has `aria-pressed`
+(`markEra`, from `setView`). On coarse pointers every control is at least 40 px each way. Reduced motion
+(`MOTION`) makes the view jump instead of glide and drops the selection's ripple and flash. `site/test-reader.mjs`
+(run by `tests/test_site_reader.py`) checks the pure functions.
+
 ## Changing it
 
 - **An icon.** Change `scripts/build_brand.py` (never the PNGs by hand), run `make brand` and commit `site/brand/`;
