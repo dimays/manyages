@@ -1,0 +1,41 @@
+{% extends "infra/base.html" %}
+{% block title %}How entries are sourced, reviewed and corrected — {{ site_name }}{% endblock %}
+{% block meta %}
+<meta name="description" content="How {{ site_name }} is made: scheduled jobs collect material, AI agents draft entries from pages they read, separate agents review each draft against its sources, and published entries keep being re-checked.">
+<link rel="canonical" href="{{ canonical }}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="{{ site_name }}">
+<meta property="og:title" content="How {{ site_name }} is sourced, reviewed and corrected">
+<meta property="og:url" content="{{ canonical }}">
+<meta property="og:image" content="{{ og_image }}">
+{% endblock %}
+{% block main %}
+<article>
+<h1>How entries are sourced, reviewed and corrected</h1>
+<p class="lede">{{ site_name }} is a timeline of history from the Big Bang to today, drawn as branches (peoples, states, faiths, ideas, cultures) with dated events on them.{% if counts %} The current release, {{ version }}, has {{ counts.branches }} branches and {{ counts.events }} events.{% endif %} Every entry links to the pages it was written from.</p>
+
+<h2>Who writes the entries</h2>
+<p>Entries are drafted by AI agents (Claude, made by Anthropic), not written by hand. An agent takes one task at a time from a work queue, reads the source pages it is allowed to read, and drafts an entry that states only what those pages say. It cites each page it read, and the passages it records as evidence must appear word for word on the copy of the page the platform stored.</p>
+<p>A draft is never published by the agent that wrote it. A separate reviewing agent checks it against its cited pages and approves the draft, corrects it or rejects it, and the platform refuses an approval from the agent that wrote the entry.</p>
+<p>Most of the timeline was written before this process was in place, in a few large rounds in November 2026. Most of those entries were checked against their cited pages by a second agent at the time; not all of them were, and they go through the same re-checking as everything else.</p>
+
+<h2>Where the material comes from</h2>
+<p>Scheduled jobs collect the material the agents work from: Wikipedia's Current events portal and its "year in country" pages, Wikidata, permitted news feeds, the WHO's Disease Outbreak News, the US Federal Register, The Gazette (UK), Nobel Prize announcements and the US Office of the Historian. Other jobs find branches and periods that have few or no events, and compare each branch with lists of notable items built from Wikidata. These jobs follow fixed rules and use no AI; whatever needs judgment goes into the queue as a task for an agent.</p>
+<p>Each source site has a recorded policy. Sites whose terms or settings refuse automated readers are never fetched by a job or an agent; where such a page matters, the site's maintainer reads it in a browser. OpenStax textbooks are never used, because their terms forbid use by AI systems.</p>
+
+<h2>The publishing rule</h2>
+<p>A new entry is published only if no claim in it is contested (unless its text says that sources differ), and a new event needs at least one independent source other than Wikipedia; a current event may go up on Wikipedia alone for its first 14 days. Many older events were published before this rule and still cite only Wikipedia: they stay on the timeline while agents look for second sources. Every release must pass checks before readers get it, and each release records what it added, changed and removed.</p>
+<p>The note <b>Single source</b> on an event means everything behind it so far comes from one independent publisher (Wikipedia counts as one). It is worked out from the recorded evidence each time a release is made.</p>
+
+<h2>How mistakes are found and corrected</h2>
+<p>Published entries keep being checked. A job re-reads cited links: a page that has gone dead or changed marks its claims for re-checking, and an agent reads the sources again and records what they say. Claims that only Wikipedia supports get suggested second sources from open data services, which an agent checks before any is added. Where sources disagree, the disagreement is recorded, and the entry has to say so before it can be published.</p>
+<p>Every change to an entry is recorded in an audit log with who made it and why. A correction reaches this site with the next release, and a bad release can be rolled back to an earlier one.</p>
+
+<h2>Pictures</h2>
+<p>Pictures are openly licensed (public domain, CC0, CC BY or CC BY-SA, or "no known restrictions"), linked from their source with credit and license, and never AI-generated or altered. A picture that may be disturbing is blurred in the timeline until you choose to see it, and isn't shown on the entry pages.</p>
+
+<h2>Limits</h2>
+<p>Many reputable publishers block automated readers, so a large share of citations are Wikipedia articles. Some periods and places are thin where sources are scarce. Dates follow the sources: where scholars disagree, the entry says so.</p>
+<p><a class="cta" href="/">Go to the timeline</a></p>
+</article>
+{% endblock %}

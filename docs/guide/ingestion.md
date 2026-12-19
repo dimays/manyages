@@ -59,7 +59,7 @@ the operations console show it, so it is one plain sentence saying what the job 
 | `governance` | branch structure: `entity_relations` (what the NEW-BRANCH rule reads), `branches_review` |
 | `waves` | content waves: `gap_waves`, `gap_pointers` |
 | `completeness` | completeness (ADR 0051, 0055): `completeness_corpus`, `completeness_quiz`, `completeness_wdqs`, `completeness_score`, `completeness_rewrites` |
-| `maintenance` | set-up and upkeep: `seed_sources`, `seed_branch_entities`, `refresh_entities` |
+| `maintenance` | set-up and upkeep: `seed_sources`, `seed_branch_entities`, `refresh_entities`, `settle_parked` |
 
 
 `not_idempotent`, when set, says why a second run straight after the first is not "again" (`link_health`: each run is
@@ -193,10 +193,11 @@ seeded feed's `interval_minutes` (`ingest/seed.py` `FEEDS`), shown in the third 
 | `process` | 15 min | — | Routing, duplicates, clusters, priority, `write_event` tasks (at most `WRITE_EVENT_TASKS_PER_DAY` new a day), new-branch signals. |
 | `entity_relations` | 60 min | — | Wikidata relations (part of, follows, replaces, subclass of; subnational or party) for the entities behind new-branch signals and the items those relations name, up to 3 steps: what the NEW-BRANCH rule reads. |
 | `enrich_tasks` | 60 min | — | Lookup adapters' suggestions added to queued `write_event` payloads. |
+| `settle_parked` | day | — | Settles the tasks that waited for a person's read longer than `SETTLE_PARKED_AFTER_DAYS` (7), at most `SETTLE_PARKED_PER_RUN` (100) a run, by the conservative outcome, writing nothing canonical (`work/settle.py`, [ADR 0057](../adr/0057-parked-tasks-settle-themselves.md), [the work queue](work-queue-and-agents.md#parked-tasks-settle-themselves)); before `link_health`, the sweep and `gap_waves`, which read what it closed. |
 | `link_health` | day | — | Re-checks 200 cited URLs. |
 | `facts_sweep` | day | — | The fact base's sweep (`evidence/sweep.py`, [ADR 0009](../adr/0009-fact-base.md)); runs right after `link_health`. |
 | `branches_review` | week | — | Branch governance's rules (`governance/review.py`, [ADR 0011](../adr/0011-branch-governance.md)). |
-| `second_source` | day | — | Suggested second sources for claims no source besides Wikipedia that may stand alone supports (ADR 0054). |
+| `second_source` | day | — | Suggested second sources for claims no source besides Wikipedia that may stand alone supports (ADR 0054); a claim whose last task `settle_parked` closed gets no new task without a readable suggestion (ADR 0057). |
 | `completeness_corpus` | week | — | The site-wide corpus ([Completeness](completeness.md)): Wikidata class members above a sitelinks floor and Wikipedia's Vital articles, as `CorpusTopic` rows. About 70 requests, Wikimedia's APIs only. |
 | `completeness_quiz` | 60 min | — | Quizzes ([Completeness](completeness.md#built-in-stages), ADR 0055): plans the stalest branches' quizzes as `QuizQuery` requests, reads their anchors' Wikipedia links (Wikibase and MediaWiki APIs, 60 a run), and builds each quiz whose requests have all settled, as `QuizItem` rows. Asks the query service nothing. |
 | `completeness_wdqs` | 10 min | — | The quizzes' query-service lane: asks waiting `QuizQuery` SPARQL requests one at a time for at most 120 seconds or 80 requests, and stops at the first 429, closing the gate (`JobState` `wdqs_gate`) for every job until its `Retry-After`. |
@@ -898,7 +899,7 @@ after ([evidence and fact-checking](evidence-and-fact-checking.md), [how claims 
 `manage.py digest` (`make digest`) prints the Markdown overview the owner reads first (it needs the database, so
 agents working through the API go by their task payloads and the API's reads instead): open tasks by kind, the top
 `write_event` stories (`--top`, default 12), `write_event` tasks by top branch, `verify_claim` reasons and waiting
-suggestions, new-branch signals, the fact base's, branch governance's and the content waves' own sections, candidate counts, and the last
+suggestions, new-branch signals, the fact base's, branch governance's, the content waves' and the parked tasks' (`work.settle`, ADR 0057) own sections, candidate counts, and the last
 24 hours of job runs with recent failures. `--sources` adds every feed (on or off, with its publisher's policy and
 tier) and the sources considered and skipped (`ingest/seed.py` `SKIPPED`). If no run happened in 24 hours it says
 so and points at `make schedule-status`.

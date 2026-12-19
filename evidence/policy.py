@@ -71,6 +71,9 @@ DEFAULTS = {
     "max_tasks_per_sweep": 200,  # verify_claim tasks it may queue in one run (highest priority first) …
     "max_open_tasks": 500,  # … and at most this many of its verify_claim tasks open at once
     "task_priority": {"conflict": 60, "dead_link": 50, "content_changed": 45, "no_second_source": 20, "scheduled": 10},
+    # A task that only re-reads pages no agent may read (work/settle.py `person_only`) drops this much, so agents get
+    # the workable ones first (docs/adr/0057-parked-tasks-settle-themselves.md).
+    "person_only_drop": 40,
 
     # ── Publishing (docs/adr/0010-publishing-rule.md) ──
     # A newly published event needs a non-Wikipedia supporting source once it is this many days old (current

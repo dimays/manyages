@@ -176,6 +176,11 @@ COMPLETENESS_JUDGE_TASKS_PER_DAY = int(os.getenv("COMPLETENESS_JUDGE_TASKS_PER_D
 # Overrides for governance/waves.py GAP_RULES. Two open fill_gap tasks per branch (was one): round 3 showed gap
 # tasks are the highest-value work and ran out mid-round (docs/adr/0027-caps-after-round-3.md).
 GAP_RULES = {"max_open_per_branch": int(os.getenv("FILL_GAP_MAX_OPEN_PER_BRANCH", "2"))}
+# Parked tasks settle themselves (work/settle.py, docs/adr/0057-parked-tasks-settle-themselves.md): a task released
+# with `needs` that nobody decided for this many days is closed by the conservative outcome (0 turns it off), at most
+# SETTLE_PARKED_PER_RUN a daily run.
+SETTLE_PARKED_AFTER_DAYS = int(os.getenv("SETTLE_PARKED_AFTER_DAYS", "7"))
+SETTLE_PARKED_PER_RUN = int(os.getenv("SETTLE_PARKED_PER_RUN", "100"))
 # A story becomes a write_event task at this priority (ingest/process.py). 64 let through too many routine stories:
 # about 45% of round 3's write_event tasks were rejected, so the owner raised it to 70 (docs/adr/0027-caps-after-round-3.md).
 WRITE_EVENT_THRESHOLD = float(os.getenv("WRITE_EVENT_THRESHOLD", "70"))

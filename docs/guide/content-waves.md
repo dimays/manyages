@@ -16,7 +16,9 @@ picture of the last 500 years, then deeper history in later waves. A daily
 job finds the places where a branch says nothing (or much less than its
 neighbors) and queues them for agents, best first, a few a day.
 
-The decision is [ADR 0026](../adr/0026-content-waves.md). The code is
+The decision is [ADR 0026](../adr/0026-content-waves.md), amended by
+[ADR 0056](../adr/0056-gap-engine-restarted.md) (parked tasks, short-lived
+branches, the foundations lane). The code is
 `governance/waves.py` (waves, detection, queueing, the digest section),
 `governance/pointers.py` (reading suggestions for each task) and
 `manage.py waves` (the owner's view). Agents work the tasks with the
@@ -62,7 +64,12 @@ and each window:
 
 1. **Alive.** A branch counts in a window when it exists for at least
    `min_overlap` (half) of it. A branch founded in 1964 doesn't count in
-   1960–1965.
+   1960–1965. A **short-lived** branch, alive for half of no window of any
+   wave on its grid (the Qin dynasty's 15 years in W5's 100-year windows),
+   counts in the one window holding most of its life (`_short_lived()`; ties:
+   the larger share of the window, the more recent wave, the earlier window).
+   It is no one's peer, so no other branch's median moves. A branch whose
+   life misses every wave (it ended before 3500 BCE) is measured nowhere.
 2. **Count.** Its events in the window: an event whose `y` is in it, or one
    with an `end` whose span overlaps it (`in_window()`). A war from 1939 to
    1945 counts in 1940–1945.
@@ -73,7 +80,9 @@ and each window:
 4. **Gap.** `empty` when the branch has no event in the window. `sparse`
    when it has fewer than `density_floor` (0.34) × the peers' median, and
    that median is at least `min_peer_median` (3): one event where its peers
-   have three.
+   have three. A short-lived branch is also `sparse` with fewer than
+   `short_lived_min_events` (3) events: its whole life is in the window
+   (`Gap.short`, `gap.short_lived` in the payload).
 
 Each gap also knows its **run**: the consecutive gap windows around it on
 the same branch (`run.from`, `run.to`, `run.years`). A long silence ranks
@@ -86,7 +95,10 @@ measured (`pairs`), how many have at least one event (`covered`,
 ## Which gaps become tasks
 
 `run()` is the `gap_waves` job (daily, registered in `ingest/job_defs.py`).
-It queues gaps from the **active wave and every wave before it**, so W1 is
+It queues gaps in two **lanes** ([ADR 0056](../adr/0056-gap-engine-restarted.md)),
+the foundations lane first, then the waves lane with what room is left.
+
+The **waves lane** takes the **active wave and every wave before it**, so W1 is
 still watched after W2 starts. The best come first (`order()`):
 
 1. the wave, recent first;
@@ -111,8 +123,9 @@ A gap is skipped when:
 | Reason | Counted as | What |
 |---|---|---|
 | An open task | `<wave>.open` | A queued or claimed `fill_gap` with the same key. A queued one gets its payload and priority refreshed (keeping `pointers`, the evidence-pack keys, `ingest.prefetch.PAYLOAD_KEYS`, and a release's recorded `needs` and the owner's `owner_read`, `work.queue.PAYLOAD_KEYS`: ADR 0042, ADR 0046). |
+| Waiting for a person | `<wave>.parked` | The same key's task was released with `needs` (`payload["needs"]`, ADR 0046): no agent is offered it until the owner decides. Its window stays suppressed and its payload is refreshed, but it doesn't count against `max_open_per_branch` or the wave's outstanding count (`parked_q()`, `workable_q()`). |
 | Recently attempted | `<wave>.recent_<outcome>` | The window's last task ended less than `retry_after_days` ago: 180 days after `nothing_notable`, 60 after events were written (they wait in review, and the window counts as a gap until one is published), 30 after a failure, none after a cancellation. |
-| The branch is busy | `<wave>.held_branch` | The branch already has `max_open_per_branch` (2; env `FILL_GAP_MAX_OPEN_PER_BRANCH`) open `fill_gap` task. One at a time lets each agent see the last one's events, and spreads the day's tasks across branches. |
+| The branch is busy | `<wave>.held_branch` | The branch already has `max_open_per_branch` (2; env `FILL_GAP_MAX_OPEN_PER_BRANCH`) workable open `fill_gap` tasks (`open_by_branch()`: queued or claimed, not waiting for a person). One at a time lets each agent see the last one's events, and spreads the day's tasks across branches. |
 | The daily cap | `<wave>.held_cap` | `settings.FILL_GAP_TASKS_PER_DAY` (40, env `FILL_GAP_TASKS_PER_DAY`; `--opt per_day=` for one run) new tasks a local day, counted like `write_event`'s cap. |
 
 A gap is a window on a branch, and its key is the task's dedupe key:
@@ -120,10 +133,34 @@ A gap is a window on a branch, and its key is the task's dedupe key:
 (someone published an event there) is cancelled (`cancelled_filled`).
 
 The task: kind `fill_gap`, `created_by` `job:gap_waves`, `target_entry` the
-branch, **priority** 10–69 (`priority()`): a band of ten per wave (W1 60–69,
-W2 50–59 … W6 10–19) plus ⌊10 × importance⌋, at most 9. Tasks with the same
-priority are claimed oldest first, and the job creates them in `order()`, so
-the tie-break follows the same ranking.
+branch, **priority** 10–69 (`priority()`): a band of ten per wave (W1 60–68,
+W2 50–58 … W6 10–18) plus ⌊10 × importance⌋, at most 8; 69 is the foundations
+lane's (below). Tasks with the same priority are claimed oldest first, and the
+job creates them in `order()`, so the tie-break follows the same ranking.
+
+**The foundations lane** takes gaps in the waves *older* than the active one,
+so ancient and medieval history grows while the active wave goes on:
+
+- **Share.** At most ⌊`foundations_share` (0.4) × `FILL_GAP_TASKS_PER_DAY`⌋
+  new tasks a day (`lane: foundations` in the payload). What it doesn't use
+  goes to the waves lane.
+- **Order.** One gap per older wave in turn (W2, W3 … W6, W2 …), each wave's
+  best first (`foundations_order()`): a short-lived branch's window first,
+  then the branch's prominence (`prominence()`: importance without the event
+  count) less half its event count's rank, empty before sparse, quiz misses,
+  the run, the window.
+- **Priority.** `FOUNDATIONS_PRIORITY` (69), above every wave's band, so
+  agents claim these first.
+- **Open limit.** At most ⌈`foundations_share` × the `fill_gap` tasks finished
+  a day over the last `foundations_days` (7)⌉ workable foundations tasks open
+  at once (at least 1, at most the day's quota: `foundations_limit()`). With
+  the claim-first priority, about that share of what agents finish each day
+  comes from the older waves.
+- `foundations_share: 0` in `GAP_RULES` turns the lane off.
+
+A task's lane follows the active wave: when the wave advances onto a
+foundations task's wave, the next refresh gives it that wave's band and
+`lane: waves`.
 
 **Tasks from completeness.** `completeness_rewrites` (after `gap_waves`) also
 queues `fill_gap` tasks, for windows that are *not* gaps but where the branch's
@@ -133,9 +170,10 @@ quiz still misses items weighing 2.0 or more together
 `job:completeness_rewrites` and the key `quiz:<branch>:<from>:<to>`. Only
 these may also propose `edits` of the window's existing events, reviewed more
 strictly ([Completeness](completeness.md#targeted-rewrites)). They
-count toward `max_open_per_branch` (the count above is of every open
-`fill_gap`), but not toward `FILL_GAP_TASKS_PER_DAY`, and `gap_waves` never
-cancels them: it cancels only its own.
+count toward `max_open_per_branch` (the count above is of every workable open
+`fill_gap`; the same `open_by_branch()`), but not toward `FILL_GAP_TASKS_PER_DAY`, and `gap_waves` never
+cancels them: it cancels only its own. They use the windows `detect()`
+measured (`context["measured"]`), a short-lived branch's one window included.
 
 ## Moving to the next wave
 
@@ -143,11 +181,12 @@ The active wave is kept in `JobState` "gap_waves" (`state.active`, with a
 `history` of every change, and `last_run`, the last run's summary for the
 digest). It starts at the first wave.
 
-After queueing, the job counts what is left of the active wave: its open
-tasks plus its gaps held back by the caps. When that is below
+After queueing, the job counts what is left of the active wave: its workable
+open tasks plus its gaps held back by the caps. When that is below
 `advance_below` (5), the next wave becomes active, and the same run queues
-its first gaps. Gaps that were tried recently don't count as left, so a wave
-whose every gap was attempted moves on.
+its first gaps. Gaps that were tried recently, and tasks waiting for a
+person, don't count as left, so a wave whose every gap was attempted or
+parked moves on.
 
 The owner can move it by hand: `manage.py waves advance` (to the next wave)
 or `waves advance --to W3`.
@@ -160,11 +199,12 @@ Built by `payload()`:
 |---|---|
 | `wave` | `name`, `from`, `to`, `window_years`, `wide`. |
 | `window` | `from`, `to`, `label` ("1960–1965", "1000 BCE–900 BCE"). |
-| `gap` | `kind`, `events_in_window`, `peer_median`, `peers` (the group), `run`. |
+| `gap` | `kind`, `events_in_window`, `peer_median`, `peers` (the group), `run`; `short_lived` and a `note` for a short-lived branch's window. |
+| `lane` | `waves` or `foundations`. |
 | `branch` | `id`, `name`, `text`, `start`, `end`, `start_when`, `end_when`, `region`, `parents`, `into`, `children`, `links_out` / `links_in` (event links, up to 8), `events`, `id_prefixes` (the prefixes its ids use, most common first: `ga10`, or `n92-sn` where a two-letter code follows), `wikipedia` (articles its record claim cites), `qids` (its `BranchEntity` items, up to 5, members left out), `article` (its Wikipedia article title). |
 | `before`, `after` | Up to three published events just before and just after the window: `id`, `title`, `when`, `y`, `end`. |
 | `in_window` | What is already there (a sparse gap), up to 10. |
-| `priority_parts` | The wave, its band, the importance parts (with `need`), the run length. |
+| `priority_parts` | The wave, its band, the importance parts (with `need`), the run length; `foundations` (69) in that lane. |
 | `quiz_misses` | Only when the branch's quiz misses items dated in the window: up to 8, heaviest first (`question`, `label`, `qid`, `kind`, `start`, `end`, `enwiki`). Leads, never sources. |
 | `instructions` | A pointer to the skill. |
 | `pointers` | Added later by `gap_pointers` (below). |
@@ -225,15 +265,18 @@ owner's summary of the unreadable one (a lead, never a source); Deny cancels it.
 
 | Command | What |
 |---|---|
-| `manage.py waves status` | Every wave: branches, branch-windows, the share covered, gaps (empty and sparse). Writes nothing. |
+| `manage.py waves status` | Every wave: branches, branch-windows, the share covered, gaps (empty and sparse), open tasks and tasks waiting for a person; the foundations lane's open count and limits. Writes nothing. |
 | `manage.py waves gaps [--wave W1] [--top 20] [--json]` | What the job would queue now, best first (a dry run, rolled back); with `--wave`, that wave's best gaps too. |
 | `manage.py waves run [--per-day N]` | The job, once (as `run_job gap_waves`). |
 | `manage.py waves advance [--to W3] [--by human:owner]` | Move the active wave. |
 
 `manage.py digest` has a "Content waves" section (`digest_section()`): the
-active wave, the last run's queued count and cap, and per wave its coverage,
-gaps, open tasks, gaps held by the cap or the branch limit, and windows tried
-recently.
+active wave, the last run's queued count and cap, the foundations lane (queued
+by wave, open of its limit), and per wave its coverage, gaps, workable open
+tasks, tasks waiting for a person, gaps held by the cap or the branch limit,
+and windows tried recently. The run summary (`waves run`) has `parked` (by
+wave), `foundations` and `short_lived` (how many branches were measured in one
+window).
 
 ## Changing it
 
@@ -243,6 +286,7 @@ recently.
 | A threshold | `DEFAULTS` (or `GAP_RULES`), the table rows here, and ADR 0026 when it changes what gets queued. `tests/test_waves.py` pins the fixture's gaps. |
 | The daily cap | `FILL_GAP_TASKS_PER_DAY` in the environment; the default (40) is in `config/settings.py`. |
 | Open tasks per branch | `FILL_GAP_MAX_OPEN_PER_BRANCH` in the environment (default 2, via `GAP_RULES` in `config/settings.py`). |
-| The priority bands | `priority()`, and the kinds table in [work queue and agents](work-queue-and-agents.md#the-kinds-of-task). Keep them under the other kinds' scales in mind: a token with every scope claims the highest priority first. |
+| The priority bands | `priority()`, and the kinds table in [work queue and agents](work-queue-and-agents.md#the-kinds-of-task). Keep them under the other kinds' scales in mind: a token with every scope claims the highest priority first. Keep `FOUNDATIONS_PRIORITY` above every band, or the foundations lane starves. |
+| The foundations lane | `foundations_share` and `foundations_days` in `DEFAULTS` (or `GAP_RULES`), and ADR 0056. |
 | A payload key or the result | `payload()` or `agentapi/schemas.py` / `agentapi/apply.py` `fill_gap`, and the skill, in the same pull request. |
 | A new pointer source | `governance/pointers.py`; its terms read first (rule 13, ADR 0013). |

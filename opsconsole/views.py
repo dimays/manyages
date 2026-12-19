@@ -701,6 +701,8 @@ def review(request):
     the Images tab (`?tab=images`: pictures and their flags, ADR 0048); the Backlog tab (`?tab=backlog`); the filter `?agents=1` adds the verify_claim tasks agents can still do, in the
     agents' order. Reading writes nothing: an agent-workable item is leased to the owner by the page's script
     (review_hold), not by this GET."""
+    from work import settle
+
     from . import review as RV
 
     now = timezone.now()
@@ -715,7 +717,7 @@ def review(request):
     return _render(request, "review.html", {
         "tab": tab, "agents": agents, "rows": rows, "item": current, "d": RV.detail(current) if current else None, "next_key": nxt,
         "people": sum(1 for i in rows if i.kind != "agent"), "agent_rows": sum(1 for i in rows if i.kind == "agent"),
-        "backlog_count": RV.count(backlog=True), "image_count": RV.image_count(),
+        "backlog_count": RV.count(backlog=True), "image_count": RV.image_count(), "settles": settle.outlook(now) if tab == "review" else None,
         "me": actor_of(request.user), "key": uuid.uuid4().hex, "flag_key": uuid.uuid4().hex, "done": done, "error": request.GET.get("error", "")[:300],
         "lease_minutes": work_queue.HUMAN_LEASE_MINUTES, "excerpt_words": RV.EXCERPT_WORDS, "public_site": settings.PUBLIC_SITE_URL,
     }, section="review")

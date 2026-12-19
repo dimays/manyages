@@ -12,6 +12,8 @@ from django.db.models import Count
 from evidence.models import Publisher
 from evidence.publishers import defaults_for, domain_of
 
+from timeline.dates import decimal_year  # noqa: F401  (the one rule lives in timeline/dates.py; re-exported for the source jobs)
+
 from .models import Candidate, DocumentEntity, Entity
 
 MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
@@ -20,13 +22,6 @@ MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "
 def when_text(d: date) -> str:
     """"November 20, 2026" (SCHEMA.md style)."""
     return f"{MONTH_NAMES[d.month - 1]} {d.day}, {d.year}"
-
-
-def decimal_year(d: date) -> float:
-    """The timeline's `y` for a day: year + (day of year − 1) / days in year, to 3 places (June 26, 1945 → 1945.482)."""
-    start = date(d.year, 1, 1)
-    days = (date(d.year + 1, 1, 1) - start).days
-    return round(d.year + (d - start).days / days, 3)
 
 
 def first_sentence(text: str, limit: int = 200) -> str:

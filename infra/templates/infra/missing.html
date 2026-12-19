@@ -1,0 +1,11 @@
+{% extends "infra/base.html" %}
+{% block title %}Not found — {{ site_name }}{% endblock %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block main %}
+<article>
+<h1>{{ heading }}</h1>
+<p class="lede">{{ message }}</p>
+<p>It may have been renamed, merged into another entry or retracted since the link was made. The timeline has everything that is published now: search it with <b>/</b>.</p>
+<p><a class="cta" href="/">Go to the timeline</a></p>
+</article>
+{% endblock %}

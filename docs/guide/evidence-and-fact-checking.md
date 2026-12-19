@@ -393,6 +393,18 @@ reason's plus 4 for an imp-1 entry, 2 for imp 2 (and for branches), 0 for
 imp 3. The payload is described in
 [the work queue chapter](work-queue-and-agents.md#verify-tasks-from-the-sweep).
 
+Two rules from [ADR 0057](../adr/0057-parked-tasks-settle-themselves.md)
+(`work/settle.py`): a claim whose last task the `settle_parked` job closed
+(nobody read its person-only page within the grace period) is skipped for
+`RETRY_DAYS` (60), counted as `held_settled`, unless its reason changed or a
+page an agent may read appeared among its citations and open suggestions
+(`settle.held_back`). And a re-read task (every reason but
+`no_second_source`) whose pages are all ones only a person may read
+(`settle.person_only`, by `GET policy`'s `may_fetch`) is marked
+`leads: person_only` and drops `person_only_drop` (40), counted as
+`person_only`: it is still queued, behind the tasks agents can do. Neither
+changes a claim's status.
+
 For a changed page the payload carries `page_changes`, from ingestion's
 documents (`sweep._page_diff`): when the page's `Document` has an earlier
 version, its raw bytes are read from the `raw` object store with

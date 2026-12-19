@@ -621,7 +621,7 @@ def _restore_task(task: AgentTask, params: dict, actor: str) -> dict:
         p.pop("needs", None)
         where = "the agents' queue"
     else:
-        p["needs"] = needs
+        p["needs"] = {**needs, "restored_at": timezone.now().isoformat(timespec="seconds")}  # a new grace period (work/settle.py)
         where = "review"
     task.payload = p
     queue._note(task, actor, f"brought back from the owner's backlog to {where}" + (f": {params['note']}" if params["note"] else ""))

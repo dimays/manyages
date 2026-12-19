@@ -198,8 +198,10 @@ source supports.
 - **The number** (`Branch.start`/`end`, `Event.y`/`end`) is a calendar year as
   a double: positive CE, negative BCE or years ago, fractions for modern
   dates. 13.8 billion years ago is `-13.8e9`; June 1945 is about `1945.48`.
-  `ingest/candidates.py` `decimal_year()` converts a day: year plus
-  (day of year − 1) / days in the year, to three places.
+  `timeline/dates.py` `decimal_year()` converts a day: year plus
+  (day of year − 1) / days in the year, rounded **up** to three places (a day spans about 0.0027, so the
+  rounded value stays on that day; nearest rounding put June 26, 1945 on the 25th), and `date_from_decimal()`
+  is its inverse. `ingest.candidates` re-exports it; the page's own cursor readout is a separate, approximate conversion.
 - **The text** (`start_when`, `end_when`, `when`) is written exactly as the
   source supports it: "c. 3100 BCE", "4.54 ± 0.05 billion years ago",
   "April 12, 1861".
@@ -542,7 +544,8 @@ list; nothing else on the page reads it, and there is no filter for it.
 - **A new canonical table.** Its migration must call
   `revisions.sql.audit_table()`; `tests/test_revisions.py` fails until it does
   (see [revisions](revisions.md#changing-it)).
-- **A new region.** Add it to `REGIONS` in `site/template.html` (name and hue),
+- **A new region.** Add it to `REGIONS` in `site/template.html` (name and hue)
+  and to `REGIONS` in `infra/pages.py` (its name, for the entry pages),
   in `site/build.mjs` (validation) and in `publish/legacy.py` (names and
   order for the loader), and to the region list in
   [site/SCHEMA.md](../../site/SCHEMA.md).

@@ -274,7 +274,8 @@ def _entry_json(entry: Entry) -> dict:
     x = entry.concrete
     out = {"id": entry.slug, "kind": entry.kind, "status": entry.status, "why": entry.why or None}
     if isinstance(x, Event):
-        out |= {"branch": x.branch.slug, "y": x.y, "end": x.end, "when": x.when, "title": x.title, "text": x.text, "imp": x.imp, "precision": x.precision}
+        out |= {"branch": x.branch.slug, "y": x.y, "end": x.end, "when": x.when, "title": x.title, "text": x.text, "imp": x.imp, "precision": x.precision,
+                "links": [link.branch.slug for link in x.event_links.select_related("branch").order_by("position", "id")]}  # the `links` edit op replaces this list
     else:
         out |= {"name": x.name, "region": x.region.slug, "start": x.start, "end": x.end, "start_when": x.start_when, "end_when": x.end_when, "text": x.text}
     loc = getattr(entry, "location", None)

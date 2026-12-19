@@ -48,6 +48,7 @@
   {% if agents %}<span class="small muted">{{ agent_rows }} verify_claim task{{ agent_rows|pluralize }}, in the order the agents' queue takes them. Open one and it is yours while the page is open.</span>{% endif %}
 </form>{% endif %}
 
+{% if settles and settles.on and settles.pending %}<p class="small muted" id="rv-settles">{{ settles.pending }} item{{ settles.pending|pluralize }} settle{{ settles.pending|pluralize:"s," }} by themselves within {{ settles.days }} day{{ settles.days|pluralize }}: a task nobody decides is closed after {{ settles.after_days }} days without writing anything (<a href="{% url 'opsconsole:doc' 'adr' '0057-parked-tasks-settle-themselves' %}">ADR 0057</a>). Drafts, rewrite edits and the backlog wait for you.</p>{% endif %}
 {% if done %}<div class="banner ok">{{ done.get_kind_display|capfirst }}: {{ done.target }} (<a href="{% url 'opsconsole:action' done.pk %}">action #{{ done.pk }}</a>).</div>{% endif %}
 {% if error %}<div class="banner bad">{{ error }}</div>{% endif %}
 <div class="banner bad" id="rv-error" hidden></div>

@@ -319,13 +319,15 @@ def round_for_claim(actor: str, now=None) -> Round | None:
 def progress(r: Round, now=None) -> dict[str, dict]:
     """Per task kind, a round's batch as it moves (one query): planned (the plan's mix), claimed (tasks its role
     agents claimed: every task linked to it), in progress (still claimed; `stuck` the part whose lease ran out),
-    done, failed, and released (handed back to the queue: released, failed with attempts left, or cancelled). The
+    done, failed, and released (handed back to the queue: released, failed with attempts left, or cancelled; one that
+    `settle_parked` closed later was still released by its agent: work/settle.py). The
     plan's kinds first, in its order, then any other kind its agents claimed."""
     now = now or timezone.now()
     rows = {x["kind"]: x for x in AgentTask.objects.filter(round=r).values("kind").annotate(
         claimed=Count("id"), in_progress=Count("id", filter=Q(status="claimed")),
         stuck=Count("id", filter=Q(status="claimed", lease_until__lt=now)), done=Count("id", filter=Q(status="done")),
-        failed=Count("id", filter=Q(status="failed")), released=Count("id", filter=Q(status__in=["queued", "cancelled"])))}
+        failed=Count("id", filter=Q(status="failed") & ~Q(result__has_key="settled")),
+        released=Count("id", filter=Q(status__in=["queued", "cancelled"]) | Q(status="failed", result__has_key="settled")))}
     mix = {}
     for k, n in ((r.plan or {}).get("mix") or {}).items():
         try:
@@ -356,8 +358,10 @@ def validate_patch(r: Round, data: dict) -> dict:
     if unknown:
         raise ValueError(f"unknown fields {sorted(unknown)}: send any of {sorted(PATCHABLE | {'finish'})}")
     out = {}
-    if r.status in Round.TERMINAL and set(data) - {"summary", "notes"}:
-        raise ValueError(f"round #{r.pk} is {r.status}: only its summary and notes can change now")
+    # `finish` is allowed on a finished round: a published round already has its final status and time, and the
+    # skill's last step sends `{"summary", "finish": true}` after releases/publish, so it only records the summary.
+    if r.status in Round.TERMINAL and set(data) - {"summary", "notes", "finish"}:
+        raise ValueError(f"round #{r.pk} is {r.status}: only its summary and notes can change now (finish is accepted, and changes nothing)")
     if "status" in data:
         if data["status"] not in AGENT_STATUSES:
             raise ValueError(f"status must be one of {sorted(AGENT_STATUSES)} (published is set by releases/publish)")
@@ -398,7 +402,7 @@ def validate_patch(r: Round, data: dict) -> dict:
         st = out.get("status", r.status)
         if st not in Round.TERMINAL:
             raise ValueError("finish needs a final status: held, finished or failed (or a round that releases/publish published)")
-        out["finished_at"] = timezone.now()
+        out["finished_at"] = r.finished_at or timezone.now()
     elif out.get("status") in Round.TERMINAL:
         out["finished_at"] = timezone.now()
     return out

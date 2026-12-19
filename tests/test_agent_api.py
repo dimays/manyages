@@ -454,6 +454,15 @@ class ExcerptLimitTests(TestCase):
             self.assertIn(f"{path}: the excerpt is 26 words; at most 25", "\n".join(r.json()["problems"]), kind)
         self.assertFalse(Event.objects.filter(slug=EVENT["id"]).exists())
 
+    def test_an_audits_events_are_created_in_review(self):
+        before = self.complete("audit", {"events": [], "note": "nothing to add"})[0]
+        self.assertEqual(before.status_code, 200, before.content)
+        r, task = self.complete("audit", {"events": [EVENT]})
+        self.assertEqual(r.status_code, 200, r.content)
+        task.refresh_from_db()
+        self.assertEqual((task.status, task.result["entries"]), ("done", [EVENT["id"]]))
+        self.assertEqual(Event.objects.get(slug=EVENT["id"]).status, "review")
+
     def test_25_words_pass(self):
         from agentapi import schemas
 

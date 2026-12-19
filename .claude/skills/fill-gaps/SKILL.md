@@ -130,7 +130,8 @@ api -X POST "$MANYAGES_API/tasks/claim" -d '{"kinds": ["fill_gap"]}'    # {"task
 |---|---|
 | `window` | `from` and `to` (from the first year up to, not including, the second; BCE negative) and a `label`. Every event you write must have `y` inside it, or a span (`y`…`end`) that overlaps it: the API refuses anything else. |
 | `wave` | Which wave (`W1` is 1925 to last year, `W2` 1800–1925, …), its window size, and `wide` for faith and culture branches (windows four times wider). |
-| `gap` | `kind` (`empty` or `sparse`), `events_in_window`, the peers' median and who the peers are, and `run`: how long the silence around this window is. |
+| `gap` | `kind` (`empty` or `sparse`), `events_in_window`, the peers' median and who the peers are, and `run`: how long the silence around this window is. `short_lived: true` when the branch's whole life is in this window (the Qin dynasty, the Akkadian Empire): write its landmark events, beginning and end included. |
+| `lane` | `foundations` for a gap in a wave older than the active one (claimed first, ADR 0056), else `waves`. The work is the same. |
 | `branch` | `id`, `name`, `text`, span, `region`, `parents` / `into` / `children`, the branches its events link to and from, `events`, `id_prefixes` (the prefixes its ids use, most common first), `wikipedia` (articles it cites), `qids` (its Wikidata items), and `article` (its Wikipedia article title). |
 | `before`, `after` | Up to three published events just before and just after the window: id, title, `when`, `y`. Your events should read well between them. |
 | `in_window` | For a sparse gap, what is already there. Don't repeat it. |

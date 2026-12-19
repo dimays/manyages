@@ -281,6 +281,8 @@ def requeue(ids, *, by: str, reason: str) -> dict:
     """Failed, cancelled or deferred tasks back to the queue with their attempts reset, `not_before` cleared and any
     recorded need (`payload["needs"]`) dropped: offered at once. Others are skipped. → {"done": [ids],
     "skipped": {id: why}}"""
+    from . import settle
+
     ids = _batch(ids)
     now = timezone.now()
     out = {"done": [], "skipped": {}}
@@ -304,7 +306,8 @@ def requeue(ids, *, by: str, reason: str) -> dict:
             _note(t, by, f"requeued (was {was}" + (f", needs {needs.get('kind')}" if isinstance(needs, dict) else "") + f", {t.attempts} attempts): {reason}")
             t.status, t.attempts, t.claimed_by, t.lease_until, t.completed_at, t.not_before = S.QUEUED, 0, "", None, None, None
             t.payload = {k: v for k, v in (t.payload or {}).items() if k != "needs"}
-            t.save(update_fields=["status", "attempts", "claimed_by", "lease_until", "completed_at", "not_before", "payload", "error"])
+            settle.reopen(t)
+            t.save(update_fields=["status", "attempts", "claimed_by", "lease_until", "completed_at", "not_before", "payload", "result", "error"])
             opened.add((t.kind, t.dedupe_key))
             out["done"].append(i)
     return out

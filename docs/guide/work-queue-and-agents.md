@@ -9,6 +9,7 @@ covers:
   - tests/test_queue.py
   - tests/test_rounds.py
   - tests/test_round_progress.py
+  - tests/test_settle_parked.py
   - agentapi/*.py
   - agentapi/management/commands/*.py
 ---
@@ -208,6 +209,46 @@ waits until they bring it back. The console's Work → kind page has a **Deferre
 (the same `deferred_q`) that shows each task's "not before" time and its
 need, and offers Requeue and Cancel; the task's page shows both too.
 
+### Parked tasks settle themselves
+
+A need waits for a person, but not forever ([ADR 0057](../adr/0057-parked-tasks-settle-themselves.md)).
+The daily `settle_parked` job (`work/settle.py` `run`) closes the Review
+page's tasks (`settle.SETTLES`, the same kinds and needs as
+`opsconsole.review.PERSON_NEEDS`) that nobody decided for
+`SETTLE_PARKED_AFTER_DAYS` (7; 0 turns it off) since `payload["needs"]["at"]`,
+oldest first, at most `SETTLE_PARKED_PER_RUN` (100) a run. `parked()` is the
+candidates: queued (so no lease, a person's or an agent's), not in the
+backlog, without `owner_read`. Each one is re-checked under its row lock
+(`settle`), and settled by the conservative outcome, which writes no
+canonical row:
+
+| Kind | Status | Also |
+|---|---|---|
+| `verify_claim` | `cancelled` | `result["settled"]["readable"]`: the pages an agent could read, as suggested by the time it was released: a later suggestion counts as a new lead |
+| `fill_gap` | `failed` | `gap_waves` and `completeness_rewrites` skip the window for `retry_after_days["failed"]` |
+| `write_event` | `cancelled` | the story's open candidates (`cluster_key`) from before the release become `rejected`, `decided_by` `job:settle_parked` |
+
+`payload["needs"]` stays (the task's page shows it); `result["settled"]`
+records by, at, `after_days`, `parked_at`, the need, the agent that raised it
+and the run; `error` gets `job:settle_parked: settled after …`. The last
+run's summary is JobState `settle_parked`. A requeue undoes it (`settle.reopen`
+drops the mark and opens the rejected candidates). A task brought back from the
+backlog gets a new grace period (`needs.restored_at`). A round's progress counts
+a settled task as released, and `failed_today` leaves it out.
+
+`held_back(claim → reason)` keeps a settled claim from coming back the next
+day: the sweep and `second_source` skip a claim whose last `verify_claim`
+task the job settled fewer than `RETRY_DAYS` (60) ago, unless the reason
+differs (`second_source` passes `None`: any reason) or `readable_leads` (its
+own and its record's cited URLs and open suggestions that `GET policy` lets an
+agent fetch) has a URL the settled task's `readable` lacks. `person_only(claim,
+reason)` is true for a re-read reason (`REREAD_REASONS`) when no such URL
+exists at all: the sweep marks the task `payload["leads"] = "person_only"` and
+lowers it by `person_only_drop`, so agents get the workable tasks first.
+`outlook()` is what the Review page and the digest show: how many parked
+tasks settle by themselves, and within how many days (the youngest's grace
+left, plus a day for each extra run the cap needs).
+
 ## One open task per key
 
 `queue.enqueue(kind, created_by=…, dedupe_key=…, priority=…, payload=…,
@@ -238,7 +279,7 @@ people or agents to queue by hand with `tasks add`.
 | `review_branch_proposal` | `governance/review.py` (`job:branches_review`, weekly) | `proposal:<id>` | 30 + min(20, ⌊10 × strength⌋) | `target_proposal`, `target_entry` (the branch) | `review-branch-proposals` |
 | `audit` | `governance/review.py`, for THIN findings | `thin:<branch slug>` | 15 | `target_entry` (the branch) | none |
 | `map_branch_entities` | `ingest/routing.py` (`job:seed_branch_entities`, weekly) | `branch:<slug>` | 1 | `target_entry` (the branch) | `map-branch-entities` |
-| `fill_gap` | `governance/waves.py` (`job:gap_waves`, daily); `completeness/rewrites.py` (`job:completeness_rewrites`, daily: covered windows that miss quiz items, ADR 0051) | `gap:<branch slug>:<from>:<to>`; `quiz:<branch slug>:<from>:<to>` | 10–69: ten per wave (W1 60–69 … W6 10–19) plus the branch's importance (its completeness need included) | `target_entry` (the branch) | `fill-gaps` |
+| `fill_gap` | `governance/waves.py` (`job:gap_waves`, daily); `completeness/rewrites.py` (`job:completeness_rewrites`, daily: covered windows that miss quiz items, ADR 0051) | `gap:<branch slug>:<from>:<to>`; `quiz:<branch slug>:<from>:<to>` | 10–69: ten per wave (W1 60–68 … W6 10–18) plus the branch's importance (its completeness need included); 69 for the foundations lane, older waves claimed first (ADR 0056) | `target_entry` (the branch) | `fill-gaps` |
 | `judge_quiz` | `completeness/judge.py` (`job:completeness_score`, daily: the residue a deterministic match can't settle, ADR 0051) | `judge:<run>:<first item>` | 5 | none (the payload names the items) | `judge-quiz` |
 | `enrich` | nothing (by hand) | | | | none |
 | `recheck_citation` | nothing (by hand) | | | | none |
@@ -303,6 +344,7 @@ Built by `evidence/sweep.py` `task_payload`. The reasons, their priorities
 | `parent_claim` | For an atomic claim, its "as written" parent. |
 | `page_changes` | For `content_changed`: each changed page's diff from ingestion's stored versions (or its new text when the old one is missing). |
 | `todo` | One sentence saying what to do for this reason. |
+| `leads` | `person_only` when every page it points at needs a person's read (the task is queued behind the others, ADR 0057). |
 | `evidence_pack`, `unreadable`, … | Added later by `prefetch_sources`, from the cited pages and the suggestions ([evidence packs](#evidence-packs)). |
 
 ### Verify tasks from second sources
@@ -319,7 +361,9 @@ Wikipedia alone supports, when the lookup adapters found something.
 | `instructions` | A suggestion isn't evidence: read it, record it only if it explicitly supports the claim. |
 
 If the sweep already queued the claim, `second_source` adds
-`suggested_sources` to that queued task's payload instead.
+`suggested_sources` to that queued task's payload instead. A claim whose last
+task `settle_parked` closed gets no new task until a readable suggestion
+appears (`settle.held_back`, counted as `verify_tasks_held_settled`).
 
 What the agent does with either: read each cited or suggested page and
 complete with `{"claim": <id>, "evidence": [{"url", "stance", "excerpt", …}],
@@ -365,10 +409,12 @@ their slugs in `result.entries`. No skill covers it yet.
 ### fill_gap
 
 Built by `governance/waves.py` `payload()` for each gap in a branch's window
-of a content wave, at most `FILL_GAP_TASKS_PER_DAY` (40) new a day and two
-open per branch. How gaps, waves and priorities are computed, and every
+of a content wave, at most `FILL_GAP_TASKS_PER_DAY` (40) new a day (up to
+40% of them in the foundations lane, older waves at priority 69) and two
+workable open per branch (a task waiting for a person doesn't count: ADR 0056). How gaps, waves and priorities are computed, and every
 payload key, is in [content waves](content-waves.md#the-payload). In short:
-`wave`, `window` (`from`, `to`, `label`), `gap` (`kind`, counts, `run`),
+`wave`, `window` (`from`, `to`, `label`), `gap` (`kind`, counts, `run`,
+`short_lived`), `lane` (`waves` or `foundations`),
 `branch` (its text, span, region, lineage, links, `id_prefixes`, Wikipedia
 articles and QIDs), `before` / `after` (the published events around the
 window), `in_window`, `priority_parts`, `instructions`, later `pointers`
@@ -543,7 +589,7 @@ From `agentapi/views.py` (routes in `agentapi/urls.py`):
 | `POST tasks/<id>/complete` | `{"result": {…}}` → validated, applied, done. |
 | `POST tasks/<id>/release` | Hand it back untouched, deferred: `{"reason", "defer_minutes": 0–10080 (60), "needs": "browser" \| "owner"}`, all optional; a bare POST defers an hour ([deferred releases](#deferred-releases)). A bad value is a 400 and the task stays yours. |
 | `POST tasks/<id>/fail` | `{"error": "…", "retry": true}`. |
-| `GET entries/<slug>` | An entry, its location and its claims (with status and confidence). |
+| `GET entries/<slug>` | An entry, its location and its claims (with status and confidence); for an event, its `links` (branch slugs, in order: what the `links` edit op replaces). |
 | `GET branches/<slug>` | A branch: its events (up to 300 listed), latest metrics, open proposals. |
 | `GET claims/<id>` | A claim with its evidence and parts, in the `verify_claim` payload's shape. |
 | `GET search?q=…&kind=event` | Events and branches by title or name (trigram similarity; `kind` is `event` or `branch`, `limit` up to 50). |
@@ -681,7 +727,7 @@ the console's single-publish lock covers both doors.
 
 | Endpoint | Scope | What |
 |---|---|---|
-| `GET queue` | any | Per kind: `waiting`, `in_progress`, `stuck`, `done_today`, `failed_today`, `done_7d`, `oldest_waiting_minutes`, `priorities` (max, median, min of the waiting), the `top` five, the daily `cap`, `fed_by` (its jobs) and `role`; the stuck leases; the drafts `in_review` and the `held` ones; `owner_review` (`waiting`: how many items wait in the owner's review queue, never which, and the console's `path`, `/ops/review/`; ADR 0046); the live and newest release and the Revisions since; the round settings with `next_round_takes` and the latest round. |
+| `GET queue` | any | Per kind: `waiting` (every queued task) split into `claimable` (what a claim is offered now), `deferred_until` (released for a time) and `needs_person` (`payload["needs"]`), `in_progress`, `stuck`, `done_today`, `failed_today`, `done_7d`, `oldest_waiting_minutes`, `priorities` (max, median, min) and the `top` five (both of the claimable only), the daily `cap`, `fed_by` (its jobs) and `role`; the stuck leases; the drafts `in_review` and the `held` ones; `owner_review` (`waiting`: how many items wait in the owner's review queue, never which, and the console's `path`, `/ops/review/`; ADR 0046); the live and newest release and the Revisions since; the round settings with `next_round_takes` (from `claimable`) and the latest round. |
 | `POST edits/check` | `review` | `{"ops", "name", "round"}`: `timeline.edits.check()` plus the agent rules (below), then `apply(dry_run=True)`. 200 with `valid`, `counts`, `revisions` and each op's diff (25 lines); 422 with every problem. The row keeps the full diff. At most 500 ops (413). |
 | `POST edits/apply` | `review` | `{"ops", "name", "round", "check", "reason"}` and an `Idempotency-Key` header. Needs a passing check of the same ops (their sha256), at most 60 minutes old and not yet applied. One transaction as `agent:<name>`, the file named `round-<id>:<name>` in every Revision's reason; the answer has the counts, the Revisions and the `txid`. The round's `edit_ops` add up. |
 | `POST releases/check` | `publish` | `publish.release.preview()`: the gates and the change report, writing nothing. 200 with the hashes, `unchanged_since` and the summary; 422 with `problems` per gate. A passing check moves an open round to `release_ready`. |
@@ -833,7 +879,8 @@ console's Review page, never back to a round's reviewers, so neither
 
 `PATCH rounds/<id>` checks what it sets (`validate_patch`: known fields,
 counts that are non-negative integers, a status an agent may set, `finish`
-only with a final status) and appends to the history.
+only with a final status) and appends to the history. A finished round (a published one included) takes only
+`summary`, `notes` and `finish`, which changes nothing: the skill's last call, after a publish.
 
 ### A round's progress
 

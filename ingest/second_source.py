@@ -13,7 +13,7 @@ from django.utils import timezone
 
 from evidence.models import Claim
 from timeline.models import Event
-from work import queue
+from work import queue, settle
 from work.models import AgentTask
 
 from . import lookup, wikidata
@@ -100,6 +100,10 @@ def run_second_source(ctx):
                 open_task.payload = {**(open_task.payload or {}), "suggested_sources": rows}
                 open_task.save(update_fields=["payload"])
             ctx.counts["verify_tasks_enriched"] += 1
+            continue
+        if settle.held_back({claim.pk: None}):
+            # settle_parked closed its last task and no page an agent may read has appeared since (ADR 0057).
+            ctx.counts["verify_tasks_held_settled"] += 1
             continue
         _, created = queue.enqueue("verify_claim", created_by=ctx.actor, dedupe_key=f"claim:{claim.pk}", priority=2, target_claim=claim,
                                    target_entry=claim.entry, payload={

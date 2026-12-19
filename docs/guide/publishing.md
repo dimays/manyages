@@ -11,6 +11,9 @@ covers:
   - site/brand/**
   - scripts/build_brand.py
   - site/cards.mjs
+  - infra/pages.py
+  - infra/feeds.py
+  - infra/templates/**
   - evidence/publishing.py
   - tests/test_import_and_roundtrip.py
   - archive/README.md
@@ -610,11 +613,68 @@ and admin use the same icons), each with its content type (`image/x-icon`, `imag
 `application/manifest+json`) and the assets' `Cache-Control` (a day). Only the names in `BRAND_FILES` are served.
 A changed icon needs a deploy, not a publish.
 
+### Entry pages, the sitemap and the feed
+
+The page is one canvas, so the web process also serves, from the same live release, a plain page per entry that a
+search engine can index and a link preview can name ([ADR 0058](../adr/0058-entry-pages-and-compression.md)):
+`/e/<slug>` for an event and `/b/<slug>` for a branch. `infra/pages.py` reads the release's `content.json` once per
+process (an `Index`: entries by id, each branch's events in the page's order, by year then snapshot order) and the
+templates in `infra/templates/infra/` print it: an event's date, title, picture, text, place, why it matters,
+connections, sources (title, the publisher's domain, the kind label) with the single-source note, the events before
+and after it on its branch and the branch's whole list; a branch's span, region, origins, what it grew out of, became
+and split into, its events and its sources. "See it in the timeline" goes to `/#<slug>`. Each has a canonical URL on
+`PUBLIC_SITE_URL`, a description, Open Graph and Twitter tags and `Article` JSON-LD; no JavaScript; the timeline's
+colors, light and dark. A `sensitive` picture is not shown on these pages (no script to blur it behind a choice), only
+a note and its source link. A slug the release lacks is a 404 page linking home; one of the other kind, or in
+capitals, redirects. The region and origin labels (`REGIONS`, `HOW_LABEL`) and the colors are copies of the
+template's: change both together. These pages are deployed, not published: they are not page inputs.
+
+`/about` says how entries are sourced, reviewed and corrected, with the release's counts. It is a public
+statement about the process: when the review or publishing rules change, change `infra/templates/infra/about.html` too. `/sitemap.xml` lists `/`
+(with the release's `created_at` as `lastmod`), `/about` and every entry page, without a `lastmod` for those (nothing
+stored says when an entry last changed). `/feed.xml` is an Atom feed of the last 50 events added: `infra/feeds.py`
+walks back from the live release through each `manifest.json`'s `previous`, collecting the events each
+`changes.json` lists as added that the live release still has, up to 40 releases, and stops at the first release; an
+entry's `updated` is its release's `created_at`, the time it reached readers. `/robots.txt`, the operations host and
+compression are in [Operations](operations.md#hosted-heroku).
+
 ### Single source
 
 The event panel in `site/template.html` reads `singleSource`: an event that
 has it shows a small "Single source" note under the Sources heading, above
 the list. There is no filter for it (the page has no filter controls).
+
+### The reader's ways in
+
+Opened without a `#<id>`, the panel shows the welcome ([ADR 0059](../adr/0059-the-readers-ways-in.md)): one line
+on what the page holds, "Surprise me" (key `R`: a landmark or notable event at random, not one of the last 20),
+"On this day" and "Start here", with the keyboard help and the note on sources (which links to `/about` on the canonical site) folded under them
+(`introHtml`). On a
+portrait phone it is a 34vh sheet (`aside.welcome`). Both lists come from the content at load, so nothing is curated
+and no id is named; the rules are pure functions between `// <reader>` and `// </reader>` in `site/template.html`:
+
+| Function | What it does |
+|---|---|
+| `daysNamed(when)` | The days a date text names ("March 15, 44 BCE", "15 March", both ends of "December 16–19" or "March 26 – December 16"), leaving out asides in parentheses or brackets and days marked approximate ("c.", "before" …) |
+| `onThisDay(events, month, day, leap)` | Today's events, `imp` 1 first, then oldest first; February 29's join February 28 in a common year. The panel shows four and folds the rest; with none, no section |
+| `startingPoints(events)` | One event per stretch of time (`START_BANDS`): the landmark with the most connections (both ways), picture and "why", then the most cited, then by id; a notable event where a stretch has no landmark |
+| `surprise(pool, rnd, recent)` | The random pick |
+| `historyWrite(h, id, how, now)` | `push`, `replace` or `none` for a selection: a click, search or link (`pick`) pushes; a step (arrow keys, Earlier / Later) pushes only after `STEP_SETTLE_MS` (800 ms) without one, else replaces, so a held key is one entry; Back and Forward (`history`) write nothing |
+| `entryLink(location, canonical, id)`, `permaPath(kind, id)` | The link "Copy link" copies (the page's own address over http(s), the canonical site's from a file) and the permanent page's path (`/e/<event>`, `/b/<branch>`) |
+
+`select(ev, {how})` records each selection through `historyWrite`; `popstate` and `hashchange` reopen the entry the
+address names (or the welcome, or a closed panel, from `history.state`). Under the entry's title, "Copy link"
+(on a touch screen with `navigator.share`, "Share link") copies the link, falling back to `execCommand("copy")`.
+"Permanent page" shows only when the page is served over http(s) and a HEAD request for that kind of page (`probePerma`,
+once per kind per visit, and again at the next entry after a 503 or a 404 that names a release) answers 200 with HTML:
+from a file or a static server it stays hidden.
+
+For screen readers, the canvas is `role="application"` with its keys described; what it selects is announced once,
+350 ms after the keys stop, in the one polite live region (`#sr`; the panel is not live). The search is a combobox
+with `aria-activedescendant` over a grouped listbox. The era button whose view is on screen has `aria-pressed`
+(`markEra`, from `setView`). On coarse pointers every control is at least 40 px each way. Reduced motion
+(`MOTION`) makes the view jump instead of glide and drops the selection's ripple and flash. `site/test-reader.mjs`
+(run by `tests/test_site_reader.py`) checks the pure functions.
 
 ## Changing it
 

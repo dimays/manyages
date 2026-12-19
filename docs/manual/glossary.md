@@ -26,7 +26,7 @@ Purpose: This file defines each term that this manual uses. Each term has only o
 | Cluster | A group of candidates about one story. One cluster gets one `write_event` task. |
 | Config var | An environment variable of the Heroku app. `heroku config:set` changes it and restarts the dynos. |
 | Console | The operations console at `/ops/`. It shows the health of the system and has a few audited actions. |
-| Content wave | A period of history in equal windows. The `gap_waves` job finds the gaps in the active wave and in the newer waves. |
+| Content wave | A period of history in equal windows. The `gap_waves` job finds the gaps in the active wave and in the newer waves. It also uses a part of the daily cap for the older waves (the foundations lane). |
 | Contested | A claim status: sources that conflict with the claim have enough weight against it. |
 | Dedupe key | A key that a job gives to a task. Only one open task can have a given kind and key. |
 | Deferred task | A queued task that an agent released. Agents do not get it before its time "not before". Agents never get it again if it has a need. The console shows it on the tab Deferred. |
@@ -43,6 +43,7 @@ Purpose: This file defines each term that this manual uses. Each term has only o
 | Feed job | A job that runs one time for each `Feed` row that names it. |
 | `fetch_policy` | How jobs can read a publisher: `allowed`, `api_only`, `browser_only`, `citation_only` or `forbidden`. With `api_only`, jobs use only its API. With `citation_only`, agents cite it and read it in a browser. |
 | Fetch policy endpoint | The call `GET /api/agent/policy?url=<url>`. It tells an agent if its script can read a page (`may_fetch`). |
+| Foundations lane | The part of the `fill_gap` tasks that `gap_waves` makes for the waves that are older than the active wave. Agents get these tasks first. The rule `foundations_share` (0.4) sets the part. |
 | Fetcher | `ingest.http.Fetcher`, the one HTTP client of all jobs. It refuses a request that the source policy does not permit. |
 | Gap | A window of a content wave in which a branch has no published event, or far fewer events than its peers. |
 | Gate | `make check-pr`: the checks and the tests that a pull request must pass. CI runs the same command. |
