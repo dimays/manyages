@@ -71,9 +71,29 @@ def _date(c) -> date | None:
 
 def load(window_days=WINDOW_DAYS):
     since = timezone.now().date() - timedelta(days=window_days)
-    qs = (Candidate.objects.filter(status__in=["queued", "claimed"]).exclude(kind="new_branch_signal")
-          .prefetch_related("entities").order_by("id"))
-    return [c for c in qs if (_date(c) or since) >= since]
+    qs = Candidate.objects.filter(status__in=["queued", "claimed"]).exclude(kind="new_branch_signal").order_by("id")
+    cands = [c for c in qs.iterator(chunk_size=1000) if (_date(c) or since) >= since]
+    share_entities(cands)
+    return cands
+
+
+def share_entities(cands):
+    """Give each candidate its entities (`entities_of`) with one object per entity: prefetch_related builds a new one,
+    with its facts, for every candidate that names it. The order is the model's (by label), as prefetch_related gives it."""
+    links = defaultdict(set)
+    for cid, eid in Candidate.entities.through.objects.filter(candidate_id__in=[c.pk for c in cands]).values_list("candidate_id", "entity_id"):
+        links[eid].add(cid)
+    by_candidate = defaultdict(list)
+    for e in Entity.objects.filter(pk__in=list(links)).defer("aliases", "relations"):
+        for cid in links[e.pk]:
+            by_candidate[cid].append(e)
+    for c in cands:
+        c._entities = by_candidate.get(c.pk, [])
+
+
+def entities_of(c) -> list:
+    """A candidate's entities: those `load` shared out, or read now for one loaded another way."""
+    return c._entities if hasattr(c, "_entities") else list(c.entities.all())
 
 
 # Routing ---------------------------------------------------------------------------------------------------------
@@ -88,7 +108,7 @@ def roles_of(c) -> dict:
 def route(cands, router: Router):
     for c in cands:
         roles = roles_of(c)
-        ents = [(e, roles.get(e.qid, "item")) for e in c.entities.all()]
+        ents = [(e, roles.get(e.qid, "item")) for e in entities_of(c)]
         boost = {s: YEAR_PAGE_BOOST for s in (c.details or {}).get("branches", [])} if c.details.get("source") == "year_page" else None
         scores, hits = router.score(ents, c.y_guess, boost)
         c._scores, c._hits = scores, hits
@@ -100,25 +120,28 @@ def event_duplicates(cands) -> dict[int, tuple]:
     ids = [c.pk for c in cands if c.y_guess is not None]
     if not ids:
         return {}
-    sql = """
-        SELECT c.id, e.entry_ptr_id, e.y, e.precision,
-               GREATEST(similarity(lower(e.title), lower(c.title)),
-                        similarity(lower(e.title), lower(coalesce(c.details->>'topic', ''))),
-                        strict_word_similarity(lower(e.title), lower(c.summary))) AS sim
-        FROM ingest_candidate c
-        JOIN timeline_event e ON e.y BETWEEN c.y_guess - 1.5 AND c.y_guess + 1.5
-        WHERE c.id = ANY(%s)
+    # Postgres keeps only the best match of each candidate. Reading every candidate-event pair and choosing here took
+    # some 250 MB and a minute at 8,600 candidates, on a 512 MB worker.
+    window = " ".join("WHEN %s THEN %s" for _ in PRECISION_WINDOW)
+    sql = f"""
+        SELECT DISTINCT ON (m.id) m.id, m.event_id, m.sim
+        FROM (
+            SELECT c.id, e.entry_ptr_id AS event_id,
+                   GREATEST(similarity(lower(e.title), lower(c.title)),
+                            similarity(lower(e.title), lower(coalesce(c.details->>'topic', ''))),
+                            strict_word_similarity(lower(e.title), lower(c.summary))) AS sim
+            FROM ingest_candidate c
+            JOIN timeline_event e ON e.y BETWEEN c.y_guess - 1.5 AND c.y_guess + 1.5
+             AND abs(e.y - c.y_guess) <= CASE e.precision {window} ELSE 1.5 END
+            WHERE c.id = ANY(%s)
+        ) m
+        WHERE m.sim >= %s
+        ORDER BY m.id, m.sim DESC, m.event_id
     """
-    best = {}
-    by_id = {c.pk: c for c in cands}
+    params = [x for kv in PRECISION_WINDOW.items() for x in kv] + [ids, DUP_THRESHOLD]
     with connection.cursor() as cur:
-        cur.execute(sql, [ids])
-        for cid, eid, ey, prec, sim in cur.fetchall():
-            if abs(ey - by_id[cid].y_guess) > PRECISION_WINDOW.get(prec, 1.5):
-                continue
-            if sim >= DUP_THRESHOLD and (cid not in best or sim > best[cid][1]):
-                best[cid] = (eid, round(float(sim), 3))
-    return best
+        cur.execute(sql, params)
+        return {cid: (eid, round(float(sim), 3)) for cid, eid, sim in cur}
 
 
 # Clustering ------------------------------------------------------------------------------------------------------
@@ -151,7 +174,7 @@ def cluster(cands) -> dict[int, str]:
     for c in portal:
         for u in _urls(c):
             url_index[u].append(c)
-        for e in c.entities.all():
+        for e in entities_of(c):
             ent_index[e.qid].append(c)
     for c in cands:
         if c.details.get("source") == "portal":
@@ -166,7 +189,7 @@ def cluster(cands) -> dict[int, str]:
         else:
             # 2. shared entities within ±2 days
             score = Counter()
-            for e in c.entities.all():
+            for e in entities_of(c):
                 w = 0.5 if e.kind == "polity" else 1.0
                 for p in ent_index.get(e.qid, ()):
                     pd = _date(p)
@@ -202,7 +225,7 @@ def priority_parts(members, *, tiers: dict, dups: dict, today: date) -> dict:
     R = 0.5 ** (max((today - newest).days, 0) / 30)
     views = None
     topic_qids = {c.details.get("topic_qid") for c in members if c.details.get("topic_qid")}
-    ents = {e.qid: e for c in members for e in c.entities.all()}
+    ents = {e.qid: e for c in members for e in entities_of(c)}
     topic_views = [ents[q].pageviews_30d for q in topic_qids if q in ents and ents[q].pageviews_30d]
     if topic_views:
         views = max(topic_views)
@@ -222,7 +245,7 @@ def build_payload(key, members, parts, *, dups, events, publishers) -> dict:
     from .extract import excerpt
 
     members = sorted(members, key=lambda c: (c.details.get("date", ""), c.pk), reverse=True)
-    lead = max(members, key=lambda c: (c.details.get("source") == "portal", len(c.entities.all()), -c.pk))
+    lead = max(members, key=lambda c: (c.details.get("source") == "portal", len(entities_of(c)), -c.pk))
     scores = Counter()
     for c in members:
         for s, v in getattr(c, "_scores", {}).items():
@@ -245,7 +268,7 @@ def build_payload(key, members, parts, *, dups, events, publishers) -> dict:
     ents, seen_q = [], set()
     topic_q = lead.details.get("topic_qid")
     for c in members:
-        for e in sorted(c.entities.all(), key=lambda e: (e.qid != topic_q, e.kind == "concept", e.qid)):
+        for e in sorted(entities_of(c), key=lambda e: (e.qid != topic_q, e.kind == "concept", e.qid)):
             if e.qid in seen_q or len(ents) >= 15:
                 continue
             seen_q.add(e.qid)
@@ -300,7 +323,7 @@ def signals(cands, keys, router: Router, counts, today: date):
     seen = defaultdict(lambda: {"clusters": set(), "days": set(), "candidates": []})
     for c in cands:
         d = _date(c)
-        for e in c.entities.all():
+        for e in entities_of(c):
             s = seen[e.qid]
             s["clusters"].add(keys[c.pk])
             if d:
@@ -361,10 +384,11 @@ def run(ctx):
     tiers = {d: p.tier for d, p in publishers.items()}
     events = {e.pk: e for e in Event.objects.filter(pk__in=[v[0] for v in dups.values()])}
     cluster_parts = {k: priority_parts(m, tiers=tiers, dups=dups, today=today) for k, m in by_key.items()}
+    branch_ids = dict(Branch.objects.values_list("slug", "pk"))
     for c in cands:
         parts = cluster_parts[keys[c.pk]]
         dup = dups.get(c.pk)
-        new = dict(branch_scores=c._scores, top_branch_id=Branch.objects.filter(slug=top_branch(c._scores)).values_list("pk", flat=True).first() if c._scores else None,
+        new = dict(branch_scores=c._scores, top_branch_id=branch_ids.get(top_branch(c._scores)) if c._scores else None,
                    cluster_key=keys[c.pk], priority=parts["priority"], duplicate_of_id=dup[0] if dup else None, similarity=dup[1] if dup else None)
         details = {**c.details, "routing": c._hits, "priority_parts": {k: v for k, v in parts.items() if k not in ("domains",)}}
         if any(getattr(c, k) != v for k, v in new.items()) or details != c.details:

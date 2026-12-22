@@ -19,7 +19,7 @@ from ingest.http import Fetcher, Refused, looks_like_challenge
 from ingest.models import BranchEntity, Candidate, Document, Entity, Feed, FetchRun, JobState, LinkCheck, SuggestedSource, WikiTitle
 from revisions import revising
 from timeline import services
-from timeline.models import Region
+from timeline.models import Event, Region
 from work.models import AgentTask
 
 from . import cassette
@@ -548,6 +548,36 @@ class ProcessTests(TestCase):
         self.assertEqual(p.duplicate_of.slug, "ng-bayelsa-boat")
         self.assertGreaterEqual(p.similarity, 0.5)
         self.assertLess(p.details["priority_parts"]["D"], 1.0)
+
+    def test_the_best_duplicate_inside_the_events_date_window_wins(self):
+        """Postgres picks each candidate's best match: the most similar title whose own precision allows the date."""
+        y = decimal_year(self.today)
+        with revising("job:test"):
+            for slug, title, at, precision in (
+                ("dup-far", "Bayelsa boat disaster", y - 0.1, "day"),       # the same title, but a day-precise date 5 weeks off
+                ("dup-near", "Bayelsa boat disaster kills dozens", y, "day"),
+                ("dup-other", "Kano grain market reopens", y, "day"),
+                ("dup-year", "Bayelsa oil spill report", y - 0.9, "year"),  # a year-precise event may be most of a year away
+            ):
+                services.save_event(slug, branch="nigeria", y=at, when=when_text(self.today), title=title, text="x", imp=3, status="published")
+                Event.objects.filter(slug=slug).update(precision=precision)
+        near = portal_candidate("portal:d1", "Bayelsa boat disaster", day=self.today)
+        year = portal_candidate("portal:d2", "Bayelsa oil spill report", day=self.today)
+        none = portal_candidate("portal:d3", "Parliament passes a budget", day=self.today)
+        dups = process.event_duplicates([near, year, none])
+        slugs = {cid: Event.objects.get(pk=eid).slug for cid, (eid, _) in dups.items()}
+        self.assertEqual(slugs, {near.pk: "dup-near", year.pk: "dup-year"})
+        self.assertEqual(dups[year.pk][1], 1.0)
+
+    def test_candidates_share_one_object_per_entity(self):
+        """A new object per candidate, each with its facts, is what filled the worker's memory."""
+        a = portal_candidate("portal:s1", "A story in Bayelsa.", day=self.today, ents=[self.q_ng, self.bayelsa])
+        b = portal_candidate("portal:s2", "Another story.", day=self.today, ents=[self.q_ng])
+        c = portal_candidate("portal:s3", "A story that names nothing.", day=self.today)
+        with self.assertNumQueries(3):
+            got = {x.pk: process.entities_of(x) for x in process.load()}
+        self.assertEqual({pk: [e.qid for e in v] for pk, v in got.items()}, {a.pk: ["Q1", "Q1033"], b.pk: ["Q1033"], c.pk: []})
+        self.assertIs(got[a.pk][1], got[b.pk][0])
 
     def test_priority_formula(self):
         p = portal_candidate("portal:d", "x", day=self.today, ents=[self.disaster], topic_qid="Q2", category="Armed conflicts and attacks",

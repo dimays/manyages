@@ -498,6 +498,11 @@ is within `WINDOW_DAYS` (60) (signals excluded). It writes only the routing, dup
 of a candidate, and only when they changed. In order: sync with tasks, route, find duplicates, cluster, prioritize,
 queue tasks, raise signals.
 
+The job runs on a 512 MB worker, and the window can hold many thousands of candidates (8,594 on 2026-12-22, after
+the news feeds opened). So `load()` gives all of them one shared `Entity` object per entity, without its aliases and
+relations, instead of a copy each (`share_entities`; read them with `entities_of(c)`, not `c.entities.all()`). Until
+then the job peaked at 529 MB and the worker was killed in the middle of it; the same data now peaks at 149 MB.
+
 ### Duplicates of existing events
 
 `event_duplicates` asks Postgres (pg_trgm) for the best match among events near the candidate's date. The
@@ -510,6 +515,10 @@ similarity is the greatest of:
 Events are taken within 1.5 years, then narrowed by the event's date precision (`PRECISION_WINDOW`: day 0.05 year,
 month 0.15, year 1.0, else 1.5). A match at `DUP_THRESHOLD` (0.5) or more sets `duplicate_of` and `similarity` and
 lowers the cluster's priority.
+
+Both filters and the choice of the best match run in Postgres (`DISTINCT ON`), which returns one row per candidate
+at most. Don't bring the pairs into Python to choose there: they are candidates × nearby events, most of the job's
+former memory and time.
 
 ### Clusters: one per story
 
