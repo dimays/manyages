@@ -5,7 +5,6 @@ from django.test import SimpleTestCase
 
 from completeness import rules, score
 
-
 SNAP = {
     "branches": [
         {"id": "france", "name": "France", "start": 987, "end": None, "parents": [], "text": "France since the Capetians.",
@@ -120,7 +119,14 @@ from django.urls import reverse  # noqa: E402
 from django.utils import timezone  # noqa: E402
 
 from completeness import runner  # noqa: E402
-from completeness.models import BranchGrade, CorpusTopic, EvalRun, ItemResult, QuizItem, TopicMapping  # noqa: E402
+from completeness.models import (  # noqa: E402
+    BranchGrade,
+    CorpusTopic,
+    EvalRun,
+    ItemResult,
+    QuizItem,
+    TopicMapping,
+)
 
 
 def _cite(t):

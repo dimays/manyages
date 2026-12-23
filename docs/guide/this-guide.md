@@ -199,8 +199,9 @@ pass, and it is what CI runs too:
    the most common failure.
 2. Then three lanes side by side:
    - **quick checks**, one after another: `check-adr`, `check-manual`, `manage.py check`,
-     `makemigrations --check --dry-run`, and `ruff check` when
-     `pyproject.toml` or a `ruff.toml` configures ruff;
+     `makemigrations --check --dry-run`, and `ruff check` (likely mistakes,
+     import order and dated syntax, never layout or line length; the rules
+     are in `pyproject.toml`, and a `# noqa` names the rule it sets aside);
    - **tests**: `manage.py test` (on its own `test_<database>`);
    - **release gates**: `make roundtrip` (`manage.py publish --check`: the
      release gates on the database's content, deterministic, build, contested

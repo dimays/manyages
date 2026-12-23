@@ -30,7 +30,12 @@ from collections import OrderedDict
 from pathlib import Path
 
 from django.conf import settings
-from django.http import Http404, HttpResponse, HttpResponseNotModified, HttpResponsePermanentRedirect
+from django.http import (
+    Http404,
+    HttpResponse,
+    HttpResponseNotModified,
+    HttpResponsePermanentRedirect,
+)
 from django.template.loader import render_to_string
 from django.views.decorators.http import require_safe
 from django.views.static import serve

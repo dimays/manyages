@@ -108,6 +108,7 @@ class GatingTests(ActionsBase):
         # Regression: the batch buttons pass the task kind as `kind=…`, which used to collide with the `act` tag's own
         # first parameter and made every Work card with waiting, stuck or failed tasks answer 500 for operators.
         from datetime import timedelta
+
         from django.utils import timezone
         for status in ("queued", "failed", "cancelled"):
             self.task(status=status, kind="write_event")

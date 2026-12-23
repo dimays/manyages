@@ -269,7 +269,7 @@ def _fetch(sql: str, params: dict) -> list[dict]:
     with connection.cursor() as c:
         c.execute(sql, params)
         cols = [x.name for x in c.description]
-        return [dict(zip(cols, row)) for row in c.fetchall()]
+        return [dict(zip(cols, row, strict=False)) for row in c.fetchall()]
 
 
 def counts_and_pulse(f: Filters, now) -> dict:
@@ -326,7 +326,7 @@ def _pulse(rows: list[dict]) -> dict:
         values = [r[key] for r in rows]
         top = max(values, default=0)
         bars = []
-        for i, (v, r) in enumerate(zip(values, rows)):
+        for i, (v, r) in enumerate(zip(values, rows, strict=False)):
             h = round(BAR_H * v / top, 2) if top and v else 0
             bars.append({"n": v, "day": r["day"], "x": i * BAR_STEP + 1.5, "h": max(h, 1.5) if v else 0, "y": 31 - (max(h, 1.5) if v else 0)})
         series.append({"key": key, "label": label, "today": values[-1] if values else 0, "total": sum(values), "max": top, "bars": bars})

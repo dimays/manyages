@@ -98,7 +98,7 @@ def vital_titles(wikitext: str, sections: tuple[str, ...] | None = None) -> list
     a level-2 heading whose name starts with one of them."""
     parts = re.split(r"^==([^=].*?)==\s*$", wikitext, flags=re.M)
     out = []
-    for name, body in [("", parts[0])] + list(zip(parts[1::2], parts[2::2])):
+    for name, body in [("", parts[0])] + list(zip(parts[1::2], parts[2::2], strict=False)):
         if sections is not None and not any(re.sub(r"[^A-Za-z ]", "", name).strip().startswith(s) for s in sections):
             continue
         for m in LINK_RE.finditer(body):

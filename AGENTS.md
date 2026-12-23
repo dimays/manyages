@@ -278,8 +278,8 @@ archive into an empty database (`make import-archive`), about 20.
    (rule 15). A change to what the owner does updates `docs/manual/`
    (rule 16).
 4. **The gate.** `make check-pr` (`scripts/check_pr.py`): the guide's check
-   first, then the ADR check, the manual's STE check, Django's checks and missing migrations (and
-   ruff when configured) beside the test suite and the release gates on your
+   first, then the ADR check, the manual's STE check, Django's checks, missing migrations and
+   ruff (`uv run ruff check`, `--fix` does most of it; the rules are in `pyproject.toml`) beside the test suite and the release gates on your
    database's content (`make roundtrip`). CI runs the same command, on the
    archive's content. A pass writes a receipt for the
    exact code it checked.

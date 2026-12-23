@@ -42,7 +42,7 @@ from .wikidata import api_get, title_from_url
 
 ACTOR = "job:link_health"
 UNREACHABLE = 599  # no HTTP answer for three rounds in a row (a non-standard code, as some proxies use)
-O = LinkCheck.Outcome
+O = LinkCheck.Outcome  # noqa: E741
 
 
 def _allowed_policy(domain: str, policies: dict) -> bool:

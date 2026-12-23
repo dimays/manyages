@@ -30,7 +30,7 @@ ABBREV = {"mr", "mrs", "ms", "dr", "st", "jr", "sr", "gen", "gov", "sen", "rep",
           "jan", "feb", "mar", "apr", "jun", "jul", "aug", "sep", "sept", "oct", "nov", "dec", "u.s", "u.k", "u.n", "d.c", "a.d", "b.c"}
 STOPWORDS = {"the", "and", "for", "with", "from", "that", "this", "were", "was", "are", "has", "have", "had", "his", "her", "their", "its",
              "into", "after", "before", "over", "under", "about", "than", "then", "they", "them", "which", "while", "when", "where", "who",
-             "will", "would", "been", "being", "also", "more", "most", "such", "other", "some", "said", "says", "says", "amid", "against",
+             "will", "would", "been", "being", "also", "more", "most", "such", "other", "some", "said", "says", "amid", "against",
              "between", "during", "since", "until", "upon", "within", "without", "first", "last", "year", "years", "new"}
 
 WS_RE = re.compile(r"\s+")
@@ -194,7 +194,7 @@ def closest(text: str, excerpt: str, *, max_words: int = 60) -> str:
     the page, so the agent can copy the real sentence."""
     target = normalize(excerpt).lower().split(" ")
     ps = [p.text for p in split(text)] or [normalize(text)]
-    cands = ps + [f"{a} {b}" for a, b in zip(ps, ps[1:])]
+    cands = ps + [f"{a} {b}" for a, b in zip(ps, ps[1:], strict=False)]
     best, best_r = "", -1.0
     for c in cands:
         r = difflib.SequenceMatcher(None, target, c.lower().split(" "), autojunk=False).ratio()

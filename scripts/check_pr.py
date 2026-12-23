@@ -31,7 +31,7 @@ import sys
 import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -144,7 +144,7 @@ def main(argv: list[str]) -> int:
     if not failed:
         # (the code as it was when the gate began: an edit made while it ran isn't what passed)
         RECEIPT.parent.mkdir(parents=True, exist_ok=True)
-        at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+        at = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
         RECEIPT.write_text(json.dumps({"head": head, "tree": tree, "at": at}, indent=1) + "\n", encoding="utf-8")
     total = time.monotonic() - started
     print(f"\n{'✖ ' + ', '.join(failed) + ' failed' if failed else '✔ The gate passes'} in {total:.0f}s.")

@@ -347,7 +347,7 @@ def build_for(fetcher, anchors_: list[str], start: float, end: float, *, counts=
                 counts["sparql_queries"] += 1
         # the anchor's own Wikipedia article: who and what it links (thin Wikidata for older polities)
         title = (ask(f"{a} links", lambda a=a: wikidata.entity_labels(fetcher, [a], counts=counts)) or {}).get(a, ("", ""))[1]
-        linked = (ask(f"{a} links", lambda: article_links(fetcher, title, counts=counts)) or []) if title else []
+        linked = (ask(f"{a} links", lambda title=title: article_links(fetcher, title, counts=counts)) or []) if title else []
         for q in linked_queries(linked):
             cands += parse("linked", ask(f"{a} linked", lambda q=q: wikidata._sparql(fetcher, q)) or [], a)
             if counts is not None:

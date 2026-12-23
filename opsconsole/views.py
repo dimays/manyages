@@ -449,9 +449,9 @@ def revision_detail(request, pk):
 @console
 def completeness(request):
     """Grades: each branch's quiz grade and the site-wide corpus mapping, from the newest full run (ADR 0051)."""
-    from . import completeness as C
-
     from completeness import stages
+
+    from . import completeness as C
 
     ctx = C.overview(C.latest(), letter=request.GET.get("letter", ""), status=request.GET.get("status", ""),
                      major_only=request.GET.get("major") == "1")
@@ -460,11 +460,10 @@ def completeness(request):
 
 @console
 def completeness_branch(request, slug):
+    from completeness.models import BranchQuiz
     from timeline.models import Branch
 
     from . import completeness as C
-
-    from completeness.models import BranchQuiz
 
     branch = Branch.objects.filter(slug=slug).first()
     if branch is None:

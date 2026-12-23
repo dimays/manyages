@@ -1,7 +1,7 @@
 """Branch governance: metrics, each rule on a deterministic fixture, proposals with hysteresis, apply and revert."""
 
 import json
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 
 from django.test import SimpleTestCase, TestCase, override_settings
 
@@ -144,7 +144,7 @@ class RuleTests(TestCase):
     def _signal(self, ent, others=(), n=6):
         for i in range(n):
             doc = Document.objects.create(canonical_url=f"https://example.org/{ent.qid}/{i}", url=f"https://example.org/{ent.qid}/{i}",
-                                          fetched_at=datetime(2026, 11, 1 + 3 * i, tzinfo=timezone.utc), content_hash=f"{ent.qid}{i}".ljust(64, "0"))
+                                          fetched_at=datetime(2026, 11, 1 + 3 * i, tzinfo=UTC), content_hash=f"{ent.qid}{i}".ljust(64, "0"))
             c = Candidate.objects.create(kind="new_branch_signal" if i == 0 else "new_event", title=f"story {i}", cluster_key=f"{ent.qid}-k{i}", y_guess=2026.8,
                                          source_key=f"{ent.qid}-{i}")
             c.entities.add(ent, *others)
@@ -157,7 +157,7 @@ class RuleTests(TestCase):
         bystander = Entity.objects.create(qid="Q999003", label="Twice-Told City", kind="polity")
         BranchEntity.objects.create(branch=Branch.objects.get(slug="twice"), entity=bystander)
         ent = Entity.objects.create(qid="Q999001", label="New Union", kind="org", facts={"P31": ["Q245065"]},  # intergovernmental organization
-                                    relations={"P361": ["Q999002"], "is_a": []}, relations_at=datetime(2026, 11, 20, tzinfo=timezone.utc))
+                                    relations={"P361": ["Q999002"], "is_a": []}, relations_at=datetime(2026, 11, 20, tzinfo=UTC))
         self._signal(ent, others=[bystander])
         f = self.findings()[("NEW-BRANCH-v2", None)]
         self.assertEqual((f.evidence["clusters"], f.evidence["days"], f.evidence["parent"]), (6, 16, "quiet"))
@@ -260,7 +260,7 @@ class ProposalTests(TestCase):
     def test_rejected_proposals_are_held_back(self):
         review.review(TODAY)
         p = BranchProposal.objects.get(rule_id="END-STALE-v1")
-        p.status, p.decided_at = "rejected", datetime(2026, 11, 26, tzinfo=timezone.utc)
+        p.status, p.decided_at = "rejected", datetime(2026, 11, 26, tzinfo=UTC)
         p.save()
         out = review.review(TODAY)
         self.assertIn("held_back", [f["result"] for f in out["findings"] if f["rule"] == "END-STALE-v1"])

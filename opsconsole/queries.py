@@ -502,7 +502,7 @@ def run_cards(ids, now) -> dict:
         rows = c.fetchall()
     cols = ("id", "job", "feed", "status", "started", "finished", "scheduled_for", "trigger", "by", "ops_action", "attempt",
             "retry_of", "counts", "error", "n", "p50", "p90", "requested", "picked", "earlier")
-    runs = [dict(zip(cols, r)) for r in rows]
+    runs = [dict(zip(cols, r, strict=False)) for r in rows]
     reg = _registry()
     for r in runs:
         if isinstance(r["counts"], str):  # a raw cursor may hand jsonb back as text
@@ -940,7 +940,7 @@ def round_agents(r) -> list[dict]:
     for x in rows:
         by.setdefault(x["claimed_by"], []).append(x)
     out = []
-    for a, actor in zip(r.agents or [], names):
+    for a, actor in zip(r.agents or [], names, strict=False):
         out.append({**a, "actor": actor, "queue": by.get(actor, [])})
     return out
 

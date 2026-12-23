@@ -29,7 +29,7 @@ import threading
 import time
 from collections import deque
 from contextlib import contextmanager
-from datetime import datetime, timezone as dt_timezone
+from datetime import UTC, datetime
 
 from .policy import mask_secrets
 
@@ -60,7 +60,7 @@ def mask(text: str) -> str:
 
 
 def _now_iso(ts: float | None = None) -> str:
-    return datetime.fromtimestamp(ts if ts is not None else time.time(), tz=dt_timezone.utc).isoformat(timespec="milliseconds")
+    return datetime.fromtimestamp(ts if ts is not None else time.time(), tz=UTC).isoformat(timespec="milliseconds")
 
 
 class Capture(logging.Handler):

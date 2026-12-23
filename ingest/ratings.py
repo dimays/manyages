@@ -37,7 +37,6 @@ from pathlib import Path
 from django.conf import settings
 
 
-
 @dataclass(frozen=True)
 class Batch:
     """One rating round: its label in notes, its JobState key (applied once per database), its ADR and its files."""

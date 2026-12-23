@@ -13,13 +13,12 @@ from datetime import date
 
 from django.core.management.base import BaseCommand, CommandError
 
-from revisions import revising
-from revisions.context import ACTOR_RE
-from timeline.models import Entry
-
 from evidence import health, publishing, sweep
 from evidence.models import Claim
 from evidence.services import STANCES, record_evidence
+from revisions import revising
+from revisions.context import ACTOR_RE
+from timeline.models import Entry
 
 
 def _date(s):

@@ -15,10 +15,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
-import django  # noqa: E402
+import django
 
 django.setup()
 
+import httpx  # noqa: E402
 from django.db import transaction  # noqa: E402
 from django.utils import timezone  # noqa: E402
 
@@ -27,8 +28,6 @@ from ingest.http import Fetcher  # noqa: E402
 from ingest.jobs import Context  # noqa: E402
 from ingest.models import Entity, Feed, FetchRun  # noqa: E402
 from tests.cassette import RecordingTransport, _key  # noqa: E402
-
-import httpx  # noqa: E402
 
 
 class Preset(RecordingTransport):
@@ -172,7 +171,6 @@ def scenario_lookups():
 
 def scenario_link_health():
     from evidence.models import Citation, Publisher
-
     from ingest import linkhealth
 
     t = RecordingTransport()

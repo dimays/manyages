@@ -15,7 +15,7 @@ def _walk(a, b, path, out):
     elif isinstance(a, list) and isinstance(b, list):
         if len(a) != len(b):
             out.append(f"{path}: length {len(a)} vs {len(b)}")
-        for i, (x, y) in enumerate(zip(a, b)):
+        for i, (x, y) in enumerate(zip(a, b, strict=False)):
             _walk(x, y, f"{path}[{i}]", out)
     elif isinstance(a, bool) or isinstance(b, bool):
         if a is not b:

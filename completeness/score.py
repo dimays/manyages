@@ -198,7 +198,7 @@ def grade(items: list[dict], results: list[dict]) -> dict:
     """{"score", "letter", "items", "outcomes"}: 100 × Σ w·s / Σ w; s from the outcome, or the judgment."""
     total = sum(i["weight"] for i in items)
     got, outcomes = 0.0, defaultdict(int)
-    for i, r in zip(items, results):
+    for i, r in zip(items, results, strict=False):
         s = rules.JUDGED_SCORE[r["judged"]] if r.get("judged") else rules.OUTCOME_SCORE[r["outcome"]]
         got += i["weight"] * s
         outcomes[r["outcome"] if not r.get("judged") else f"judged_{r['judged']}"] += 1

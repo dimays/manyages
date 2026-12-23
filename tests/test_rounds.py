@@ -5,7 +5,7 @@ round strip, round pages and controls; and the commit-time conflict of two agent
 
 import json
 import threading
-from datetime import timedelta
+from datetime import UTC, timedelta
 from io import StringIO
 from unittest import mock
 
@@ -16,7 +16,6 @@ from django.urls import reverse
 from django.utils import timezone
 
 from agentapi.auth import create_token
-from ingest.models import JobState
 from opsconsole.models import OpsAction
 from publish.legacy import import_content
 from publish.models import Release
@@ -385,10 +384,10 @@ class RoundTests(ApiBase):
         self.assertEqual(WR.schedule_words("0 6 * * *"), "daily at 06:00 UTC")
         self.assertEqual(WR.schedule_words("30 5 * * 1,4"), "Mondays and Thursdays at 05:30 UTC")
         self.assertEqual(WR.schedule_words("*/5 * * * *"), "cron */5 * * * *")
-        from datetime import datetime, timezone as tz
+        from datetime import datetime
 
-        self.assertEqual(WR.next_at("0 6 * * *", datetime(2026, 11, 27, 7, 0, tzinfo=tz.utc)), datetime(2026, 11, 28, 6, 0, tzinfo=tz.utc))
-        self.assertEqual(WR.next_at("0 6 * * 1", datetime(2026, 11, 27, 7, 0, tzinfo=tz.utc)).weekday(), 0)
+        self.assertEqual(WR.next_at("0 6 * * *", datetime(2026, 11, 27, 7, 0, tzinfo=UTC)), datetime(2026, 11, 28, 6, 0, tzinfo=UTC))
+        self.assertEqual(WR.next_at("0 6 * * 1", datetime(2026, 11, 27, 7, 0, tzinfo=UTC)).weekday(), 0)
 
 
 class ConsoleRoundTests(ActionsBase):
@@ -531,7 +530,7 @@ class SizeCeilingTests(TestCase):
     """ADR 0038: the ceilings are settings, by default 8 agents a role, 16 in all, 20 tasks an agent."""
 
     def size(self, agents, tasks):
-        return {"agents": dict(zip(WR.ROLES, agents)), "tasks_per_agent": dict(zip(WR.ROLES, tasks))}
+        return {"agents": dict(zip(WR.ROLES, agents, strict=False)), "tasks_per_agent": dict(zip(WR.ROLES, tasks, strict=False))}
 
     def test_the_defaults(self):
         self.assertEqual((WR.MAX_AGENTS_PER_ROLE, WR.MAX_AGENTS, WR.MAX_TASKS_PER_AGENT), (8, 16, 20))

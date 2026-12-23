@@ -71,10 +71,10 @@ def centroid(points) -> tuple[float, float] | None:
         return None
     x = y = z = 0.0
     for lat, lon in points:
-        p, l = math.radians(lat), math.radians(lon)
-        x += math.cos(p) * math.cos(l)
-        y += math.cos(p) * math.sin(l)
-        z += math.sin(p)
+        phi, lam = math.radians(lat), math.radians(lon)
+        x += math.cos(phi) * math.cos(lam)
+        y += math.cos(phi) * math.sin(lam)
+        z += math.sin(phi)
     n = len(points)
     x, y, z = x / n, y / n, z / n
     return round(math.degrees(math.atan2(z, math.hypot(x, y))), 3), round(math.degrees(math.atan2(y, x)), 3)

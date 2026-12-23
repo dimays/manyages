@@ -8,7 +8,16 @@ from datetime import timedelta
 from django.db.models import Q
 from django.utils import timezone
 
-from . import linkhealth, process, routing, second_source, seed, sources_news, sources_wiki, wikidata
+from . import (
+    linkhealth,
+    process,
+    routing,
+    second_source,
+    seed,
+    sources_news,
+    sources_wiki,
+    wikidata,
+)
 from .jobs import job
 from .models import Candidate, Entity
 

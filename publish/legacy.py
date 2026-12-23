@@ -20,11 +20,23 @@ from pathlib import Path
 
 from django.conf import settings
 
-from evidence.sweep import reassess
 from evidence.models import Citation, Claim, Evidence, Publisher
 from evidence.publishers import defaults_for, domain_of
+from evidence.sweep import reassess
 from revisions import revising
-from timeline.models import Branch, BranchLink, Connection, Entry, Event, EventLink, Image, Location, PaleoPin, Region, Status
+from timeline.models import (
+    Branch,
+    BranchLink,
+    Connection,
+    Entry,
+    Event,
+    EventLink,
+    Image,
+    Location,
+    PaleoPin,
+    Region,
+    Status,
+)
 from timeline.ordering import reconcile
 from timeline.services import apply_changes, branch_date_fields, event_date_fields
 

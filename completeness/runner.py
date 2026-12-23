@@ -72,7 +72,7 @@ def grade_branches(content: dict, idx: dict, run: EvalRun, *, branches: list[str
     for branch, qitems in by_branch.items():
         dicts = [item_dict(i) for i in qitems]
         answers = []
-        for i, d in zip(qitems, dicts):
+        for i, d in zip(qitems, dicts, strict=False):
             a = score.answer(d, branch.slug, idx)
             if a["outcome"] == "residue":
                 j = judged.get((i.pk, score.candidates_hash(d, a["candidates"], docs)))

@@ -57,7 +57,7 @@ class Router:
             self.by_qid[qid].append((bid, slug, w, start, end))
 
     def _add(self, scores, hits, qid, factor, y, why):
-        for bid, slug, w, start, end in self.by_qid.get(qid, ()):
+        for _bid, slug, w, start, end in self.by_qid.get(qid, ()):
             if y is not None and not (start - 1 <= y <= (end if end is not None else timezone.now().year + 1) + 1):
                 continue
             if factor * w > 0:

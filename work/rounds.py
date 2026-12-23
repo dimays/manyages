@@ -16,8 +16,7 @@ The settings live in one `JobState` row (`STATE`), like the paused jobs and the 
 """
 
 import re
-from datetime import datetime, timedelta
-from datetime import timezone as dt_timezone
+from datetime import UTC, datetime, timedelta
 
 from django.conf import settings
 from django.db import transaction
@@ -164,7 +163,7 @@ def next_at(cron: str, now: datetime) -> datetime | None:
     if p is None:
         return None
     minute, hour, days = p
-    now = now.astimezone(dt_timezone.utc)
+    now = now.astimezone(UTC)
     t = now.replace(hour=hour, minute=minute, second=0, microsecond=0)
     for _ in range(8):
         cron_day = (t.weekday() + 1) % 7  # cron counts Sunday as 0

@@ -28,7 +28,17 @@ from evidence.models import Claim, Evidence
 from revisions import revising
 from revisions.models import Revision
 from timeline import services
-from timeline.models import Branch, BranchLink, Connection, Event, EventLink, Image, Location, Region, Status
+from timeline.models import (
+    Branch,
+    BranchLink,
+    Connection,
+    Event,
+    EventLink,
+    Image,
+    Location,
+    Region,
+    Status,
+)
 
 from .rules import PLACEHOLDER
 
