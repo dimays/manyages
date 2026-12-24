@@ -15,7 +15,16 @@ from collections import defaultdict
 
 from evidence.independence import counts, stands_alone, witness
 from evidence.models import Claim, Evidence
-from timeline.models import Branch, BranchLink, Connection, Event, EventLink, Image, Location, Status
+from timeline.models import (
+    Branch,
+    BranchLink,
+    Connection,
+    Event,
+    EventLink,
+    Image,
+    Location,
+    Status,
+)
 
 from .content import KEYS, num
 

@@ -285,14 +285,14 @@ class Nobel(Adapter):
         out = []
         for p in r.json().get("nobelPrizes", []):
             cat = (p.get("categoryFullName") or {}).get("en", "")
-            for l in p.get("laureates", []):
-                name = (l.get("knownName") or l.get("orgName") or {}).get("en", "")
+            for ln in p.get("laureates", []):
+                name = (ln.get("knownName") or ln.get("orgName") or {}).get("en", "")
                 last = name.split()[-1].lower() if name else ""
                 if last and last in text:
                     slug = {"Economic Sciences": "economic-sciences"}.get(p["category"]["en"], p["category"]["en"].lower().replace(" ", "-"))
                     out.append(Hit(self.name, f"https://www.nobelprize.org/prizes/{slug}/{y}/summary/", f"{cat} {y}: {name}", self.publisher,
-                                   p.get("dateAwarded", str(y)), f"{name}, {(l.get('motivation') or {}).get('en', '')}", self.kind,
-                                   {"api": (l.get("links") or [{}])[0].get("href", ""), "note": "nobelprize.org is browser_only: a person reads it in their own browser, never an agent (ADR 0046)"}, 1.0))
+                                   p.get("dateAwarded", str(y)), f"{name}, {(ln.get('motivation') or {}).get('en', '')}", self.kind,
+                                   {"api": (ln.get("links") or [{}])[0].get("href", ""), "note": "nobelprize.org is browser_only: a person reads it in their own browser, never an agent (ADR 0046)"}, 1.0))
         return out
 
 
@@ -337,7 +337,7 @@ def lookup(fetcher, q: Query, *, counts=None, adapters=None, max_hits=MAX_HITS) 
             continue
         try:
             hits = a.accept(q, a.search(fetcher, q))
-        except Exception as e:  # one source failing never stops the others
+        except Exception:  # one source failing never stops the others
             if counts is not None:
                 counts[f"{a.name}_errors"] += 1
                 counts["errors"] += 1

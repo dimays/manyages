@@ -115,7 +115,7 @@ def _new_key(kind: str, lo: str | None, hi: str | None, *, exclude: int | None =
     new = fresh.pop(i - start)
     window = rows[start:stop]
     entries = Entry.objects.in_bulk([pk for pk, _ in window])
-    for (pk, old), k in zip(window, fresh):
+    for (pk, old), k in zip(window, fresh, strict=False):
         if old != k:
             apply_changes(entries[pk], {"sort_key": k})
     return new

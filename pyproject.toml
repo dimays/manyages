@@ -26,5 +26,23 @@ dependencies = [
 dev = [
     "honcho>=2.0,<3.0",
     "pillow>=11,<13",
+    "ruff>=0.17,<0.18",
     "tblib>=3.2.2",
 ]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+# Migrations are generated, and never edited once they've run.
+extend-exclude = ["migrations"]
+
+[tool.ruff.lint]
+# E/W pycodestyle, F pyflakes, I isort, UP pyupgrade, B bugbear: the same set
+# as Phrasewood and DataMays.
+select = ["E", "W", "F", "I", "UP", "B"]
+# Over 3,000 lines are past 100, most of them prose in comments and messages. Rewrapping them buys nothing.
+ignore = ["E501"]
+
+[tool.ruff.lint.isort]
+# manage.py's directory is the import root, so these are ours, not packages.
+known-first-party = ["agentapi", "completeness", "config", "evidence", "governance", "guide", "infra", "ingest", "opsconsole", "publish", "revisions", "scripts", "tests", "timeline", "work"]

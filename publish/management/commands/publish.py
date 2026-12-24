@@ -1,9 +1,10 @@
-from django.core.management.base import BaseCommand, CommandError
-
 import json
 
+from django.core.management.base import BaseCommand, CommandError
+
 from infra import storage
-from publish import gates, release as releases
+from publish import gates
+from publish import release as releases
 from publish.changes import page_summary
 
 

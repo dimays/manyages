@@ -38,17 +38,17 @@ import logging
 import re
 import traceback
 from collections import Counter
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import timedelta
-from typing import Callable
 
 from django.db import connection
 from django.utils import timezone
 
 from . import runlog
 from .http import Fetcher
-from .policy import mask_secrets
 from .models import Feed, FetchRun, JobState
+from .policy import mask_secrets
 
 logger = logging.getLogger(__name__)
 

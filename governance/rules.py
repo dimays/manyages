@@ -129,7 +129,7 @@ def split_time(M: dict, ctx) -> list[Finding]:
         big = [p for p in phases if p["events"] >= t["min_phase_events"] and p["events"] >= t["min_phase_share"] * m["events"]]
         if len(big) >= 2:
             gaps = []
-            for a, b in zip(phases, phases[1:]):
+            for a, b in zip(phases, phases[1:], strict=False):
                 gaps.append((s_of(b["from"], ctx.now) - s_of(a["to"], ctx.now), a, b))
             g, a, b = max(gaps, key=lambda x: x[0])
             if g >= t["min_gap_s"] * factor:

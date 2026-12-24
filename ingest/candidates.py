@@ -11,7 +11,6 @@ from django.db.models import Count
 
 from evidence.models import Publisher
 from evidence.publishers import defaults_for, domain_of
-
 from timeline.dates import decimal_year  # noqa: F401  (the one rule lives in timeline/dates.py; re-exported for the source jobs)
 
 from .models import Candidate, DocumentEntity, Entity

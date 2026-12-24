@@ -106,7 +106,6 @@ class Command(BaseCommand):
     def do_quiz(self, branch, rebuild=False, **o):
         from django.utils import timezone
 
-        from completeness import quiz
         from completeness.models import QuizItem
         from timeline.models import Branch
 
@@ -161,7 +160,7 @@ class Command(BaseCommand):
                          for c in chosen]
                 answers = [score.answer(i, slug, idx) for i in items]
                 g = score.grade(items, answers)
-                report["branches"][slug] = {**g, "anchor": qid, "results": [{**i, **a} for i, a in zip(items, answers)]}
+                report["branches"][slug] = {**g, "anchor": qid, "results": [{**i, **a} for i, a in zip(items, answers, strict=False)]}
                 w(f"{slug:16} {g['letter']} {g['raw_score']}  {g['items']} items  {g['outcomes']}")
             if corpus:
                 cache = Path(titles_cache) if titles_cache else None
@@ -180,7 +179,7 @@ class Command(BaseCommand):
                     pairs.append((td, score.map_topic(td, dict(anchors), idx, rel)))
                 site = score.site_score(pairs)
                 by_group = defaultdict(Counter)
-                for t, (td, m) in zip(topics, pairs):
+                for t, (_td, m) in zip(topics, pairs, strict=False):
                     by_group[t.group][m["status"]] += 1
                 missing = [{"qid": td["qid"], "label": td["label"]} for td, m in pairs if td["major"] and m["status"] == "missing"][:40]
                 split = [{"label": td["label"], "branches": m["branches"]} for td, m in pairs if m["status"] == "split"][:20]

@@ -10,7 +10,6 @@ readers; "open" above "ready" is the job's backlog.
 """
 
 from collections import Counter, defaultdict
-
 from urllib.parse import urlsplit
 
 from django.utils import timezone

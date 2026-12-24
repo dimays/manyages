@@ -28,7 +28,8 @@ from dataclasses import dataclass, field
 from datetime import timedelta
 
 from django.db import transaction
-from django.db.models import Max, Q as DQ
+from django.db.models import Max
+from django.db.models import Q as DQ
 from django.utils import timezone
 
 from ingest.models import Feed, FetchRun, JobState
@@ -549,7 +550,7 @@ def prepare_publish(data, actor):
     if r.get("unchanged_since"):
         warnings.append(f"content and page are unchanged since {r['unchanged_since']}: no release is made unless you force it")
     return Plan(A.PUBLISH, "release:new", {"check": check.pk, "content_hash": r.get("content_hash"), "page_hash": r.get("page_hash")},
-                "Publish a release from check #%d" % check.pk, check_output=check.output, rows=rows, warnings=warnings, fields=["notes", "force"])
+                f"Publish a release from check #{check.pk}", check_output=check.output, rows=rows, warnings=warnings, fields=["notes", "force"])
 
 
 def _current_hashes() -> tuple[str, str]:
@@ -561,8 +562,8 @@ def _current_hashes() -> tuple[str, str]:
 
 
 def execute_publish(action, log):
-    from publish import changes, gates, release
     from infra import storage
+    from publish import changes, gates, release
 
     if why := exclusive_refusal(exclude_action=action.pk):
         raise Refused(why)

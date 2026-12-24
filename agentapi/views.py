@@ -297,8 +297,8 @@ def entry_detail(request, slug):
 @agent_view
 @require_http_methods(["GET"])
 def branch_detail(request, slug):
-    from governance.models import BranchMetric, BranchProposal
     from governance.metrics import public
+    from governance.models import BranchMetric, BranchProposal
 
     b = Branch.objects.filter(slug=slug).select_related("region").first()
     if b is None:

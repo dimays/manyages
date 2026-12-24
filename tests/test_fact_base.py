@@ -1,12 +1,18 @@
 """The fact base: independence, confidence and status, atomic claims, staleness, conflicts, the sweep, publishing."""
 
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 
 from django.test import SimpleTestCase, TestCase
 
 from evidence import health, publishing
 from evidence.claims import actors, numbers
-from evidence.confidence import assess, assess_detail, corroborating_only, lacks_qualified_source, wikipedia_only
+from evidence.confidence import (
+    assess,
+    assess_detail,
+    corroborating_only,
+    lacks_qualified_source,
+    wikipedia_only,
+)
 from evidence.independence import witness
 from evidence.models import Citation, Claim, Evidence
 from evidence.services import record_evidence
@@ -53,8 +59,8 @@ class IndependenceAndStatusTests(SimpleTestCase):
 
     def test_stale_and_freshness(self):
         self.assertEqual(assess([EB], recheck_after=TODAY, today=TODAY)[0], "stale")
-        fresh = ("supports", "britannica.com", 2, "agent_read", datetime(2026, 11, 1, tzinfo=timezone.utc))
-        old = ("supports", "britannica.com", 2, "agent_read", datetime(2020, 1, 1, tzinfo=timezone.utc))
+        fresh = ("supports", "britannica.com", 2, "agent_read", datetime(2026, 11, 1, tzinfo=UTC))
+        old = ("supports", "britannica.com", 2, "agent_read", datetime(2020, 1, 1, tzinfo=UTC))
         self.assertGreater(assess([fresh], today=TODAY, interval_days=365)[1], assess([old], today=TODAY, interval_days=365)[1])
 
     def test_date_agreement_scales_confidence(self):
@@ -142,7 +148,7 @@ class StalenessTests(SimpleTestCase):
 
     def test_schedule_never_pushes_a_requested_recheck_later(self):
         last = date(2026, 1, 1)
-        checked = datetime(2026, 1, 1, 12, tzinfo=timezone.utc)
+        checked = datetime(2026, 1, 1, 12, tzinfo=UTC)
         due = last + timedelta(days=100)
         self.assertEqual(schedule(existing=None, last_check=checked, created=last, interval=100), (due, False))
         self.assertEqual(schedule(existing=date(2026, 2, 1), last_check=checked, created=last, interval=100), (date(2026, 2, 1), True))
@@ -189,7 +195,7 @@ class SweepTests(TestCase):
     def test_dead_link_makes_claims_stale_and_queues_a_task(self):
         sweep(TODAY)
         with revising("job:link_health", reason="test"):
-            Citation.objects.filter(url="https://www.un.org/en/about-us/un-charter").update(http_status=404, last_checked_at=datetime(2026, 11, 25, tzinfo=timezone.utc))
+            Citation.objects.filter(url="https://www.un.org/en/about-us/un-charter").update(http_status=404, last_checked_at=datetime(2026, 11, 25, tzinfo=UTC))
         sweep(TODAY)
         claim = self.claim("un-charter")
         self.assertEqual((claim.status, claim.recheck_reason, claim.recheck_after), ("stale", "dead_link", TODAY))
@@ -199,7 +205,7 @@ class SweepTests(TestCase):
         # An agent re-reads it (an archived copy, say): the claim is current again.
         with revising("agent:verifier", reason="test"):
             ev = Evidence.objects.get(claim=claim)
-            ev.checked_at, ev.method, ev.checked_by = datetime(2026, 11, 26, 9, tzinfo=timezone.utc), "agent_read", "agent:verifier"
+            ev.checked_at, ev.method, ev.checked_by = datetime(2026, 11, 26, 9, tzinfo=UTC), "agent_read", "agent:verifier"
             ev.save()
         sweep(TODAY)
         claim.refresh_from_db()
@@ -209,12 +215,12 @@ class SweepTests(TestCase):
     def test_changed_page_is_baselined_then_noticed(self):
         url = "https://www.un.org/en/about-us/un-charter"
         with revising("job:link_health", reason="test"):
-            Citation.objects.filter(url=url).update(content_hash="a" * 64, last_checked_at=datetime(2026, 11, 20, tzinfo=timezone.utc))
+            Citation.objects.filter(url=url).update(content_hash="a" * 64, last_checked_at=datetime(2026, 11, 20, tzinfo=UTC))
         sweep(TODAY)
         self.assertEqual(Evidence.objects.get(claim=self.claim("un-charter")).content_hash, "a" * 64)
         self.assertNotEqual(self.claim("un-charter").status, "stale")
         with revising("job:link_health", reason="test"):
-            Citation.objects.filter(url=url).update(content_hash="b" * 64, last_checked_at=datetime(2026, 11, 25, tzinfo=timezone.utc))
+            Citation.objects.filter(url=url).update(content_hash="b" * 64, last_checked_at=datetime(2026, 11, 25, tzinfo=UTC))
         sweep(TODAY)
         self.assertEqual((self.claim("un-charter").status, self.claim("un-charter").recheck_reason), ("stale", "content_changed"))
 
@@ -230,7 +236,7 @@ class SweepTests(TestCase):
         sweep(TODAY)
         ev = Event.objects.get(slug="un-charter")
         doc = Document.objects.create(canonical_url="https://en.wikipedia.org/wiki/Charter_of_the_United_Nations", url="https://en.wikipedia.org/wiki/Charter_of_the_United_Nations",
-                                      fetched_at=datetime(2026, 11, 20, tzinfo=timezone.utc), content_hash="c" * 64, title="Charter of the United Nations")
+                                      fetched_at=datetime(2026, 11, 20, tzinfo=UTC), content_hash="c" * 64, title="Charter of the United Nations")
         cand = Candidate.objects.create(title="UN Charter signed", y_guess=1947.5, when_text="June 1947", duplicate_of=ev, similarity=0.9)
         cand.documents.add(doc)
         sweep(TODAY)

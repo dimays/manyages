@@ -122,7 +122,7 @@ def feed(ix: Index) -> bytes:
         '<?xml version="1.0" encoding="utf-8"?>',
         '<feed xmlns="http://www.w3.org/2005/Atom">',
         f"<title>{escape(name)}: events added</title>",
-        f"<subtitle>Events added to the timeline, newest release first; each entry's date is when its release was published, not when the event happened.</subtitle>",
+        "<subtitle>Events added to the timeline, newest release first; each entry's date is when its release was published, not when the event happened.</subtitle>",
         f"<id>{escape(absolute('/feed.xml'))}</id>",
         f'<link rel="self" type="application/atom+xml" href={quoteattr(absolute("/feed.xml"))}/>',
         f'<link rel="alternate" type="text/html" href={quoteattr(absolute("/"))}/>',

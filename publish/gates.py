@@ -28,8 +28,6 @@ from django.conf import settings
 from evidence.publishing import unflagged_contested
 from timeline.models import Entry
 
-from .content import dumps
-
 GATES = ("deterministic", "build", "contested", "report")
 
 
@@ -82,7 +80,7 @@ def deterministic(body: bytes, again: bytes) -> list[str]:
     if body == again:
         return []
     a, b = body.decode().splitlines(), again.decode().splitlines()
-    first = next((i for i, (x, y) in enumerate(zip(a, b)) if x != y), min(len(a), len(b)))
+    first = next((i for i, (x, y) in enumerate(zip(a, b, strict=False)) if x != y), min(len(a), len(b)))
     return [f"two exports of the same rows differ (first at line {first + 1}): the export must read rows alone, in a fixed order"]
 
 

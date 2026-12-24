@@ -211,12 +211,12 @@ def branch_context(ix: Index, slug: str) -> dict:
     b = ix.branches[slug]
     ctx = _common("branch", slug, b, b["name"], b.get("text", ""), image(b))
     origin = b.get("origin") or {}
-    links = sorted((l for l in origin.get("links", ()) if l["id"] in ix.branches), key=lambda l: HOW_RANK.get(l.get("how"), 9))
+    links = sorted((ln for ln in origin.get("links", ()) if ln["id"] in ix.branches), key=lambda ln: HOW_RANK.get(ln.get("how"), 9))
     rows, last = [], None
-    for l in links:
-        rows.append({"how": HOW_LABEL.get(l.get("how"), "") if l.get("how") != last else "", **_ref(ix, l["id"]), "note": l.get("note", "")})
-        last = l.get("how")
-    linked = {l["id"] for l in links}
+    for ln in links:
+        rows.append({"how": HOW_LABEL.get(ln.get("how"), "") if ln.get("how") != last else "", **_ref(ix, ln["id"]), "note": ln.get("note", "")})
+        last = ln.get("how")
+    linked = {ln["id"] for ln in links}
     preds = [p for p in dict.fromkeys([*b.get("parents", []), *ix.preds.get(slug, [])]) if p in ix.branches and p not in linked]
     succ = [i for i in b.get("into", []) if i in ix.branches]
     kids = [c for c in ix.children.get(slug, []) if c not in succ]

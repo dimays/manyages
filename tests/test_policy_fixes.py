@@ -73,10 +73,10 @@ class BlockedIsNotDeadTests(TestCase):
         self.assertEqual(link_problem({**base, "http_status": 404}, 400), "dead_link")
 
     def test_link_health_keeps_the_last_real_status_on_a_refusal(self):
+        from unittest import mock
+
         from ingest import jobs
         from ingest.models import LinkCheck
-
-        from unittest import mock
 
         import_content(small())
         c = Citation.objects.get(url="https://www.si.edu/roman-republic")

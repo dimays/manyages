@@ -3,7 +3,18 @@ from django.contrib import admin
 from evidence.models import Claim
 from revisions.admin_mixins import RevisedAdmin
 
-from .models import Branch, BranchLink, Connection, Entry, Event, EventLink, Image, Location, PaleoPin, Region
+from .models import (
+    Branch,
+    BranchLink,
+    Connection,
+    Entry,
+    Event,
+    EventLink,
+    Image,
+    Location,
+    PaleoPin,
+    Region,
+)
 
 
 class LocationInline(admin.StackedInline):

@@ -159,7 +159,7 @@ def reconcile(order: list[str], current: dict[str, str | None], others: list[str
         j = bisect_right(taken, lo) if lo is not None else 0
         cap = taken[j] if j < len(taken) else None
         top = cap if hi is None or (cap is not None and cap < hi) else hi
-        for x, k in zip(run, spread(len(run), lo, top)):
+        for x, k in zip(run, spread(len(run), lo, top), strict=False):
             out[x] = k
         run.clear()
 

@@ -327,7 +327,7 @@ def detect(today: date, M: dict | None = None, context: dict | None = None) -> t
                 cov[kind] += 1
                 found[s].append(Gap(s, wi, ws, we, kind, n, round(med, 2) if med is not None else None, group, short=s in short))
             win_i = {w: i for i, w in enumerate(wins)}
-            for s, gs in found.items():
+            for gs in found.values():
                 runs, cur = [], [gs[0]]
                 for g in gs[1:]:
                     if win_i[(g.ws, g.we)] == win_i[(cur[-1].ws, cur[-1].we)] + 1:

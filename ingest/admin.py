@@ -1,6 +1,20 @@
 from django.contrib import admin
 
-from .models import BranchEntity, Candidate, Document, DocumentEntity, DocumentVersion, Entity, Feed, FetchRun, JobState, LinkCheck, SuggestedSource, UnratedLookup, WikiTitle
+from .models import (
+    BranchEntity,
+    Candidate,
+    Document,
+    DocumentEntity,
+    DocumentVersion,
+    Entity,
+    Feed,
+    FetchRun,
+    JobState,
+    LinkCheck,
+    SuggestedSource,
+    UnratedLookup,
+    WikiTitle,
+)
 
 
 class FetchRunInline(admin.TabularInline):

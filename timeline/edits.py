@@ -51,7 +51,18 @@ from revisions.context import ACTOR_RE
 from revisions.models import Revision
 
 from . import services
-from .models import HOWS, SLUG_RE, Branch, BranchLink, Connection, Entry, EventLink, Location, Region, Status
+from .models import (
+    HOWS,
+    SLUG_RE,
+    Branch,
+    BranchLink,
+    Connection,
+    Entry,
+    EventLink,
+    Location,
+    Region,
+    Status,
+)
 
 TITLE_MAX, TEXT_MAX, EXCERPT_WORDS = 60, 240, 25  # site/SCHEMA.md; evidence_excerpt_25_words
 ORIGIN_NOTE_MAX, ORIGIN_LINK_NOTE_MAX, CONNECTION_NOTE_MAX, WHY_MAX, NAME_MAX = 300, 100, 90, 700, 200  # site/SCHEMA.md

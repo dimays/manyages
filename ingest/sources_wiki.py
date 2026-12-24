@@ -11,8 +11,6 @@ from datetime import date, timedelta
 
 from django.utils import timezone
 
-from timeline.models import Branch
-
 from . import wikidata, wikitext
 from .candidates import MONTH_NAMES, decimal_year, first_sentence, upsert_candidate, when_text
 from .extract import canonical_url
@@ -116,7 +114,7 @@ def parse_portal(text: str) -> list[dict]:
             for link in wikitext.parse_inline(a.raw).links:
                 if link.title not in topics:
                     topics.append(link.title)
-        links = list(dict.fromkeys(l.title for l in p.links))
+        links = list(dict.fromkeys(ln.title for ln in p.links))
         out.append({"category": b.heading, "text": p.text, "links": links, "topics": topics, "external": _externals(p), "line": b.line})
     return out
 
@@ -225,7 +223,7 @@ def parse_year_page(text: str, year: int) -> list[dict]:
             d, body, precision = _item_date(p.text, year, b.subheading)
         if d is None or len(body.split()) < 4:
             continue
-        out.append({"date": d, "precision": precision, "text": body, "links": list(dict.fromkeys(l.title for l in p.links)),
+        out.append({"date": d, "precision": precision, "text": body, "links": list(dict.fromkeys(ln.title for ln in p.links)),
                     "refs": p.refs, "month": b.subheading, "line": b.line})
     return out
 

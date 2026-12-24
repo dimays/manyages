@@ -21,7 +21,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import coverage
-from .chapters import GUIDE_DIR, ROOT, Chapter, FrontMatterError, files as chapter_files, load, read_stamps
+from .chapters import GUIDE_DIR, ROOT, Chapter, FrontMatterError, load, read_stamps
+from .chapters import files as chapter_files
 
 README = GUIDE_DIR / "README.md"
 START, END = "<!-- chapters:start -->", "<!-- chapters:end -->"

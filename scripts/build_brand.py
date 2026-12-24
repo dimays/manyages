@@ -61,7 +61,7 @@ def bezier(points, steps: int = 96) -> list[tuple[float, float]]:
         for k in range(1, steps + 1):
             t = k / steps
             u = 1 - t
-            out.append(tuple(u ** 3 * a + 3 * u * u * t * b + 3 * u * t * t * c + t ** 3 * d for a, b, c, d in zip(p0, p1, p2, p3)))
+            out.append(tuple(u ** 3 * a + 3 * u * u * t * b + 3 * u * t * t * c + t ** 3 * d for a, b, c, d in zip(p0, p1, p2, p3, strict=False)))
     return out
 
 
@@ -70,7 +70,7 @@ def stroke(draw: ImageDraw.ImageDraw, pts, color: str, scale: float, ox: float =
     hairline gaps on curves)."""
     xy = [(ox + x * scale, oy + y * scale) for x, y in pts]
     r = width * scale / 2
-    for (x0, y0), (x1, y1) in zip(xy, xy[1:]):
+    for (x0, y0), (x1, y1) in zip(xy, xy[1:], strict=False):
         dx, dy = x1 - x0, y1 - y0
         n = (dx * dx + dy * dy) ** 0.5 or 1.0
         nx, ny = -dy / n * r, dx / n * r
@@ -183,7 +183,7 @@ def differs(name: str, want: bytes, have: bytes) -> str | None:
     a, b = pixels(want), pixels(have)
     if [s for s, _ in a] != [s for s, _ in b]:
         return f"sizes differ: {[s for s, _ in a]} vs {[s for s, _ in b]}"
-    for (size, pa), (_, pb) in zip(a, b):
+    for (size, pa), (_, pb) in zip(a, b, strict=False):
         diff = ImageChops.difference(Image.frombytes("RGBA", size, pa), Image.frombytes("RGBA", size, pb))
         hist = diff.convert("L").histogram()
         off = sum(hist[3:])  # an edge's anti-aliasing a level or two apart is not a different icon

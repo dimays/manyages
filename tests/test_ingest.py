@@ -13,10 +13,39 @@ from django.test import TestCase, override_settings
 from django.utils import timezone
 
 from evidence.models import Citation, Claim, Evidence, Publisher
-from ingest import branchable, jobs, lookup, policy, process, routing, seed, sources_news, sources_wiki, wikidata, wikitext
-from ingest.candidates import SOURCE_KEY_MAX, AliasMatcher, decimal_year, fit_source_key, upsert_candidate, when_text
+from ingest import (
+    branchable,
+    jobs,
+    lookup,
+    policy,
+    process,
+    routing,
+    seed,
+    sources_wiki,
+    wikidata,
+    wikitext,
+)
+from ingest.candidates import (
+    SOURCE_KEY_MAX,
+    AliasMatcher,
+    decimal_year,
+    fit_source_key,
+    upsert_candidate,
+    when_text,
+)
 from ingest.http import Fetcher, Refused, looks_like_challenge
-from ingest.models import BranchEntity, Candidate, Document, Entity, Feed, FetchRun, JobState, LinkCheck, SuggestedSource, WikiTitle
+from ingest.models import (
+    BranchEntity,
+    Candidate,
+    Document,
+    Entity,
+    Feed,
+    FetchRun,
+    JobState,
+    LinkCheck,
+    SuggestedSource,
+    WikiTitle,
+)
 from revisions import revising
 from timeline import services
 from timeline.models import Event, Region
@@ -60,7 +89,7 @@ class WikitextTests(TestCase):
     def test_links_external_links_refs_and_plain_text(self):
         p = wikitext.parse_inline("The [[Saudi-led intervention in the Yemeni civil war|Saudi-led coalition]] strikes [[Hodeidah]]."
                                   "<ref>{{cite web |url=https://example.org/a |title=A story |website=[[Example]]}}</ref> [https://apnews.com/x (AP)]")
-        self.assertEqual([l.title for l in p.links], ["Saudi-led intervention in the Yemeni civil war", "Hodeidah"])
+        self.assertEqual([ln.title for ln in p.links], ["Saudi-led intervention in the Yemeni civil war", "Hodeidah"])
         self.assertEqual(p.text, "The Saudi-led coalition strikes Hodeidah.")
         self.assertEqual((p.external[0].url, p.external[0].label), ("https://apnews.com/x", "AP"))
         self.assertEqual((p.refs[0]["url"], p.refs[0]["title"], p.refs[0]["website"]), ("https://example.org/a", "A story", "Example"))
@@ -447,9 +476,10 @@ class OfficialFeedTests(SeededTestCase):
         self.assertTrue(Candidate.objects.filter(details__source="nobel", title__contains="Yaghi").exists())
 
     def test_rss_headline_only(self):
-        rss = """<?xml version="1.0"?><rss version="2.0"><channel><title>t</title>
+        published = timezone.now().strftime("%a, %d %b %Y 10:00:00 GMT")
+        rss = f"""<?xml version="1.0"?><rss version="2.0"><channel><title>t</title>
           <item><title>Council adopts resolution</title><link>https://example.org/story-1?utm_source=rss</link>
-          <description>A long summary that must not be stored.</description><pubDate>%s</pubDate></item></channel></rss>""" % timezone.now().strftime("%a, %d %b %Y 10:00:00 GMT")
+          <description>A long summary that must not be stored.</description><pubDate>{published}</pubDate></item></channel></rss>"""
         feed = Feed.objects.create(name="t", url="https://example.org/rss.xml", kind="rss", publisher=Publisher.objects.get(domain="who.int"),
                                    config={"job": "rss", "headline_only": True})
         f = Fetcher(transport=ReplayTransport({"GET https://example.org/rss.xml": response(200, rss, "application/rss+xml", etag='"v1"')}), sleep=lambda s: None)

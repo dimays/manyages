@@ -27,10 +27,10 @@ from xml.etree import ElementTree as etree
 
 import markdown
 import nh3
-from markdown.extensions import Extension
-from markdown.treeprocessors import Treeprocessor
 from django.conf import settings
 from django.urls import reverse
+from markdown.extensions import Extension
+from markdown.treeprocessors import Treeprocessor
 
 DOCS_DIR = Path(settings.BASE_DIR) / "docs"
 SECTIONS = {  # key → (title, folder under docs/, what it is)

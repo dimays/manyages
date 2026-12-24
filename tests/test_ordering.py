@@ -2,9 +2,8 @@
 is used up and its neighbourhood is respaced in the same order (ADR 0045)."""
 
 import random
-from unittest import mock
-
 from fractions import Fraction
+from unittest import mock
 
 from django.core.exceptions import ValidationError
 from django.test import SimpleTestCase, TestCase
@@ -14,8 +13,7 @@ from publish.export import build_content
 from publish.legacy import import_content
 from revisions import revising
 from revisions.models import Revision
-from timeline import services
-from timeline import ordering
+from timeline import ordering, services
 from timeline.models import Entry, Event, Location
 from timeline.ordering import between, reconcile, respace, spread
 
@@ -46,7 +44,7 @@ class KeyTests(SimpleTestCase):
 
     def test_reconcile_keeps_whatever_is_already_in_order(self):
         ids = [f"e{i}" for i in range(100)]
-        current = dict(zip(ids, spread(100)))
+        current = dict(zip(ids, spread(100), strict=False))
         self.assertEqual(reconcile(ids, current), {})
         # Delete one: nothing moves.
         self.assertEqual(reconcile(ids[:40] + ids[41:], current), {})
@@ -77,7 +75,7 @@ def _insert(keys: list[str], i: int) -> int:
         return 0
     start, stop, fresh = respace(keys, i)
     new = fresh.pop(i - start)
-    moved = sum(a != b for a, b in zip(keys[start:stop], fresh))
+    moved = sum(a != b for a, b in zip(keys[start:stop], fresh, strict=False))
     keys[start:stop] = fresh
     keys.insert(i, new)
     return moved
@@ -116,7 +114,7 @@ class ShortKeyTests(SimpleTestCase):
     def test_many_inserts_at_one_point_are_respaced_in_order(self):
         keys = spread(500)
         ids = list(range(500))  # follow each entry through the respacing
-        order = dict(zip(keys, ids))
+        order = dict(zip(keys, ids, strict=False))
         moved = 0
         for n in range(250):  # always just after entry 100, so the gap after it halves every time
             i = keys.index(next(k for k, v in order.items() if v == 100)) + 1
@@ -125,7 +123,7 @@ class ShortKeyTests(SimpleTestCase):
             new = keys[i]
             # Rebuild the id map from the positions: nothing but the new key changed places.
             old_ids = [order[k] for k in before]
-            order = dict(zip(keys, old_ids[:i] + [1000 + n] + old_ids[i:]))
+            order = dict(zip(keys, old_ids[:i] + [1000 + n] + old_ids[i:], strict=False))
             self.assertEqual(keys, sorted(keys))
             self.assertEqual(len(set(keys)), len(keys))
             self.assertLessEqual(max(map(len, keys)), ordering.MAX_LEN)

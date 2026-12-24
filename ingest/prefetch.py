@@ -302,7 +302,7 @@ def edgar_urls(fetcher, task: AgentTask, counts: Counter, budget: list) -> list[
 
         budget[0] -= 1
         try:
-            rows = _sparql(fetcher, "SELECT ?item ?cik WHERE { VALUES ?item { %s } ?item wdt:P5531 ?cik }" % " ".join(f"wd:{q}" for q in missing))
+            rows = _sparql(fetcher, "SELECT ?item ?cik WHERE { VALUES ?item { " + " ".join(f"wd:{q}" for q in missing) + " } ?item wdt:P5531 ?cik }")
         except Exception:  # noqa: BLE001 — a lookup that fails leaves the pack without EDGAR
             rows, counts["edgar_lookup_errors"] = None, counts["edgar_lookup_errors"] + 1
         if rows is not None:
@@ -331,7 +331,7 @@ def edgar_urls(fetcher, task: AgentTask, counts: Counter, budget: list) -> list[
             counts["edgar_lookup_errors"] += 1
             continue
         recent = (r.json().get("filings") or {}).get("recent") or {}
-        for acc, day, form, doc in zip(recent.get("accessionNumber", []), recent.get("filingDate", []), recent.get("form", []), recent.get("primaryDocument", [])):
+        for acc, day, form, doc in zip(recent.get("accessionNumber", []), recent.get("filingDate", []), recent.get("form", []), recent.get("primaryDocument", []), strict=False):
             if form in forms and doc and d0 <= date.fromisoformat(day) <= d1:
                 out.append(EDGAR_DOC.format(cik=int(cik), acc=acc.replace("-", ""), doc=doc))
             if len(out) >= 2:

@@ -59,7 +59,7 @@ def collect(today: date | None = None) -> dict:
     from .publishing import says_sources_differ
 
     contested_silent = 0
-    for entry_id, text in Entry.objects.filter(pk__in=published, claims__parent__isnull=True, claims__status="contested").distinct().values_list("pk", "text"):
+    for _entry_id, text in Entry.objects.filter(pk__in=published, claims__parent__isnull=True, claims__status="contested").distinct().values_list("pk", "text"):
         if not says_sources_differ(text):
             contested_silent += 1
     due = Claim.objects.filter(entry_id__in=published, recheck_after__isnull=False)

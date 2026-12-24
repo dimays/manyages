@@ -15,7 +15,15 @@ from html import unescape
 
 from django.utils import timezone
 
-from .candidates import AliasMatcher, decimal_year, parse_any_date, publisher_for, set_document_entities, upsert_candidate, when_text
+from .candidates import (
+    AliasMatcher,
+    decimal_year,
+    parse_any_date,
+    publisher_for,
+    set_document_entities,
+    upsert_candidate,
+    when_text,
+)
 from .extract import canonical_url, lead
 from .models import Document
 from .store import save_document
@@ -122,7 +130,7 @@ def run_gazette(ctx):
         if not code.startswith(prefixes):
             ctx.counts["items_filtered"] += 1
             continue
-        link = next((l["href"] for l in e.get("links", []) if l.get("rel") == "alternate" and "/notice/" in l.get("href", "") and "data." not in l["href"]), e.get("link", ""))
+        link = next((ln["href"] for ln in e.get("links", []) if ln.get("rel") == "alternate" and "/notice/" in ln.get("href", "") and "data." not in ln["href"]), e.get("link", ""))
         w.item(url=link, title=strip_html(e.get("title", "")), summary=e.get("summary", ""), published=e.get("published") or e.get("updated"),
                metadata={"notice_code": code})
 
@@ -169,7 +177,7 @@ def run_nobel(ctx):
             if not p.get("laureates") or not p.get("dateAwarded"):
                 continue
             ctx.counts["items"] += 1
-            names = [(l.get("knownName") or l.get("orgName") or {}).get("en", "") for l in p["laureates"]]
+            names = [(ln.get("knownName") or ln.get("orgName") or {}).get("en", "") for ln in p["laureates"]]
             motivation = ((p["laureates"][0].get("motivation") or {}).get("en", ""))
             cat = (p.get("categoryFullName") or {}).get("en", "")
             url = f"https://www.nobelprize.org/prizes/{_nobel_slug(p['category']['en'])}/{y}/summary/"
